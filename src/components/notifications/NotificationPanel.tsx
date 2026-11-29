@@ -1,5 +1,23 @@
-﻿import Link from 'next/link'
-import { Bell, CheckCheck, Lock, Users } from 'lucide-react'
+﻿'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import {
+  AlertTriangle,
+  Bell,
+  CalendarClock,
+  Check,
+  CheckCheck,
+  CheckCircle2,
+  ClipboardList,
+  GitPullRequest,
+  ListTodo,
+  Lock,
+  AtSign,
+  OctagonAlert,
+  UserRound,
+  Users,
+} from 'lucide-react'
 import { timeAgo } from '@/lib/time'
 import { getWorkspaceTheme } from '@/lib/workspaceThemes'
 import {
@@ -8,11 +26,33 @@ import {
   notificationBody,
   notificationHref,
 } from '@/lib/workspaceNotifications'
+import {
+  NotificationCategory,
+  NotificationFilter,
+  filterNotifications,
+  groupNotificationsByDay,
+  notificationCategory,
+} from '@/lib/notificationGroups'
 import { NotificationWithWorkspace, WorkspaceType } from '@/types/workspace'
 
 function WorkspaceIcon({ type, size }: { type: WorkspaceType; size: number }) {
   const Icon = type === 'personal' ? Lock : Users
   return <Icon size={size} className="shrink-0" />
+}
+
+const CATEGORY_ICON: Record<
+  NotificationCategory,
+  { icon: typeof Bell; className: string }
+> = {
+  task: { icon: ListTodo, className: 'bg-sky-50 text-sky-700' },
+  done: { icon: CheckCircle2, className: 'bg-emerald-50 text-emerald-700' },
+  blocker: { icon: OctagonAlert, className: 'bg-rose-50 text-rose-700' },
+  people: { icon: UserRound, className: 'bg-indigo-50 text-indigo-700' },
+  mention: { icon: AtSign, className: 'bg-violet-50 text-violet-700' },
+  report: { icon: ClipboardList, className: 'bg-teal-50 text-teal-700' },
+  code: { icon: GitPullRequest, className: 'bg-slate-100 text-slate-700' },
+  event: { icon: CalendarClock, className: 'bg-amber-50 text-amber-700' },
+  alert: { icon: AlertTriangle, className: 'bg-orange-50 text-orange-700' },
 }
 
 // The workspace a notification came from, in that workspace's own accent
@@ -48,22 +88,35 @@ function NotificationItem({
   const unread = !notification.readAt
   const body = notificationBody(notification)
   const action = notificationAction(notification)
+  const category =
+    CATEGORY_ICON[notificationCategory(notification.notificationType)]
+  const Icon = category.icon
   return (
-    <li className="animate-[slideInFade_260ms_ease-out]">
+    <li
+      className={`group relative animate-[slideInFade_260ms_ease-out] ${unread ? 'bg-[var(--ws-accent-soft,#e9f0ec)]/40' : ''}`}
+    >
       <Link
         href={notificationHref(notification)}
         onClick={() => {
           if (unread) onMarkRead(notification.id)
           onNavigate()
         }}
-        className={`block px-3.5 py-3 transition hover:bg-slate-50 ${unread ? 'bg-[var(--ws-accent-soft,#e9f0ec)]/40' : ''}`}
+        className="block py-3 pl-3.5 pr-10 transition hover:bg-slate-50"
       >
-        <div className="flex items-start gap-2">
-          {unread && (
-            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-coral" />
-          )}
+        <div className="flex items-start gap-2.5">
+          <span
+            className={`relative mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${category.className}`}
+            aria-hidden
+          >
+            <Icon size={13} />
+            {unread && (
+              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-coral ring-2 ring-panel" />
+            )}
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-ink">
+            <p
+              className={`text-xs text-ink ${unread ? 'font-bold' : 'font-semibold'}`}
+            >
               {notification.title}
             </p>
             {/* A blocker's body is the task, then its reason, one per line. */}
@@ -81,6 +134,17 @@ function NotificationItem({
           </div>
         </div>
       </Link>
+      {unread && (
+        <button
+          type="button"
+          onClick={() => onMarkRead(notification.id)}
+          aria-label="Mark as read"
+          title="Mark as read"
+          className="absolute right-2.5 top-3 grid h-6 w-6 place-items-center rounded-full border border-line bg-white text-muted opacity-0 transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink focus:opacity-100 group-hover:opacity-100"
+        >
+          <Check size={12} />
+        </button>
+      )}
       {/* A sibling of the main link, never inside it: links don't nest. */}
       {action && (
         <Link
@@ -89,7 +153,7 @@ function NotificationItem({
             if (unread) onMarkRead(notification.id)
             onNavigate()
           }}
-          className="-mt-1.5 mb-2 ml-[26px] inline-block text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline"
+          className="-mt-1.5 mb-2 ml-[48px] inline-block text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline"
         >
           {action.label}
         </Link>
@@ -98,10 +162,37 @@ function NotificationItem({
   )
 }
 
+function ItemList({
+  notifications,
+  showWorkspace,
+  onMarkRead,
+  onNavigate,
+}: {
+  notifications: NotificationWithWorkspace[]
+  showWorkspace: boolean
+  onMarkRead: (id: string) => void
+  onNavigate: () => void
+}) {
+  return (
+    <ul className="divide-y divide-line/70">
+      {notifications.map(notification => (
+        <NotificationItem
+          key={notification.id}
+          notification={notification}
+          showWorkspace={showWorkspace}
+          onMarkRead={onMarkRead}
+          onNavigate={onNavigate}
+        />
+      ))}
+    </ul>
+  )
+}
+
 // `groupByWorkspace` is the Personal Workspace's panel: notifications from
 // several workspaces, grouped under each workspace's name, with the name
 // repeated on every entry. A shared workspace's panel is one workspace, so it
-// stays a flat list with no labels to repeat.
+// is grouped by day instead (Today, Yesterday, ...). Both can show everything
+// or only what is unread.
 export function NotificationPanel({
   notifications,
   ready,
@@ -119,10 +210,42 @@ export function NotificationPanel({
   onMarkAllRead: () => void
   onNavigate: () => void
 }) {
+  const [filter, setFilter] = useState<NotificationFilter>('all')
+  const shown = filterNotifications(notifications, filter)
+
   return (
-    <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-32px)] rounded-xl border border-line bg-panel shadow-xl animate-[fadeIn_150ms_ease-out]">
-      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-3.5 py-3">
-        <p className="text-xs font-bold text-ink">Notifications</p>
+    <div
+      role="dialog"
+      aria-label="Notifications"
+      className="absolute right-0 z-50 mt-2 w-96 max-w-[calc(100vw-32px)] rounded-xl border border-line bg-panel shadow-xl animate-[fadeIn_150ms_ease-out]"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-line/70 px-3.5 py-2.5">
+        <div className="flex items-center gap-2">
+          <p className="text-xs font-bold text-ink">Notifications</p>
+          <div
+            className="inline-flex rounded-md border border-line bg-white/70 p-0.5"
+            role="tablist"
+          >
+            {(['all', 'unread'] as const).map(option => (
+              <button
+                key={option}
+                type="button"
+                role="tab"
+                aria-selected={filter === option}
+                onClick={() => setFilter(option)}
+                className={`rounded px-2 py-0.5 text-[10px] font-semibold transition ${
+                  filter === option
+                    ? 'bg-[var(--ws-accent,#375b4b)] text-white'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                {option === 'all'
+                  ? 'All'
+                  : `Unread${unreadCount > 0 ? ` (${unreadCount})` : ''}`}
+              </button>
+            ))}
+          </div>
+        </div>
         {unreadCount > 0 && (
           <button
             onClick={onMarkAllRead}
@@ -132,16 +255,20 @@ export function NotificationPanel({
           </button>
         )}
       </div>
-      <div className="max-h-[360px] overflow-y-auto">
-        {notifications.length === 0 ? (
-          <div className="px-4 py-8 text-center">
+      <div className="max-h-[min(480px,70vh)] overflow-y-auto overscroll-contain">
+        {shown.length === 0 ? (
+          <div className="px-4 py-10 text-center">
             <Bell size={18} className="mx-auto text-muted" />
             <p className="mt-2 text-[11px] text-muted">
-              {ready ? 'You’re all caught up.' : 'Loading notifications…'}
+              {!ready
+                ? 'Loading notifications…'
+                : filter === 'unread' && notifications.length > 0
+                  ? 'Nothing unread. Nice!'
+                  : 'You’re all caught up.'}
             </p>
           </div>
         ) : groupByWorkspace ? (
-          groupNotificationsByWorkspace(notifications).map(group => {
+          groupNotificationsByWorkspace(shown).map(group => {
             const theme = getWorkspaceTheme(group.accent)
             return (
               <section key={group.workspaceId} aria-label={group.name}>
@@ -159,32 +286,31 @@ export function NotificationPanel({
                     </span>
                   )}
                 </div>
-                <ul className="divide-y divide-line/70 border-b border-line/70 last:border-b-0">
-                  {group.notifications.map(notification => (
-                    <NotificationItem
-                      key={notification.id}
-                      notification={notification}
-                      showWorkspace
-                      onMarkRead={onMarkRead}
-                      onNavigate={onNavigate}
-                    />
-                  ))}
-                </ul>
+                <div className="border-b border-line/70 last:border-b-0">
+                  <ItemList
+                    notifications={group.notifications}
+                    showWorkspace
+                    onMarkRead={onMarkRead}
+                    onNavigate={onNavigate}
+                  />
+                </div>
               </section>
             )
           })
         ) : (
-          <ul className="divide-y divide-line/70">
-            {notifications.map(notification => (
-              <NotificationItem
-                key={notification.id}
-                notification={notification}
+          groupNotificationsByDay(shown).map(group => (
+            <section key={group.label} aria-label={group.label}>
+              <p className="sticky top-0 z-10 border-b border-line/70 bg-slate-50 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                {group.label}
+              </p>
+              <ItemList
+                notifications={group.notifications}
                 showWorkspace={false}
                 onMarkRead={onMarkRead}
                 onNavigate={onNavigate}
               />
-            ))}
-          </ul>
+            </section>
+          ))
         )}
       </div>
     </div>

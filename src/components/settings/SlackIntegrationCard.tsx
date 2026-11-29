@@ -5,6 +5,7 @@ import { Check, Hash, Loader2, LogOut, RefreshCw } from 'lucide-react'
 import Image from 'next/image'
 import slackIcon from '@/assets/img/slack-icon.png'
 import { Button } from '@/components/ui/Button'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { SettingsCard } from '@/components/settings/SettingsCard'
@@ -123,6 +124,9 @@ export function SlackIntegrationCard({
   const [saving, setSaving] = useState(false)
   const [savedSuccess, setSavedSuccess] = useState(false)
   const [disconnecting, setDisconnecting] = useState(false)
+  // The app's own confirmation dialog (as GitHub's card uses), not the
+  // browser's native confirm().
+  const [confirmingDisconnect, setConfirmingDisconnect] = useState(false)
 
   // Fallback fetch if rendered outside workspace detail context
   useEffect(() => {
@@ -246,10 +250,7 @@ export function SlackIntegrationCard({
   }
 
   const handleDisconnect = async () => {
-    if (
-      !confirm('Are you sure you want to disconnect Slack from this workspace?')
-    )
-      return
+    setConfirmingDisconnect(false)
     setDisconnecting(true)
     setLocalError(null)
 
@@ -300,7 +301,7 @@ export function SlackIntegrationCard({
         status?.connected && (
           <Button
             variant="ghost"
-            onClick={handleDisconnect}
+            onClick={() => setConfirmingDisconnect(true)}
             disabled={disconnecting}
             className="px-2.5 py-1.5 text-red-500 hover:bg-red-500/10 hover:text-red-600"
           >
@@ -498,6 +499,15 @@ export function SlackIntegrationCard({
             </div>
           )}
         </>
+      )}
+      {confirmingDisconnect && (
+        <ConfirmModal
+          title="Disconnect Slack?"
+          message="OnTask will stop posting updates to Slack for this workspace. Nothing in OnTask is deleted, and you can connect again at any time."
+          confirmLabel="Disconnect"
+          onConfirm={() => void handleDisconnect()}
+          onClose={() => setConfirmingDisconnect(false)}
+        />
       )}
     </SettingsCard>
   )

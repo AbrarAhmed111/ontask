@@ -1,12 +1,20 @@
 ﻿'use client'
 
 import { useEffect, useState } from 'react'
-import { Bell, BellRing, Inbox, ShieldCheck, Volume2 } from 'lucide-react'
+import {
+  Bell,
+  BellRing,
+  Inbox,
+  ShieldCheck,
+  Sparkles,
+  Volume2,
+} from 'lucide-react'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { PreferenceToggle } from '@/components/ui/PreferenceToggle'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { SettingsCard } from '@/components/settings/SettingsCard'
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences'
+import { useLiveCommentaryMute } from '@/components/workspaces/WorkspaceLiveCommentary'
 import {
   NOTIFICATION_PREFERENCE_GROUPS,
   NotificationPreferenceKey,
@@ -45,6 +53,7 @@ export function NotificationPreferencesView({
   permission,
   onChange,
   eventSound = null,
+  liveCommentary = null,
 }: {
   ready: boolean
   error: string | null
@@ -53,6 +62,12 @@ export function NotificationPreferencesView({
   onChange: (key: NotificationPreferenceKey, enabled: boolean) => void
   // This device's chime for event reminders (not an account setting).
   eventSound?: { enabled: boolean; onChange: (enabled: boolean) => void } | null
+  // This device's AI commentary bubbles in this workspace (not an account
+  // setting); only offered in a shared workspace.
+  liveCommentary?: {
+    enabled: boolean
+    onChange: (enabled: boolean) => void
+  } | null
 }) {
   const browserOn = isPreferenceEnabled(preferences, 'browser')
   return (
@@ -108,6 +123,15 @@ export function NotificationPreferencesView({
                   onChange={eventSound.onChange}
                 />
               )}
+              {liveCommentary && (
+                <PreferenceToggle
+                  icon={Sparkles}
+                  title="Live AI commentary"
+                  description="Little AI bubbles about what the team is doing right now in this workspace, on this device."
+                  checked={liveCommentary.enabled}
+                  onChange={liveCommentary.onChange}
+                />
+              )}
             </div>
           </section>
 
@@ -142,9 +166,18 @@ export function NotificationPreferencesView({
   )
 }
 
-export function NotificationPreferencesCard({ userId }: { userId: string }) {
+export function NotificationPreferencesCard({
+  userId,
+  workspaceId = '',
+  isPersonal = true,
+}: {
+  userId: string
+  workspaceId?: string
+  isPersonal?: boolean
+}) {
   const { preferences, ready, error, setPreference } =
     useNotificationPreferences(userId)
+  const commentary = useLiveCommentaryMute(workspaceId)
   const [permission, setPermission] = useState<BrowserPermission>(() =>
     browserPermission(),
   )
@@ -172,6 +205,14 @@ export function NotificationPreferencesCard({ userId }: { userId: string }) {
       preferences={preferences}
       permission={permission}
       onChange={(key, enabled) => void handleChange(key, enabled)}
+      liveCommentary={
+        isPersonal || !workspaceId
+          ? null
+          : {
+              enabled: !commentary.muted,
+              onChange: enabled => commentary.setMuted(!enabled),
+            }
+      }
       eventSound={{
         enabled: soundOn,
         onChange: enabled => {
