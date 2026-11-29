@@ -9,6 +9,7 @@ import { MemberAvailabilityModal } from '@/components/workspaces/MemberAvailabil
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useWorkspaceActivity } from '@/hooks/useWorkspaceActivity'
+import { useLatestLiveComments } from '@/hooks/useLatestLiveComments'
 import { WorkspaceMember } from '@/types/workspace'
 
 type PendingAction =
@@ -39,6 +40,10 @@ export function WorkspaceMembersClient() {
     ready: activityReady,
     error: activityError,
   } = useWorkspaceActivity(workspaceId, user)
+  const latestComments = useLatestLiveComments(
+    workspaceId,
+    !isPersonal && ready,
+  )
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
   const [editingAvailability, setEditingAvailability] =
     useState<WorkspaceMember | null>(null)
@@ -136,6 +141,7 @@ export function WorkspaceMembersClient() {
           onCancelInvitation={handleCancelInvitation}
           onDeleteInvitation={handleDeleteInvitation}
           onLeave={() => openMemberAction({ type: 'leave' })}
+          latestComments={latestComments}
         />
 
         <WorkspaceActivitySection

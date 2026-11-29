@@ -282,6 +282,8 @@ export function WorkspaceTaskCard({
       drag={drag}
       onEdit={onEdit}
       onDelete={onDelete}
+      // No dialog follows: the task (and its focused-time history) is gone.
+      confirmDelete
       leading={
         <>
           {!isPersonal && (

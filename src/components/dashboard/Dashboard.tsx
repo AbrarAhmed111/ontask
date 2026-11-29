@@ -251,12 +251,10 @@ export function Dashboard() {
       showSuccessToast(
         wasSubtask ? 'Subtask added.' : 'Task added to your day.',
       )
-      const permission = await requestNotificationPermission()
-      if (permission === 'denied') {
-        showErrorToast(
-          'Browser notifications are blocked; enable them in site settings.',
-        )
-      }
+      // Ask once, quietly: the browser only prompts while the answer is
+      // 'default'. A refusal is the person's choice -- it used to raise an
+      // error toast after every task added, on top of the success toast.
+      void requestNotificationPermission()
     }
   }
   const handleEdit = (event: FormEvent) => {

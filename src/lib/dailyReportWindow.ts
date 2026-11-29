@@ -24,7 +24,7 @@ export function parseTimeOfDay(value: string): TimeOfDay {
   return { hour: Number(h) || 0, minute: Number(m) || 0 }
 }
 
-type ZonedParts = {
+export type ZonedParts = {
   year: number
   month: number
   day: number
@@ -33,7 +33,7 @@ type ZonedParts = {
   second: number
 }
 
-function partsInZone(instant: Date, timeZone: string): ZonedParts {
+export function partsInZone(instant: Date, timeZone: string): ZonedParts {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',

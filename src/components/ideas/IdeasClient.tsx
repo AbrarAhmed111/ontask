@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Archive, Lightbulb, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useWorkspaceIdeas } from '@/hooks/useWorkspaceIdeas'
@@ -28,6 +29,7 @@ export function IdeasClient() {
   const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active')
   const [modalOpen, setModalOpen] = useState(false)
   const [editingIdea, setEditingIdea] = useState<Idea | undefined>(undefined)
+  const [deleting, setDeleting] = useState<Idea | null>(null)
 
   const activeIdeas = ideas.filter(i => i.status !== 'archived')
   const archivedIdeas = ideas.filter(i => i.status === 'archived')
@@ -143,10 +145,24 @@ export function IdeasClient() {
               onEdit={handleOpenEdit}
               onArchive={archiveIdea}
               onUnarchive={unarchiveIdea}
-              onDelete={deleteIdea}
+              onDelete={() => setDeleting(idea)}
             />
           ))}
         </div>
+      )}
+
+      {/* Deleting can't be undone (archiving can), so it is confirmed. */}
+      {deleting && (
+        <ConfirmModal
+          title="Delete this idea?"
+          message={`"${deleting.title}" will be deleted for everyone in the workspace. Tasks and Goals that reference it stay, without the link. To keep it out of the way instead, archive it.`}
+          confirmLabel="Delete idea"
+          onConfirm={async () => {
+            await deleteIdea(deleting.id)
+            setDeleting(null)
+          }}
+          onClose={() => setDeleting(null)}
+        />
       )}
 
       {/* Form Modal */}

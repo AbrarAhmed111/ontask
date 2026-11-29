@@ -1,10 +1,14 @@
+'use client'
+
 import type { ReactNode } from 'react'
+import { useNow } from '@/hooks/useNow'
 import {
   CalendarDays,
   Clock,
   Edit3,
   LogOut,
   Mail,
+  Sparkles,
   Timer,
   Trash2,
   UserMinus,
@@ -15,6 +19,11 @@ import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
+import {
+  formatElapsedSeconds,
+  resolveMemberPresenceStatus,
+  workSessionActiveSeconds,
+} from '@/lib/memberPresence'
 import {
   WorkSession,
   WorkspaceInvitation,
@@ -96,7 +105,10 @@ export function WorkspaceMembersSection({
   onCancelInvitation,
   onDeleteInvitation,
   onLeave,
+  latestComments,
 }: {
+  // Each member's latest live AI comment, shown under their status.
+  latestComments?: Map<string, { text: string }>
   ready: boolean
   error?: string | null
   members: WorkspaceMember[]
@@ -184,13 +196,20 @@ export function WorkspaceMembersSection({
                           {member.role}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[10px] text-muted">
-                        {online ? (
-                          <span className="text-emerald-600">Online now</span>
-                        ) : (
-                          member.email || 'Offline'
-                        )}
-                      </p>
+                      <MemberStatusLine
+                        online={online}
+                        session={workSessionsByUserId.get(member.userId)}
+                        activeTask={activeTasksByUserId.get(member.userId)}
+                        email={member.email}
+                      />
+                      {latestComments?.get(member.userId) && (
+                        <p className="mt-1.5 inline-flex max-w-full items-start gap-1.5 rounded-lg bg-violet-50 px-2 py-1 text-[11px] font-semibold leading-4 text-violet-800 animate-[fadeIn_300ms_ease-out]">
+                          <Sparkles size={11} className="mt-0.5 shrink-0" />
+                          <span className="line-clamp-2">
+                            {latestComments.get(member.userId)?.text}
+                          </span>
+                        </p>
+                      )}
                       <div className="mt-3 grid gap-2 text-[11px] text-muted sm:grid-cols-3">
                         <AvailabilityItem
                           icon={<Clock size={13} />}
@@ -322,6 +341,59 @@ export function WorkspaceMembersSection({
         </div>
       )}
     </div>
+  )
+}
+
+// What the member is doing right now, in words: the task they're on, a break
+// and for how long, clocked in, or simply online/offline. Re-renders with the
+// work-session and active-task data the layout already keeps live.
+function MemberStatusLine({
+  online,
+  session,
+  activeTask,
+  email,
+}: {
+  online: boolean
+  session?: WorkSession
+  activeTask?: WorkspaceTask
+  email: string | null
+}) {
+  const status = resolveMemberPresenceStatus({ online, session, activeTask })
+  // Ticks only while there is a duration to show.
+  const now = useNow(30_000, Boolean(session))
+  let tone = 'text-muted'
+  let text: ReactNode = email || 'Offline'
+  if (status.kind === 'working' && activeTask) {
+    tone = 'text-emerald-700'
+    text = (
+      <>
+        Working on <span className="font-bold">{activeTask.name}</span>
+      </>
+    )
+  } else if (status.kind === 'working' && session) {
+    tone = 'text-emerald-700'
+    text = `Clocked in · ${formatElapsedSeconds(workSessionActiveSeconds(session, now))} at work`
+  } else if (status.kind === 'blocked' && activeTask) {
+    tone = 'text-orange-700'
+    text = (
+      <>
+        Blocked on <span className="font-bold">{activeTask.name}</span>
+      </>
+    )
+  } else if (status.kind === 'break' && session) {
+    tone = 'text-amber-700'
+    const breakStarted = session.currentBreakStartedAt
+      ? new Date(session.currentBreakStartedAt).getTime()
+      : now
+    text = `On a break · ${formatElapsedSeconds((now - breakStarted) / 1000)}`
+  } else if (status.kind === 'online') {
+    tone = 'text-emerald-600'
+    text = 'Online now'
+  }
+  return (
+    <p className={`mt-0.5 truncate text-[10px] font-semibold ${tone}`}>
+      {text}
+    </p>
   )
 }
 

@@ -17,6 +17,10 @@ import { lockBodyScroll } from '@/lib/scrollLock'
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+// A field to type into (not a checkbox/radio, not read-only).
+const FIELD_SELECTOR =
+  'input:not([disabled]):not([readonly]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea:not([disabled]):not([readonly])'
+
 const SIZE_CLASSES = { md: 'max-w-md', lg: 'max-w-4xl' }
 
 // The dialog is capped to the viewport so form actions never end up below the
@@ -103,10 +107,17 @@ function ModalDialog({
     // commits child effects, including the native `autofocus` attribute,
     // before this parent effect runs) — only take over if nothing inside
     // the dialog has focus yet.
+    // Prefer the first field of the dialog's body, so typing starts right
+    // away; the close button comes first in the DOM, and focusing it meant
+    // keystrokes went nowhere and Enter closed the dialog.
     if (!dialogRef.current?.contains(document.activeElement)) {
-      const focusables =
-        dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      ;(focusables?.[0] ?? dialogRef.current)?.focus()
+      const field =
+        dialogRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR)
+      const focusables = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ??
+          [],
+      ).filter(element => !element.hasAttribute('data-modal-close'))
+      ;(field ?? focusables[0] ?? dialogRef.current)?.focus()
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -182,6 +193,8 @@ function ModalDialog({
             </h2>
           </div>
           <button
+            type="button"
+            data-modal-close
             aria-label="Close dialog"
             onClick={onClose}
             className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-slate-100 hover:text-ink"

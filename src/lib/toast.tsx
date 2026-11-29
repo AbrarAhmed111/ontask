@@ -1,7 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import toast from 'react-hot-toast'
-import { AlertTriangle, Check } from 'lucide-react'
+import { AlertTriangle, Bell, Check } from 'lucide-react'
 
 // Custom-rendered toasts styled to match the app's own card language
 // (rounded-2xl panel, forest/coral accents) rather than react-hot-toast's
@@ -25,6 +26,48 @@ export function showSuccessToast(message: string, { id }: ToastOptions = {}) {
       </div>
     ),
     { duration: 4000, id },
+  )
+}
+
+// A notification that just arrived while the panel is closed and the tab is in
+// view: its title (and first body line), clickable to where it leads.
+export function showNotificationToast({
+  id,
+  title,
+  body,
+  href,
+  onOpen,
+}: {
+  id: string
+  title: string
+  body?: string | null
+  href: string
+  onOpen: () => void
+}) {
+  toast.custom(
+    t => (
+      <Link
+        href={href}
+        onClick={() => {
+          toast.dismiss(t.id)
+          onOpen()
+        }}
+        className={`flex max-w-sm items-start gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5 text-left shadow-xl transition hover:border-[var(--ws-accent,#375b4b)] ${t.visible ? 'animate-[fadeIn_180ms_ease-out]' : 'opacity-0'}`}
+      >
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] text-white">
+          <Bell size={15} />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-xs font-bold text-ink">{title}</span>
+          {body && (
+            <span className="mt-0.5 line-clamp-2 block text-[11px] text-muted">
+              {body.split('\n')[0]}
+            </span>
+          )}
+        </span>
+      </Link>
+    ),
+    { duration: 6000, id: `notification-${id}` },
   )
 }
 

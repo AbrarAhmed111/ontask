@@ -1,6 +1,13 @@
 'use client'
 
-import { ReactNode, Suspense, useCallback, useEffect, useState } from 'react'
+import {
+  ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  useTransition,
+} from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -22,6 +29,7 @@ import {
   WorkspaceSection,
 } from '@/components/workspaces/WorkspaceShell'
 import { WorkspaceThemeScope } from '@/components/workspaces/WorkspaceThemeScope'
+import { WorkspaceLiveCommentary } from '@/components/workspaces/WorkspaceLiveCommentary'
 import {
   WorkspaceDetailContext,
   WorkspaceDetailContextValue,
@@ -44,11 +52,22 @@ import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
 function sectionFromPathname(pathname: string): WorkspaceSection {
   if (pathname.endsWith('/members')) return 'members'
   if (pathname.endsWith('/daily-updates')) return 'daily-updates'
+  if (pathname.endsWith('/reports')) return 'reports'
   if (pathname.endsWith('/events')) return 'events'
   if (pathname.endsWith('/ideas')) return 'ideas'
   if (pathname.endsWith('/settings')) return 'settings'
   return 'overview'
 }
+
+// Every section route besides the overview, warmed up front (see below).
+const PREFETCH_SECTIONS: WorkspaceSection[] = [
+  'daily-updates',
+  'reports',
+  'events',
+  'ideas',
+  'members',
+  'settings',
+]
 
 export function WorkspaceLayoutClient({
   workspaceSlug,
@@ -192,6 +211,26 @@ export function WorkspaceLayout({
     }
   }, [workspace, workspaceSlug, section, router])
 
+  // The section a click asked for, shown at once while its route loads, so the
+  // rail never looks like it ignored the click. Cleared when the URL arrives.
+  const [pendingSection, setPendingSection] = useState<WorkspaceSection | null>(
+    null,
+  )
+  const [, startNavigation] = useTransition()
+  useEffect(() => {
+    setPendingSection(null)
+  }, [pathname])
+
+  // Warm every section's route as soon as the real slug is known, so a click
+  // doesn't wait on fetching (or, in `next dev`, compiling) the page first.
+  const routeSlug = workspace?.slug
+  useEffect(() => {
+    if (!routeSlug) return
+    const base = `/workspaces/${routeSlug}`
+    router.prefetch(base)
+    for (const next of PREFETCH_SECTIONS) router.prefetch(`${base}/${next}`)
+  }, [routeSlug, router])
+
   if (ready && (error || !workspace)) {
     return (
       <main className="min-h-screen bg-paper">
@@ -215,8 +254,15 @@ export function WorkspaceLayout({
   const isOwner = role === 'owner'
 
   const handleSectionChange = (next: WorkspaceSection) => {
+    if (next === section) {
+      setPendingSection(null)
+      return
+    }
     const base = `/workspaces/${workspace?.slug ?? workspaceSlug}`
-    router.push(next === 'overview' ? base : `${base}/${next}`)
+    setPendingSection(next)
+    startNavigation(() => {
+      router.push(next === 'overview' ? base : `${base}/${next}`)
+    })
   }
 
   const contextValue: WorkspaceDetailContextValue = {
@@ -286,6 +332,7 @@ export function WorkspaceLayout({
             resumeWork={workSessions.resumeWork}
             endWork={workSessions.endWork}
             section={section}
+            pendingSection={pendingSection}
             onSectionChange={handleSectionChange}
             isPersonal={isPersonal}
             onInvite={
@@ -295,6 +342,8 @@ export function WorkspaceLayout({
           >
             {children}
           </WorkspaceShell>
+
+          {!isPersonal && ready && <WorkspaceLiveCommentary />}
 
           {inviting && !isPersonal && (
             <InviteMemberModal

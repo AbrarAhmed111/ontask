@@ -31,9 +31,10 @@ function BoardHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink">
-          <ClipboardList size={18} /> Daily Updates
-        </h2>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-ink">
+          <ClipboardList className="h-6 w-6 text-[var(--ws-accent,#375b4b)]" />
+          Daily Updates
+        </h1>
         <p className="mt-1 text-sm font-semibold text-ink">
           {formatDay(day)}
           {isYesterday && (

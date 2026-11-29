@@ -155,7 +155,13 @@ export function WorkspaceSettingsClient() {
           saving: eventsSaving,
           onChange: patch => void handleEventsChange(patch),
         }}
-        notifications={<NotificationPreferencesCard userId={user.id} />}
+        notifications={
+          <NotificationPreferencesCard
+            userId={user.id}
+            workspaceId={workspace?.id ?? ''}
+            isPersonal={isPersonal}
+          />
+        }
         guidance={{
           label: tour.label,
           onReplay: handleReplayTour,

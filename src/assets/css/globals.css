@@ -127,3 +127,53 @@
     }
   }
 }
+
+/* Reports page: "Print / Save as PDF" prints only the report, not the
+   workspace chrome around it (ReportsClient adds .print-report to <html>
+   for the duration of the print). */
+@media print {
+  html.print-report body * {
+    visibility: hidden;
+  }
+  html.print-report #ontask-report,
+  html.print-report #ontask-report * {
+    visibility: visible;
+  }
+  html.print-report #ontask-report {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+  html.print-report #ontask-report [data-print-hide] {
+    display: none !important;
+  }
+}
+
+/* The notification bell's wiggle when something new arrives. */
+@keyframes bellRing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-12deg);
+  }
+  45% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[bellRing_0\.9s_ease-in-out\] {
+    animation: none;
+  }
+}

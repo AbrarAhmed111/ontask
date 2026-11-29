@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
+  BarChart3,
   CalendarClock,
   ChevronDown,
   ClipboardList,
@@ -41,7 +42,13 @@ import {
 } from '@/types/workspace'
 
 export type WorkspaceSection =
-  'overview' | 'daily-updates' | 'events' | 'ideas' | 'members' | 'settings'
+  | 'overview'
+  | 'daily-updates'
+  | 'reports'
+  | 'events'
+  | 'ideas'
+  | 'members'
+  | 'settings'
 
 const NAV_ITEMS: {
   id: WorkspaceSection
@@ -70,6 +77,12 @@ const NAV_ITEMS: {
     icon: ClipboardList,
     sharedOnly: true,
     tour: 'page-daily-updates',
+  },
+  // Statistics per member over any range, with charts and an export.
+  {
+    id: 'reports',
+    label: 'Reports',
+    icon: BarChart3,
   },
   // Personal and workspace events with reminders. In the Personal Workspace it
   // lists the user's own personal events from every workspace.
@@ -292,6 +305,7 @@ export function WorkspaceShell({
   workSessionsByUserId,
   activeTasksByUserId,
   section,
+  pendingSection = null,
   onSectionChange,
   isPersonal = false,
   onInvite,
@@ -319,6 +333,9 @@ export function WorkspaceShell({
   workSessionsByUserId: Map<string, WorkSession>
   activeTasksByUserId: Map<string, WorkspaceTask>
   section: WorkspaceSection
+  // A section the user clicked whose route is still loading: highlighted at
+  // once (with a progress bar) so the click registers before the page swaps.
+  pendingSection?: WorkspaceSection | null
   onSectionChange: (section: WorkspaceSection) => void
   isPersonal?: boolean
   onInvite?: () => void
@@ -346,6 +363,8 @@ export function WorkspaceShell({
   }, [])
 
   const isOwner = role === 'owner'
+  const navigating = pendingSection !== null && pendingSection !== section
+  const highlighted = navigating ? pendingSection : section
   const displayName = workspace?.name ?? paintIdentity?.name
   const displayTimezone = workspace?.timezone ?? paintIdentity?.timezone
   const showHeaderSkeleton = !isPersonal && !ready && !paintIdentity
@@ -380,6 +399,13 @@ export function WorkspaceShell({
         {...tourInset('top')}
         className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur"
       >
+        {navigating && (
+          <div
+            role="progressbar"
+            aria-label="Opening page"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-[var(--ws-accent,#375b4b)]"
+          />
+        )}
         <div className="px-3 pt-2 sm:hidden">
           <Link href="/workspaces" className={BACK_LINK_CLASS}>
             <ArrowLeft size={13} />
@@ -549,7 +575,7 @@ export function WorkspaceShell({
           <nav className="flex gap-1 overflow-x-auto border-t border-line/70 px-3 py-2 sm:hidden">
             {items.map(item => {
               const Icon = item.icon
-              const active = section === item.id
+              const active = highlighted === item.id
               return (
                 <button
                   key={item.id}
@@ -576,7 +602,7 @@ export function WorkspaceShell({
           <nav className="flex flex-1 flex-col gap-1">
             {items.map(item => {
               const Icon = item.icon
-              const active = section === item.id
+              const active = highlighted === item.id
               return (
                 <button
                   key={item.id}
@@ -598,7 +624,13 @@ export function WorkspaceShell({
 
         <div className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
           <div className="mx-auto w-full max-w-[1600px]">
-            <div key={section} className="animate-[fadeIn_200ms_ease-out]">
+            <div
+              key={section}
+              aria-busy={navigating || undefined}
+              className={`animate-[fadeIn_200ms_ease-out] transition-opacity duration-150 ${
+                navigating ? 'opacity-60' : ''
+              }`}
+            >
               {children}
             </div>
           </div>
