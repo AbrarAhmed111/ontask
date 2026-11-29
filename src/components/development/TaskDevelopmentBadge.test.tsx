@@ -17,6 +17,14 @@ const connected: GithubConnection = {
   repositoryId: 22,
   repositoryFullName: 'acme/ontask',
   repositoryUrl: 'https://github.com/acme/ontask',
+  repositories: [
+    {
+      id: 22,
+      fullName: 'acme/ontask',
+      url: 'https://github.com/acme/ontask',
+      status: 'connected',
+    },
+  ],
   status: 'connected',
   updatedAt: '2026-09-26T00:00:00Z',
 }
@@ -172,6 +180,14 @@ describe('TaskDevelopmentSummary', () => {
           ...connected,
           repositoryFullName: 'acme/new-name',
           repositoryUrl: 'https://github.com/acme/new-name',
+          repositories: [
+            {
+              id: 22,
+              fullName: 'acme/new-name',
+              url: 'https://github.com/acme/new-name',
+              status: 'connected',
+            },
+          ],
         }}
       />,
     )

@@ -26,6 +26,14 @@ export const DEMO_CONNECTION: GithubConnection = {
   repositoryId: 22,
   repositoryFullName: DEMO_REPOSITORY,
   repositoryUrl: `https://github.com/${DEMO_REPOSITORY}`,
+  repositories: [
+    {
+      id: 22,
+      fullName: DEMO_REPOSITORY,
+      url: `https://github.com/${DEMO_REPOSITORY}`,
+      status: 'connected',
+    },
+  ],
   status: 'connected',
   updatedAt: '2026-01-01T00:00:00.000Z',
 }

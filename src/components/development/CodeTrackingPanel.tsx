@@ -21,6 +21,7 @@ import {
   branchUrl,
   developmentAttention,
   isTracking,
+  repositoryNameFor,
 } from '@/lib/development/tracking'
 import type {
   GithubConnection,
@@ -102,16 +103,7 @@ export function CodeTrackingPanel({
 }) {
   const [explaining, setExplaining] = useState(false)
   const tracking = isTracking(connection)
-  const sameRepository =
-    development.repositoryId !== null &&
-    connection?.repositoryId !== null &&
-    development.repositoryId === connection?.repositoryId
-  const repository =
-    sameRepository && connection?.repositoryFullName
-      ? connection.repositoryFullName
-      : (development.repositoryFullName ??
-        connection?.repositoryFullName ??
-        null)
+  const repository = repositoryNameFor(development, connection)
   const detected = development.branchDetectedAt !== null
   const branchGone = development.branchDeletedAt !== null
   const attention = developmentAttention(task, development, connection)

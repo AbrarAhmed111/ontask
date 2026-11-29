@@ -26,6 +26,7 @@ import {
   developmentAttention,
   developmentStage,
   isTracking,
+  repositoryNameFor,
 } from '@/lib/development/tracking'
 import type {
   GithubConnection,
@@ -55,16 +56,7 @@ export function TaskDevelopmentSummary({
   const attention = developmentAttention(task, development, connection)
   const detected = development.branchDetectedAt !== null
   const branchGone = development.branchDeletedAt !== null
-  const sameRepository =
-    development.repositoryId !== null &&
-    connection?.repositoryId !== null &&
-    development.repositoryId === connection?.repositoryId
-  const repository =
-    sameRepository && connection?.repositoryFullName
-      ? connection.repositoryFullName
-      : (development.repositoryFullName ??
-        connection?.repositoryFullName ??
-        null)
+  const repository = repositoryNameFor(development, connection)
   const branchHref =
     detected && !branchGone && repository && development.prState !== 'merged'
       ? branchUrl(repository, development.branchName)

@@ -63,36 +63,50 @@ export async function POST(request: Request) {
   // connection is flagged, and its other tasks have nothing to add.
   const unreachable = new Set<string>()
 
-  for (const task of (data ?? []) as Candidate[]) {
-    const repositoryKey = `${task.installation_id}:${task.repository_id}`
-    if (unreachable.has(repositoryKey)) {
+  // One row per (task, repository to ask): a task whose branch hasn't been
+  // seen yet is looked for in every repository the workspace tracks. Each task
+  // is claimed once, then all of its rows are checked.
+  const byTask = new Map<string, Candidate[]>()
+  for (const row of (data ?? []) as Candidate[]) {
+    const rows = byTask.get(row.task_id)
+    if (rows) rows.push(row)
+    else byTask.set(row.task_id, [row])
+  }
+
+  for (const [taskId, rows] of byTask) {
+    const reachable = rows.filter(
+      row => !unreachable.has(`${row.installation_id}:${row.repository_id}`),
+    )
+    if (reachable.length === 0) {
       counts.skipped++
       continue
     }
     const { data: claimed } = await service.rpc('claim_development_reconcile', {
-      p_task_id: task.task_id,
+      p_task_id: taskId,
     })
     if (!claimed) {
       counts.skipped++
       continue
     }
     try {
-      const applied = await reconcileDevelopmentTask(service, {
-        installationId: Number(task.installation_id),
-        repositoryId: Number(task.repository_id),
-        repositoryFullName: task.repository_full_name,
-        branchName: task.branch_name,
-        branchDetectedAt: task.branch_detected_at,
-        prNumber: task.pr_number,
-        prState: task.pr_state,
-      })
-      if (applied.includes('repositories_removed')) {
-        unreachable.add(repositoryKey)
+      for (const task of reachable) {
+        const applied = await reconcileDevelopmentTask(service, {
+          installationId: Number(task.installation_id),
+          repositoryId: Number(task.repository_id),
+          repositoryFullName: task.repository_full_name,
+          branchName: task.branch_name,
+          branchDetectedAt: task.branch_detected_at,
+          prNumber: task.pr_number,
+          prState: task.pr_state,
+        })
+        if (applied.includes('repositories_removed')) {
+          unreachable.add(`${task.installation_id}:${task.repository_id}`)
+        }
       }
       counts.checked++
     } catch (reconcileError) {
       console.error(
-        `[development-reconcile] GitHub unavailable for task ${task.task_id}:`,
+        `[development-reconcile] GitHub unavailable for task ${taskId}:`,
         reconcileError,
       )
       counts.unavailable++

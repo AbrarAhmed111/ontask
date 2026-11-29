@@ -16,6 +16,7 @@ import {
   developmentAttention,
   developmentStage,
   isClearedFromBoard,
+  repositoryNameFor,
 } from '@/lib/development/tracking'
 import type {
   DevelopmentTrackingStatus,
@@ -372,6 +373,81 @@ describe('developmentStage', () => {
     expect(stage('skipped', 'in_review')).toBe('completed')
     expect(stage('completed', 'pr_closed', deleted, connected)).toBe(
       'completed',
+    )
+  })
+})
+
+describe('several repositories per workspace', () => {
+  const repo = (
+    id: number,
+    status: 'connected' | 'repository_access_lost' = 'connected',
+  ) => ({ id, fullName: `acme/repo-${id}`, url: null, status })
+  const connection = (
+    repositories: ReturnType<typeof repo>[],
+  ): Pick<
+    GithubConnection,
+    'status' | 'repositoryId' | 'repositoryFullName' | 'repositories'
+  > => ({
+    status: 'connected',
+    repositoryId: repositories[0]?.id ?? null,
+    repositoryFullName: repositories[0]?.fullName ?? null,
+    repositories,
+  })
+  const task = (repositoryId: number | null, repositoryFullName?: string) => ({
+    trackingStatus: 'branch_detected' as const,
+    branchDeletedAt: null,
+    repositoryId,
+    repositoryFullName: repositoryFullName ?? null,
+  })
+
+  it('a task in any tracked repository is fine, not only the first', () => {
+    expect(
+      developmentAttention(
+        { status: 'working' },
+        task(11, 'acme/repo-11'),
+        connection([repo(10), repo(11)]),
+      ),
+    ).toBeNull()
+  })
+
+  it('a task in a repository the workspace stopped tracking needs attention', () => {
+    expect(
+      developmentAttention(
+        { status: 'working' },
+        task(12, 'acme/repo-12'),
+        connection([repo(10), repo(11)]),
+      ),
+    ).toBe('repository_inaccessible')
+  })
+
+  it('a task in a repository the installation lost needs attention, others not', () => {
+    const both = connection([repo(10), repo(11, 'repository_access_lost')])
+    expect(developmentAttention({ status: 'working' }, task(11), both)).toBe(
+      'repository_inaccessible',
+    )
+    expect(
+      developmentAttention({ status: 'working' }, task(10), both),
+    ).toBeNull()
+  })
+
+  it('a task not seen in any repository yet is not a problem', () => {
+    expect(
+      developmentAttention(
+        { status: 'queued' },
+        { ...task(null), trackingStatus: 'waiting' },
+        connection([repo(10), repo(11)]),
+      ),
+    ).toBeNull()
+  })
+
+  it('names the repository by id, else by recorded name, else the only one', () => {
+    const two = { ...connection([repo(10), repo(11)]) }
+    expect(repositoryNameFor(task(11, 'acme/old-name'), two)).toBe(
+      'acme/repo-11',
+    )
+    expect(repositoryNameFor(task(null), two)).toBeNull()
+    expect(repositoryNameFor(task(null), { ...connection([repo(10)]) })).toBe(
+      'acme/repo-10',
     )
   })
 })
