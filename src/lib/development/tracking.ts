@@ -1,8 +1,10 @@
 import type {
   DevelopmentTrackingStatus,
   DevelopmentWorkType,
+  GithubAccount,
   GithubConnection,
   GithubConnectionStatus,
+  GithubRepository,
   PullRequestState,
   TaskDevelopment,
   TaskPriority,
@@ -69,6 +71,9 @@ export function rowToTaskDevelopment(row: TaskDevelopmentRow): TaskDevelopment {
 
 export type GithubConnectionRow = {
   workspace_id: string
+  // One row per linked account (workspace_github_connections is keyed by
+  // workspace and installation).
+  installation_id: number | string
   account_login: string | null
   repository_id: number | string | null
   repository_full_name: string | null
@@ -77,21 +82,168 @@ export type GithubConnectionRow = {
   updated_at: string
 }
 
+export type GithubRepositoryRow = {
+  repository_id: number | string
+  repository_full_name: string
+  repository_url: string | null
+  status: GithubRepository['status']
+  // Absent in a snapshot or read from before several accounts were supported.
+  installation_id?: number | string | null
+}
+
+export function rowToGithubRepository(
+  row: GithubRepositoryRow,
+  connectionStatus?: GithubConnectionStatus,
+): GithubRepository {
+  return {
+    id: Number(row.repository_id),
+    fullName: row.repository_full_name,
+    url: row.repository_url,
+    status: row.status,
+    installationId:
+      row.installation_id === null || row.installation_id === undefined
+        ? undefined
+        : Number(row.installation_id),
+    connectionStatus,
+  }
+}
+
+// `repositoryRows` is the workspace's workspace_github_repositories list, for
+// this account only. A database without that table yet (or a read that didn't
+// include it) falls back to the connection's single repository.
 export function rowToGithubConnection(
   row: GithubConnectionRow,
+  repositoryRows?: GithubRepositoryRow[] | null,
 ): GithubConnection {
+  const repositoryId =
+    row.repository_id === null || row.repository_id === undefined
+      ? null
+      : Number(row.repository_id)
+  const installationId = Number(row.installation_id)
+  const repositories: GithubRepository[] = repositoryRows
+    ? repositoryRows.map(repo => rowToGithubRepository(repo, row.status))
+    : repositoryId !== null && row.repository_full_name
+      ? [
+          {
+            id: repositoryId,
+            fullName: row.repository_full_name,
+            url: row.repository_url,
+            status:
+              row.status === 'repository_access_lost'
+                ? 'repository_access_lost'
+                : 'connected',
+            installationId,
+            connectionStatus: row.status,
+          },
+        ]
+      : []
   return {
     workspaceId: row.workspace_id,
     accountLogin: row.account_login,
-    repositoryId:
-      row.repository_id === null || row.repository_id === undefined
-        ? null
-        : Number(row.repository_id),
+    repositoryId,
     repositoryFullName: row.repository_full_name,
     repositoryUrl: row.repository_url,
+    repositories,
     status: row.status,
     updatedAt: row.updated_at,
   }
+}
+
+export function rowToGithubAccount(
+  row: GithubConnectionRow,
+  repositoryRows?: GithubRepositoryRow[] | null,
+): GithubAccount {
+  return {
+    ...rowToGithubConnection(row, repositoryRows),
+    installationId: Number(row.installation_id),
+  }
+}
+
+// Which account needs attention first when several disagree: the summary shows
+// the most useful one.
+const ACCOUNT_STATUS_RANK: GithubConnectionStatus[] = [
+  'connected',
+  'repository_access_lost',
+  'repository_required',
+  'suspended',
+  'disconnected',
+]
+
+// The workspace as one connection: every linked account's repositories in one
+// list (each knows its account and that account's status). `status` is
+// 'connected' while any account is. Null when no account is linked.
+export function summarizeGithubAccounts(
+  accounts: GithubAccount[],
+): GithubConnection | null {
+  if (accounts.length === 0) return null
+  const [first] = accounts
+  const best = accounts.reduce((current, account) =>
+    ACCOUNT_STATUS_RANK.indexOf(account.status) <
+    ACCOUNT_STATUS_RANK.indexOf(current.status)
+      ? account
+      : current,
+  )
+  return {
+    workspaceId: first.workspaceId,
+    accountLogin: accounts.length === 1 ? first.accountLogin : null,
+    repositoryId: first.repositoryId,
+    repositoryFullName: first.repositoryFullName,
+    repositoryUrl: first.repositoryUrl,
+    repositories: accounts.flatMap(account =>
+      account.repositories.map(repo => ({
+        ...repo,
+        installationId: account.installationId,
+        connectionStatus: account.status,
+      })),
+    ),
+    status: best.status,
+    updatedAt: accounts.reduce(
+      (latest, account) =>
+        account.updatedAt > latest ? account.updatedAt : latest,
+      first.updatedAt,
+    ),
+  }
+}
+
+// The repository a Development Task lives in, as the workspace knows it: by
+// id, else (rows from before ids were recorded) by name. Null when the
+// workspace doesn't track it (any more).
+export function trackedRepositoryFor(
+  development: Pick<TaskDevelopment, 'repositoryId' | 'repositoryFullName'>,
+  connection: { repositories?: GithubRepository[] } | null | undefined,
+): GithubRepository | null {
+  const repositories = connection?.repositories ?? []
+  if (development.repositoryId !== null) {
+    return (
+      repositories.find(repo => repo.id === development.repositoryId) ?? null
+    )
+  }
+  const name = development.repositoryFullName?.toLowerCase()
+  if (!name) return null
+  return repositories.find(repo => repo.fullName.toLowerCase() === name) ?? null
+}
+
+// The repository name to show for a Development Task: the workspace's current
+// name for it (it may have been renamed), else what was recorded, else -- a
+// task whose branch hasn't been seen, in a workspace tracking exactly one
+// repository -- that repository. Null when it could be any of several.
+export function repositoryNameFor(
+  development: Pick<TaskDevelopment, 'repositoryId' | 'repositoryFullName'>,
+  connection:
+    | ({ repositories?: GithubRepository[] } & Pick<
+        GithubConnection,
+        'repositoryFullName'
+      >)
+    | null
+    | undefined,
+): string | null {
+  const tracked = trackedRepositoryFor(development, connection)
+  if (tracked) return tracked.fullName
+  if (development.repositoryFullName) return development.repositoryFullName
+  const repositories = connection?.repositories ?? []
+  if (repositories.length === 1) return repositories[0].fullName
+  if (repositories.length === 0) return connection?.repositoryFullName ?? null
+  return null
 }
 
 // The four stages a Development Task moves through, as people talk about them,
@@ -147,6 +299,11 @@ export const ATTENTION_NEXT_STEPS: Record<AttentionReason, string> = {
     'The workspace owner can grant the OnTask GitHub App access to the repository again, or connect another one in Settings.',
 }
 
+type ConnectionForAttention = Pick<
+  GithubConnection,
+  'status' | 'repositoryId' | 'repositoryFullName'
+> & { repositories?: GithubRepository[] }
+
 const INACCESSIBLE_CONNECTION: GithubConnectionStatus[] = [
   'repository_access_lost',
   'suspended',
@@ -164,34 +321,49 @@ export function developmentAttention(
     TaskDevelopment,
     'trackingStatus' | 'branchDeletedAt' | 'repositoryId' | 'repositoryFullName'
   >,
-  connection: Pick<
-    GithubConnection,
-    'status' | 'repositoryId' | 'repositoryFullName'
-  > | null,
+  connection: ConnectionForAttention | null,
 ): AttentionReason | null {
   if (task.status === 'completed' || task.status === 'skipped') return null
   if (development.trackingStatus === 'merged') return null
   if (connection) {
-    if (INACCESSIBLE_CONNECTION.includes(connection.status)) {
+    // The GitHub account the task is tracked through decides; the workspace
+    // summary only when the task's repository isn't known yet.
+    const accountStatus =
+      trackedRepositoryFor(development, connection)?.connectionStatus ??
+      connection.status
+    if (INACCESSIBLE_CONNECTION.includes(accountStatus)) {
       return 'repository_inaccessible'
     }
-    // Tracked in a repository the workspace no longer points at.
-    if (
-      development.repositoryId !== null &&
-      connection.repositoryId !== null &&
-      development.repositoryId !== connection.repositoryId
-    ) {
-      return 'repository_inaccessible'
-    }
-    if (
-      development.repositoryId === null &&
-      connection.repositoryId === null &&
-      development.repositoryFullName &&
-      connection.repositoryFullName &&
-      development.repositoryFullName.toLowerCase() !==
-        connection.repositoryFullName.toLowerCase()
-    ) {
-      return 'repository_inaccessible'
+    const repositories = connection.repositories ?? []
+    if (repositories.length > 0) {
+      // Tracked in a repository the workspace no longer tracks, or one the
+      // installation can't see any more.
+      if (development.repositoryId !== null || development.repositoryFullName) {
+        const tracked = trackedRepositoryFor(development, connection)
+        if (!tracked || tracked.status !== 'connected') {
+          return 'repository_inaccessible'
+        }
+      }
+    } else {
+      // Older connection data without a repository list: compare with the
+      // connection's single repository.
+      if (
+        development.repositoryId !== null &&
+        connection.repositoryId !== null &&
+        development.repositoryId !== connection.repositoryId
+      ) {
+        return 'repository_inaccessible'
+      }
+      if (
+        development.repositoryId === null &&
+        connection.repositoryId === null &&
+        development.repositoryFullName &&
+        connection.repositoryFullName &&
+        development.repositoryFullName.toLowerCase() !==
+          connection.repositoryFullName.toLowerCase()
+      ) {
+        return 'repository_inaccessible'
+      }
     }
   }
   if (development.trackingStatus === 'pr_closed') return 'pr_closed'
@@ -210,10 +382,7 @@ export function developmentStage(
     TaskDevelopment,
     'trackingStatus' | 'branchDeletedAt' | 'repositoryId' | 'repositoryFullName'
   >,
-  connection: Pick<
-    GithubConnection,
-    'status' | 'repositoryId' | 'repositoryFullName'
-  > | null = null,
+  connection: ConnectionForAttention | null = null,
 ): DevelopmentStage {
   if (task.status === 'completed' || task.status === 'skipped') {
     return 'completed'

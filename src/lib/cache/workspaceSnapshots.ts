@@ -2,6 +2,7 @@ import { field, isArrayOf, isShape } from '@/lib/cache/validate'
 import { isWorkspace } from '@/lib/cache/workspaceListCache'
 import type { ActivityEvent } from '@/hooks/useWorkspaceActivity'
 import type {
+  GithubAccount,
   GithubConnection,
   Goal,
   TaskDevelopment,
@@ -244,17 +245,21 @@ const isSlackStatus = isShape<SlackStatusData>({
   can_manage: { kind: 'boolean', optional: true },
 })
 
-// The workspace's GitHub connection, wrapped so that "not connected" (null) is
-// a cacheable answer too -- that is the common state, and it should show
-// without a loader as much as a connected one.
-export type GithubConnectionSnapshot = { connection: GithubConnection | null }
+// The workspace's GitHub accounts (one per linked installation), cached so that
+// "none linked" (an empty list) is a cacheable answer too -- that is the common
+// state, and it should show without a loader as much as a connected one.
+export type GithubConnectionSnapshot = { accounts: GithubAccount[] }
 
-const isGithubConnection = isShape<GithubConnection>({
+const isGithubAccount = isShape<GithubAccount>({
   workspaceId: field.string,
+  installationId: field.number,
   accountLogin: field.nullableString,
   repositoryId: field.nullableNumber,
   repositoryFullName: field.nullableString,
   repositoryUrl: field.nullableString,
+  // Absent in snapshots cached before workspaces could track several
+  // repositories; useWorkspaceGithub fills it in from the single repository.
+  repositories: { kind: 'array', optional: true },
   status: field.oneOf(
     'connected',
     'repository_required',
@@ -265,13 +270,15 @@ const isGithubConnection = isShape<GithubConnection>({
   updatedAt: field.string,
 })
 
+// A snapshot from before several accounts (`{ connection }`) doesn't match and
+// is simply not used.
 const isGithubConnectionSnapshot = (
   value: unknown,
 ): value is GithubConnectionSnapshot =>
-  isShape<{ connection: unknown }>({
-    connection: { kind: 'object', nullable: true },
+  isShape<{ accounts: unknown }>({
+    accounts: { kind: 'array' },
   })(value) &&
-  (value.connection === null || isGithubConnection(value.connection))
+  (value.accounts as unknown[]).every(account => isGithubAccount(account))
 
 // The Development section: its tasks and each one's development record (branch,
 // pull request), as fetched together by hooks/useDevelopmentTasks.ts.

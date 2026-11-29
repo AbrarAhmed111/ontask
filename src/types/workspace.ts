@@ -239,17 +239,40 @@ export type GithubConnectionStatus =
   | 'suspended'
   | 'disconnected'
 
+// One repository a workspace tracks (workspace_github_repositories). A
+// workspace can track several; each Development Task lives in whichever one
+// its branch first appeared in.
+export type GithubRepository = {
+  id: number
+  fullName: string
+  url: string | null
+  status: 'connected' | 'repository_access_lost'
+  // The GitHub account (installation) the repository is tracked through, and
+  // that account's connection status. Absent in snapshots cached before a
+  // workspace could link several accounts.
+  installationId?: number
+  connectionStatus?: GithubConnectionStatus
+}
+
 // A workspace's GitHub connection as members see it. It holds no credential:
 // the server mints short-lived tokens from the GitHub App on demand.
+// repositoryId/FullName/Url are the FIRST tracked repository (kept by the
+// database for older clients); `repositories` is the full list.
 export type GithubConnection = {
   workspaceId: string
   accountLogin: string | null
   repositoryId: number | null
   repositoryFullName: string | null
   repositoryUrl: string | null
+  repositories: GithubRepository[]
   status: GithubConnectionStatus
   updatedAt: string
 }
+
+// One GitHub account (installation) a workspace has linked. A workspace can
+// link several; `connection` for the workspace as a whole is summarised from
+// them (see summarizeGithubAccounts in lib/development/tracking.ts).
+export type GithubAccount = GithubConnection & { installationId: number }
 
 export type GoalStatus = 'active' | 'completed' | 'archived'
 

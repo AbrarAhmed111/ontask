@@ -15,24 +15,33 @@ const answers = new Map<string, { row: Row; delay: Promise<void> }>()
 
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
         eq: (_column: string, workspaceId: string) => ({
-          maybeSingle: async () => {
+          order: async () => {
+            // The repository list: absent here (a database without it), so
+            // each account's single repository is its list.
+            if (table === 'workspace_github_repositories') {
+              return { data: null, error: { code: 'PGRST205' } }
+            }
             const answer = answers.get(workspaceId)
             await answer?.delay
-            return { data: answer?.row ?? null, error: null }
+            return { data: answer?.row ? [answer.row] : [], error: null }
           },
         }),
       }),
     }),
-    channel: () => ({ on: () => ({ subscribe: () => ({}) }) }),
+    channel: () => {
+      const channel = { on: () => channel, subscribe: () => ({}) }
+      return channel
+    },
     removeChannel: () => {},
   }),
 }))
 
 const rowFor = (workspaceId: string, repo: string) => ({
   workspace_id: workspaceId,
+  installation_id: 7,
   account_login: 'abrar',
   repository_id: 22,
   repository_full_name: repo,
@@ -106,43 +115,44 @@ describe('useWorkspaceGithub — per workspace', () => {
 })
 
 describe('useWorkspaceGithub — cached', () => {
-  it('shows the cached connection before Supabase answers, then the answer', async () => {
-    await writeCache(
-      'user-me',
-      'github-connection',
-      'ws-a',
-      {
-        connection: {
-          workspaceId: 'ws-a',
-          accountLogin: 'abrar',
-          repositoryId: 22,
-          repositoryFullName: 'acme/cached',
-          repositoryUrl: 'https://github.com/acme/cached',
-          status: 'connected',
-          updatedAt: '2026-09-25T00:00:00Z',
-        },
-      },
-      'ws-a',
+  it('shows the cached accounts before Supabase answers, then the answer', async () => {
+    // A first visit writes the cache from the server's answer...
+    answers.set('ws-a', {
+      row: rowFor('ws-a', 'acme/cached'),
+      delay: Promise.resolve(),
+    })
+    const first = renderHook(
+      ({ id }: { id: string }) => useWorkspaceGithub(id, 'user-me', true),
+      { id: 'ws-a' },
     )
+    await settle()
+    expect(first.result.current.connection?.repositoryFullName).toBe(
+      'acme/cached',
+    )
+    await new Promise(resolve =>
+      setTimeout(resolve, SNAPSHOT_WRITE_DELAY_MS + 50),
+    )
+    first.unmount()
+
+    // ...and the next visit shows it while the server is still answering.
     let release!: () => void
     answers.set('ws-a', {
       row: rowFor('ws-a', 'acme/fresh'),
       delay: new Promise<void>(resolve => (release = resolve)),
     })
-
-    const hook = renderHook(
+    const second = renderHook(
       ({ id }: { id: string }) => useWorkspaceGithub(id, 'user-me', true),
       { id: 'ws-a' },
     )
     await settle()
-    expect(hook.result.current.ready).toBe(true)
-    expect(hook.result.current.connection?.repositoryFullName).toBe(
+    expect(second.result.current.ready).toBe(true)
+    expect(second.result.current.connection?.repositoryFullName).toBe(
       'acme/cached',
     )
 
     release()
     await settle()
-    expect(hook.result.current.connection?.repositoryFullName).toBe(
+    expect(second.result.current.connection?.repositoryFullName).toBe(
       'acme/fresh',
     )
   })
