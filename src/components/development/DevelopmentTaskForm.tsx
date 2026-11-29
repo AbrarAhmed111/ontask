@@ -25,6 +25,7 @@ import {
 import type {
   DevelopmentWorkType,
   Goal,
+  GithubRepository,
   TaskPriority,
   WorkspaceMember,
 } from '@/types/workspace'
@@ -141,6 +142,7 @@ export function BranchCollisionNotice({
 export function DevelopmentTaskForm({
   members,
   goals,
+  repositories,
   currentUserId,
   nextTaskNumber,
   branchHolders,
@@ -149,6 +151,8 @@ export function DevelopmentTaskForm({
 }: {
   members: WorkspaceMember[]
   goals: Goal[]
+  // The repositories the workspace tracks (connected ones).
+  repositories: GithubRepository[]
   currentUserId: string
   // The task ID the new task will probably get, for the preview only: the
   // server allocates the real one and writes it into the branch name.
@@ -164,6 +168,8 @@ export function DevelopmentTaskForm({
   const [workType, setWorkType] = useState<DevelopmentWorkType>('feature')
   const [description, setDescription] = useState('')
   const [goalId, setGoalId] = useState('')
+  // The optional repository, only for a goal without one (see below).
+  const [repositoryId, setRepositoryId] = useState('')
   const [assigneeId, setAssigneeId] = useState(currentUserId)
   const [priority, setPriority] = useState<TaskPriority | ''>('medium')
   // The branch name the person chose to take over, if any. The choice is per
@@ -190,6 +196,28 @@ export function DevelopmentTaskForm({
         })),
     ],
     [goals],
+  )
+
+  // A goal with a repository gives its tasks that repository; the task can't
+  // attach another. Without one, the task may take any tracked repository.
+  const goalRepository =
+    goals.find(goal => goal.id === goalId)?.repository ?? null
+  const repositoryOptions: SelectMenuOption<string>[] = useMemo(
+    () => [
+      {
+        value: '',
+        label: 'No repository',
+        icon: <GitBranch size={13} className="text-muted/50" />,
+      },
+      ...repositories.map(repo => ({
+        value: String(repo.id),
+        label: repo.fullName,
+        icon: (
+          <GitBranch size={13} className="text-[var(--ws-accent,#375b4b)]" />
+        ),
+      })),
+    ],
+    [repositories],
   )
 
   const assigneeOptions: SelectMenuOption<string>[] = useMemo(
@@ -240,6 +268,10 @@ export function DevelopmentTaskForm({
       description: description.trim(),
       workType,
       goalId: goalId || null,
+      // With a goal that has a repository, the field is not offered: the task
+      // takes the goal's repository on the server.
+      repositoryId:
+        goalRepository || !repositoryId ? null : Number(repositoryId),
       assigneeId: assigneeId || null,
       priority: priority || null,
       branchName,
@@ -322,6 +354,39 @@ export function DevelopmentTaskForm({
           onChange={setGoalId}
         />
       </Field>
+
+      {goalId && !goalRepository && repositories.length === 0 && (
+        <p className="-mt-2 text-[11px] leading-5 text-muted">
+          This goal has no repository yet, and nothing is connected to OnTask.
+          Connect GitHub in Settings → Development, then connect a repository to
+          the goal so its tasks are tracked automatically.
+        </p>
+      )}
+
+      {goalRepository ? (
+        <p
+          role="note"
+          className="rounded-lg border border-line bg-white px-3 py-2.5 text-[11px] leading-5 text-muted"
+        >
+          <span className="flex items-center gap-1.5 font-semibold text-ink">
+            <GitBranch size={12} className="shrink-0" aria-hidden />
+            {goalRepository.fullName}
+          </span>
+          This task is tracked in the goal’s repository, so it can’t attach a
+          repository of its own.
+        </p>
+      ) : (
+        repositories.length > 0 && (
+          <Field label="Repository" optional>
+            <SelectMenu
+              label="Repository"
+              value={repositoryId}
+              options={repositoryOptions}
+              onChange={setRepositoryId}
+            />
+          </Field>
+        )
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Assignee">

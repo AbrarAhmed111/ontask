@@ -25,6 +25,14 @@ const connected: GithubConnection = {
   repositoryId: 22,
   repositoryFullName: 'acme/ontask',
   repositoryUrl: 'https://github.com/acme/ontask',
+  repositories: [
+    {
+      id: 22,
+      fullName: 'acme/ontask',
+      url: 'https://github.com/acme/ontask',
+      status: 'connected',
+    },
+  ],
   status: 'connected',
   updatedAt: '2026-09-26T00:00:00Z',
 }
@@ -360,6 +368,9 @@ describe('DevelopmentTaskForm', () => {
     <DevelopmentTaskForm
       members={[member('u-abrar', 'Abrar Ahmed')]}
       goals={[]}
+      repositories={[
+        { id: 10, fullName: 'acme/web', url: null, status: 'connected' },
+      ]}
       currentUserId="u-abrar"
       nextTaskNumber={7}
       branchHolders={[]}
@@ -380,6 +391,10 @@ describe('DevelopmentTaskForm', () => {
 
   it('has no branch box before the task exists', () => {
     expect(html).not.toContain('Type a title to see the branch name')
+  })
+
+  it('offers the optional repository when the goal has none', () => {
+    expect(html).toContain('aria-label="Repository"')
   })
 
   it('uses OnTask pickers, not native selects', () => {
@@ -465,6 +480,7 @@ describe('DevelopmentTaskCreated', () => {
     <DevelopmentTaskCreated
       title="Implement Google OAuth"
       branchName="feature/google-oauth-abrar-02"
+      trackedIn={null}
       onOpenTask={() => {}}
       onDone={() => {}}
     />,

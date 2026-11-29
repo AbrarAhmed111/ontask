@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleCheck,
   CirclePlus,
+  GitBranch,
   RotateCcw,
   Target,
   Trash2,
@@ -25,6 +26,8 @@ import { ClearCompletedButton } from '@/components/tasks/ClearCompletedButton'
 import { DeleteParentModal } from '@/components/tasks/DeleteParentModal'
 import { GoalDetailHeader } from '@/components/goals/GoalDetailHeader'
 import { GoalForm } from '@/components/goals/GoalForm'
+import { GoalRepositoryControl } from '@/components/goals/GoalRepositoryControl'
+import { useOptionalDevelopmentData } from '@/components/development/DevelopmentDataContext'
 import { DependencyPicker } from '@/components/goals/DependencyPicker'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
@@ -375,6 +378,8 @@ export function GoalCard({
 
   const isOwner =
     isPersonal || members.some(m => m.userId === user?.id && m.role === 'owner')
+  // Development data, when the Overview provides it (Development on).
+  const development = useOptionalDevelopmentData()
   const canDeleteGoal =
     isOwner || (user?.id ? goal.createdBy === user.id : false)
 
@@ -423,6 +428,12 @@ export function GoalCard({
             {!expanded && goal.description && (
               <p className="mt-1 line-clamp-1 text-xs text-muted">
                 {goal.description}
+              </p>
+            )}
+            {!expanded && development?.enabled && goal.repository && (
+              <p className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold text-muted">
+                <GitBranch size={11} />
+                {goal.repository.fullName}
               </p>
             )}
             {!expanded && goal.targetDate && (
@@ -478,6 +489,15 @@ export function GoalCard({
                 : undefined
             }
           />
+          {development?.enabled && (
+            <GoalRepositoryControl
+              goal={goal}
+              repositories={(
+                development.github.connection?.repositories ?? []
+              ).filter(repo => repo.status === 'connected')}
+              connectUrl={development.github.connectUrl}
+            />
+          )}
 
           <div>
             <div className="mb-3 flex items-center justify-between">

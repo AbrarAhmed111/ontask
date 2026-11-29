@@ -43,6 +43,9 @@ export type DevelopmentTaskInput = {
   // keeps its history). Never from an active task: that one keeps it, and
   // this task gets a numbered name.
   takeOverBranch?: boolean
+  // The task's own repository. Only when its goal has none: the server refuses
+  // it otherwise (the goal's repository is the task's).
+  repositoryId?: number | null
 }
 
 type Result = { success: true } | { success: false; error: string }
@@ -266,6 +269,7 @@ export function useDevelopmentTasks(
         p_work_type: input.workType,
         p_branch_name: input.branchName,
         p_take_over_branch: input.takeOverBranch ?? false,
+        p_repository_id: input.repositoryId ?? null,
       },
     )
     if (rpcError) return failure(rpcError, "Couldn't create the task.")

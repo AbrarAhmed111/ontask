@@ -105,6 +105,11 @@ export function DevelopmentTaskDetail({
                     className="shrink-0 text-[var(--ws-accent,#375b4b)]"
                   />
                   <span className="truncate">{goal.name}</span>
+                  {goal.repository && (
+                    <span className="ml-1 truncate text-[10px] font-normal text-muted">
+                      · {goal.repository.fullName}
+                    </span>
+                  )}
                 </span>
               ) : (
                 <span className="font-normal text-muted">No goal</span>

@@ -14,11 +14,14 @@ const AUTO_DISMISS_MS = 4000
 export function DevelopmentTaskCreated({
   title,
   branchName,
+  trackedIn,
   onOpenTask,
   onDone,
 }: {
   title: string
   branchName: string
+  // The repository the task is tracked in, when already known.
+  trackedIn: string | null
   onOpenTask: () => void
   onDone: () => void
 }) {
@@ -37,6 +40,20 @@ export function DevelopmentTaskCreated({
           <span className="font-bold">{title}</span> was created. Create this
           branch to start — OnTask will pick it up automatically.
         </span>
+      </p>
+
+      <p className="flex items-center gap-1.5 text-[11px] leading-5 text-muted">
+        <GitBranch size={12} className="shrink-0" aria-hidden />
+        {trackedIn ? (
+          <span>
+            Tracked in{' '}
+            <span className="font-semibold text-ink">{trackedIn}</span>
+          </span>
+        ) : (
+          <span>
+            Tracked once its branch shows up in a repository OnTask follows.
+          </span>
+        )}
       </p>
 
       <div>

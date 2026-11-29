@@ -88,6 +88,17 @@ function DevTaskFromUrl({ onOpen }: { onOpen: (taskId: string) => void }) {
   return null
 }
 
+// "acme/web", "acme/web and acme/api", "acme/web, acme/api and 2 more".
+function trackedRepositoryLabel(connection: GithubConnection | null) {
+  const names = (connection?.repositories ?? [])
+    .filter(repo => repo.status === 'connected')
+    .map(repo => repo.fullName)
+  if (names.length === 0) return connection?.repositoryFullName ?? ''
+  if (names.length === 1) return names[0]
+  if (names.length === 2) return `${names[0]} and ${names[1]}`
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more`
+}
+
 function ConnectionNotice({
   connection,
   isOwner,
@@ -103,7 +114,7 @@ function ConnectionNotice({
         <CheckCircle2 size={12} className="text-emerald-600" />
         Tracking{' '}
         <span className="font-semibold text-ink">
-          {connection?.repositoryFullName}
+          {trackedRepositoryLabel(connection)}
         </span>
       </p>
     )
@@ -157,6 +168,7 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
     taskId: string
     title: string
     branchName: string
+    trackedIn: string | null
   } | null>(null)
   const closeCreate = useCallback(() => {
     setCreating(false)
@@ -290,6 +302,7 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
             <DevelopmentTaskCreated
               title={created.title}
               branchName={created.branchName}
+              trackedIn={created.trackedIn}
               onOpenTask={() => {
                 const taskId = created.taskId
                 closeCreate()
@@ -302,6 +315,9 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
             <DevelopmentTaskForm
               members={members}
               goals={goals}
+              repositories={(github.connection?.repositories ?? []).filter(
+                repo => repo.status === 'connected',
+              )}
               currentUserId={user.id}
               nextTaskNumber={nextTaskNumber(
                 development.items.map(item => item.development.taskNumber),
@@ -319,10 +335,20 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
               onCreate={async input => {
                 const result = await development.createDevelopmentTask(input)
                 if (result.success && result.taskId && result.branchName) {
+                  // Where the task is tracked: its goal's repository, or the one
+                  // picked for it.
+                  const trackedIn =
+                    goals.find(goal => goal.id === input.goalId)?.repository
+                      ?.fullName ??
+                    github.connection?.repositories.find(
+                      repo => repo.id === input.repositoryId,
+                    )?.fullName ??
+                    null
                   setCreated({
                     taskId: result.taskId,
                     title: input.title,
                     branchName: result.branchName,
+                    trackedIn,
                   })
                 } else if (result.success) {
                   closeCreate()

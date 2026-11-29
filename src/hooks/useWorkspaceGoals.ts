@@ -5,7 +5,7 @@ import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
 import { markIdeaPlannedFromExecution } from '@/lib/ideas/status'
 import type { AuthUser } from '@/hooks/useAuth'
-import { Goal, GoalStatus } from '@/types/workspace'
+import { Goal, GoalRepository, GoalStatus } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
 
 type GoalRow = {
@@ -22,6 +22,23 @@ type GoalRow = {
   updated_at: string
   completed_at: string | null
   archived_at: string | null
+}
+
+type GoalRepositoryRow = {
+  goal_id: string
+  installation_id: number | string
+  repository_id: number | string
+  repository_full_name: string
+  repository_url: string | null
+}
+
+function rowToGoalRepository(row: GoalRepositoryRow): GoalRepository {
+  return {
+    repositoryId: Number(row.repository_id),
+    installationId: Number(row.installation_id),
+    fullName: row.repository_full_name,
+    url: row.repository_url,
+  }
 }
 
 function rowToGoal(row: GoalRow): Goal {
@@ -81,20 +98,42 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
     const supabase = createClient()
 
     const fetchGoals = () => {
-      supabase
-        .from('goals')
-        .select('*')
-        .eq('workspace_id', workspaceId)
-        .order('position', { ascending: true })
-        .then(({ data, error: fetchError }) => {
-          if (cancelled) return
-          if (fetchError) {
-            markFailed()
-            return
-          }
-          confirm(((data ?? []) as GoalRow[]).map(rowToGoal))
-          markSucceeded()
-        })
+      Promise.all([
+        supabase
+          .from('goals')
+          .select('*')
+          .eq('workspace_id', workspaceId)
+          .order('position', { ascending: true }),
+        supabase
+          .from('goal_repositories')
+          .select(
+            'goal_id, installation_id, repository_id, repository_full_name, repository_url',
+          )
+          .eq('workspace_id', workspaceId),
+      ]).then(([goalsResult, repositoriesResult]) => {
+        if (cancelled) return
+        if (goalsResult.error) {
+          markFailed()
+          return
+        }
+        // A database without the table yet: goals have no repository to show.
+        const repositories = repositoriesResult.error
+          ? null
+          : new Map(
+              ((repositoriesResult.data ?? []) as GoalRepositoryRow[]).map(
+                row => [row.goal_id, rowToGoalRepository(row)],
+              ),
+            )
+        confirm(
+          ((goalsResult.data ?? []) as GoalRow[]).map(row => {
+            const goal = rowToGoal(row)
+            return repositories
+              ? { ...goal, repository: repositories.get(goal.id) ?? null }
+              : goal
+          }),
+        )
+        markSucceeded()
+      })
     }
 
     fetchGoals()
@@ -121,11 +160,28 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
           }
           const incoming = rowToGoal(payload.new as GoalRow)
           setGoals(current => {
-            const exists = current.some(g => g.id === incoming.id)
-            return exists
-              ? current.map(g => (g.id === incoming.id ? incoming : g))
-              : [...current, incoming]
+            const existing = current.find(g => g.id === incoming.id)
+            // The goal row has no repository; keep what was loaded for it.
+            const next: Goal = {
+              ...incoming,
+              repository: existing?.repository,
+            }
+            return existing
+              ? current.map(g => (g.id === incoming.id ? next : g))
+              : [...current, next]
           })
+        },
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'goal_repositories',
+          filter: `workspace_id=eq.${workspaceId}`,
+        },
+        () => {
+          if (!cancelled) fetchGoals()
         },
       )
       .subscribe()

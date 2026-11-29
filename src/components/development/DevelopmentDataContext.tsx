@@ -59,6 +59,11 @@ export function DevelopmentDataProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// The same data, or null outside the Overview (where nothing is loaded).
+export function useOptionalDevelopmentData() {
+  return useContext(DevelopmentDataContext)
+}
+
 export function useDevelopmentData() {
   const value = useContext(DevelopmentDataContext)
   if (!value) {

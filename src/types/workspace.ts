@@ -276,6 +276,15 @@ export type GithubAccount = GithubConnection & { installationId: number }
 
 export type GoalStatus = 'active' | 'completed' | 'archived'
 
+// The one repository a goal is connected to (goal_repositories). Development
+// Tasks created in the goal are tracked in it.
+export type GoalRepository = {
+  repositoryId: number
+  installationId: number
+  fullName: string
+  url: string | null
+}
+
 export type Goal = {
   id: string
   workspaceId: string
@@ -290,6 +299,8 @@ export type Goal = {
   updatedAt: string
   completedAt: string | null
   archivedAt: string | null
+  // Undefined until the goal's repository has been read; null: none.
+  repository?: GoalRepository | null
 }
 
 export type IdeaType =

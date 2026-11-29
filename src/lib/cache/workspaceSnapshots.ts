@@ -96,6 +96,7 @@ const isGoal = isShape<Goal>({
   updatedAt: field.string,
   completedAt: field.nullableString,
   archivedAt: field.nullableString,
+  repository: { kind: 'object', optional: true, nullable: true },
 })
 
 const isIdea = isShape<import('@/types/workspace').Idea>({
