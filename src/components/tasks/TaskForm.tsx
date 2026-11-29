@@ -1,12 +1,13 @@
 'use client'
 
-import { FormEvent } from 'react'
+import { FormEvent, useId } from 'react'
 import { Check, ChevronDown, UserRound, X } from 'lucide-react'
 import { TaskFormValues } from '@/types'
 import { Idea, WorkspaceMember } from '@/types/workspace'
 import { Button } from '@/components/ui/Button'
 import { Avatar } from '@/components/ui/Avatar'
 import { IdeaSelect } from '@/components/ideas/IdeaSelect'
+import { RichTextEditor } from '@/components/tasks/RichText'
 
 function memberName(member: WorkspaceMember) {
   return member.fullName || member.email || 'Member'
@@ -187,6 +188,7 @@ export function TaskForm({
   targetLabel?: string
   namePlaceholder?: string
 }) {
+  const descriptionLabelId = useId()
   const update = (key: keyof TaskFormValues, value: string | boolean) =>
     setValues({ ...values, [key]: value })
   return (
@@ -202,17 +204,16 @@ export function TaskForm({
             className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
           />
         </label>
-        <label className="block text-xs font-semibold text-muted">
-          Description{' '}
+        <div className="block text-xs font-semibold text-muted">
+          <span id={descriptionLabelId}>Description</span>{' '}
           <span className="font-normal text-muted/80">(optional)</span>
-          <textarea
-            rows={2}
+          <RichTextEditor
             value={values.description || ''}
-            onChange={event => update('description', event.target.value)}
+            onChange={description => update('description', description)}
             placeholder="Add details or notes..."
-            className="mt-2 w-full resize-y rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+            labelledBy={descriptionLabelId}
           />
-        </label>
+        </div>
         {assignment && <AssignmentField assignment={assignment} />}
         {ideas && (
           <IdeaSelect

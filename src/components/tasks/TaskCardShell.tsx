@@ -1,8 +1,11 @@
-import { DragEvent, ReactNode } from 'react'
+'use client'
+
+import { DragEvent, ReactNode, useEffect, useState } from 'react'
 import { Check, GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { formatPlanned, formatTime } from '@/lib/time'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { ProgressLabel } from '@/components/tasks/ProgressLabel'
+import { RichTextView } from '@/components/tasks/RichText'
 
 // Small pill button for a task card's secondary actions.
 export const TASK_CHIP_CLASS =
@@ -58,6 +61,7 @@ export function TaskCardShell({
   className = '',
   onEdit,
   onDelete,
+  confirmDelete = false,
   leading,
   actions,
   children,
@@ -85,6 +89,9 @@ export function TaskCardShell({
   className?: string
   onEdit: () => void
   onDelete: () => void
+  // Delete only on a second click (see ArmedDeleteButton). For cards whose
+  // delete has no confirmation dialog of its own.
+  confirmDelete?: boolean
   // Footer, left group.
   leading?: ReactNode
   // Footer, right group (before the delete button).
@@ -131,7 +138,10 @@ export function TaskCardShell({
             <span className="h-1.5 w-1.5 rounded-full bg-current" />
           )}
         </div>
-        <h3 className="min-w-0 truncate text-sm font-bold tracking-tight text-ink">
+        <h3
+          title={title}
+          className="min-w-0 truncate text-sm font-bold tracking-tight text-ink"
+        >
           {title}
         </h3>
         <span
@@ -151,9 +161,10 @@ export function TaskCardShell({
 
       <div className="space-y-4 px-4 pb-5 sm:px-5 sm:pl-[68px]">
         {description && (
-          <p className="text-xs text-muted/90 whitespace-pre-wrap leading-relaxed">
-            {description}
-          </p>
+          <RichTextView
+            value={description}
+            className="text-xs leading-relaxed text-muted/90"
+          />
         )}
 
         <div>
@@ -201,15 +212,65 @@ export function TaskCardShell({
         <div className="flex flex-wrap items-center gap-1.5">
           {actions}
           <span className="mx-0.5 h-5 w-px shrink-0 bg-line" />
-          <button
-            aria-label={`Delete ${title}`}
-            onClick={onDelete}
-            className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"
-          >
-            <Trash2 size={15} />
-          </button>
+          {confirmDelete ? (
+            <ArmedDeleteButton title={title} onDelete={onDelete} />
+          ) : (
+            <button
+              type="button"
+              aria-label={`Delete ${title}`}
+              onClick={onDelete}
+              className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
         </div>
       </div>
     </article>
+  )
+}
+
+const ARM_MS = 4000
+
+// Deleting a task also drops its focused-time history and there is no undo,
+// and the button sits right beside Start -- so it takes two clicks: the first
+// arms it ("Delete?"), the second deletes. It disarms by itself after a few
+// seconds, or when focus leaves it.
+function ArmedDeleteButton({
+  title,
+  onDelete,
+}: {
+  title: string
+  onDelete: () => void
+}) {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return
+    const id = setTimeout(() => setArmed(false), ARM_MS)
+    return () => clearTimeout(id)
+  }, [armed])
+  return (
+    <button
+      type="button"
+      aria-label={armed ? `Confirm deleting ${title}` : `Delete ${title}`}
+      title={armed ? 'Click again to delete' : 'Delete'}
+      onClick={() => {
+        if (armed) {
+          setArmed(false)
+          onDelete()
+        } else {
+          setArmed(true)
+        }
+      }}
+      onBlur={() => setArmed(false)}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-lg p-2 text-[11px] font-semibold transition ${
+        armed
+          ? 'bg-coral px-2.5 text-white hover:bg-coral/90'
+          : 'text-muted hover:bg-coral/10 hover:text-coral'
+      }`}
+    >
+      <Trash2 size={15} />
+      {armed && 'Delete?'}
+    </button>
   )
 }

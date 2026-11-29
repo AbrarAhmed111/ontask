@@ -314,3 +314,54 @@ describe('TaskTree', () => {
     expect(onReorder).toHaveBeenCalledWith(0, 2)
   })
 })
+
+describe('TaskCardShell delete', () => {
+  const card = (onDelete: () => void) =>
+    create(
+      <TaskCardShell
+        title="Write report"
+        tone="idle"
+        statusLabel="Ready"
+        focusLabel="Focused"
+        workedSeconds={0}
+        onEdit={() => {}}
+        onDelete={onDelete}
+        confirmDelete
+      />,
+    )
+  const deleteButton = (tree: ReturnType<typeof create>) =>
+    tree.root.find(
+      node =>
+        node.type === 'button' &&
+        typeof node.props['aria-label'] === 'string' &&
+        node.props['aria-label'].includes('Write report') &&
+        node.props['aria-label'] !== 'Edit Write report',
+    )
+
+  it('takes two clicks: the first only arms it', () => {
+    const onDelete = vi.fn()
+    let tree!: ReturnType<typeof create>
+    act(() => {
+      tree = card(onDelete)
+    })
+    act(() => deleteButton(tree).props.onClick())
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(deleteButton(tree).props['aria-label']).toBe(
+      'Confirm deleting Write report',
+    )
+    act(() => deleteButton(tree).props.onClick())
+    expect(onDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('disarms when focus leaves', () => {
+    const onDelete = vi.fn()
+    let tree!: ReturnType<typeof create>
+    act(() => {
+      tree = card(onDelete)
+    })
+    act(() => deleteButton(tree).props.onClick())
+    act(() => deleteButton(tree).props.onBlur())
+    act(() => deleteButton(tree).props.onClick())
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+})
