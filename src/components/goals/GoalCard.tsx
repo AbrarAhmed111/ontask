@@ -22,6 +22,9 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { WorkspaceTaskList } from '@/components/workspaces/WorkspaceTaskList'
 import { WorkspaceTaskForm } from '@/components/workspaces/WorkspaceTaskForm'
 import { CompletionModal } from '@/components/tasks/CompletionModal'
+import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanner'
+import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
+import { useTaskEditSession } from '@/hooks/useTaskEditSession'
 import { ClearCompletedButton } from '@/components/tasks/ClearCompletedButton'
 import { DeleteParentModal } from '@/components/tasks/DeleteParentModal'
 import { GoalDetailHeader } from '@/components/goals/GoalDetailHeader'
@@ -139,6 +142,16 @@ export function GoalCard({
   const [taskAssignees, setTaskAssignees] = useState<string[]>([])
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [pendingParentId, setPendingParentId] = useState<string | null>(null)
+  // Live side of the edit form: who else has this task open, and whether
+  // someone else changed it since the form was opened.
+  const edit = useTaskEditSession({
+    open: taskModal === 'edit',
+    taskId: editingTaskId,
+    tasks,
+    form: taskForm,
+    assignees: taskAssignees,
+    user,
+  })
   const [pendingDeleteParent, setPendingDeleteParent] = useState<{
     task: WorkspaceTask
     childCount: number
@@ -237,7 +250,7 @@ export function GoalCard({
     const hasPlanned =
       task.plannedMinutes !== null && task.plannedMinutes !== undefined
     const planned = task.plannedMinutes || 0
-    setTaskForm({
+    const form: TaskFormValues = {
       name: task.name,
       description: task.description || '',
       hours: hasPlanned ? String(Math.floor(planned / 60)) : '',
@@ -247,18 +260,23 @@ export function GoalCard({
       progress: String(task.progressPercentage || 0),
       trackGoal: Boolean(task.progressLabel),
       ideaId: task.ideaId ?? '',
-    })
+    }
+    setTaskForm(form)
     const collaboratorIds = (task.collaborators ?? [])
       .filter(collaborator => collaborator.removedAt === null)
       .map(collaborator => collaborator.userId)
-    setTaskAssignees(
+    const assignees =
       collaboratorIds.length > 0
         ? collaboratorIds
         : task.assignedTo
           ? [task.assignedTo]
-          : [],
-    )
+          : []
+    setTaskAssignees(assignees)
+    edit.begin(task, form, assignees)
     setTaskModal('edit')
+  }
+  const reloadTheirVersion = () => {
+    if (edit.task) openEditTask(edit.task)
   }
 
   const handleAddTask = (event: FormEvent) => {
@@ -584,6 +602,13 @@ export function GoalCard({
           onClose={closeTaskModal}
           fill
         >
+          {edit.remoteChanged && (
+            <TaskEditConflictBanner
+              onLoadTheirVersion={reloadTheirVersion}
+              onKeepMine={edit.keepMine}
+            />
+          )}
+          <TaskPresenceLine viewers={edit.presence.viewers} />
           <WorkspaceTaskForm
             values={taskForm}
             setValues={setTaskForm}

@@ -31,6 +31,9 @@ import { formatTimeOfDay } from '@/lib/dailyReportWindow'
 import { describeUploadOutcome } from '@/lib/resourceUploads'
 import { WorkspaceTask } from '@/types/workspace'
 import { TaskFormValues } from '@/types'
+import { useTaskEditSession } from '@/hooks/useTaskEditSession'
+import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
+import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanner'
 
 type GoalWorkingTask = {
   task: WorkspaceTask
@@ -137,6 +140,16 @@ export function WorkspaceOverviewClient() {
   const [taskForm, setTaskForm] = useState<TaskFormValues>(emptyTaskForm)
   const [taskAssignees, setTaskAssignees] = useState<string[]>([])
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
+  // Live side of the edit form: who else has this task open, and whether
+  // someone else changed it since the form was opened.
+  const edit = useTaskEditSession({
+    open: taskModal === 'edit',
+    taskId: editingTaskId,
+    tasks,
+    form: taskForm,
+    assignees: taskAssignees,
+    user,
+  })
   const [goalModalOpen, setGoalModalOpen] = useState(false)
   const [resourcesModalOpen, setResourcesModalOpen] = useState(false)
   const [goalForm, setGoalForm] = useState<GoalFormValues>(emptyGoalForm)
@@ -241,7 +254,7 @@ export function WorkspaceOverviewClient() {
     const hasPlanned =
       task.plannedMinutes !== null && task.plannedMinutes !== undefined
     const planned = task.plannedMinutes || 0
-    setTaskForm({
+    const form: TaskFormValues = {
       name: task.name,
       description: task.description || '',
       hours: hasPlanned ? String(Math.floor(planned / 60)) : '',
@@ -251,18 +264,23 @@ export function WorkspaceOverviewClient() {
       progress: String(task.progressPercentage || 0),
       trackGoal: Boolean(task.progressLabel),
       ideaId: task.ideaId ?? '',
-    })
+    }
+    setTaskForm(form)
     const collaboratorIds = (task.collaborators ?? [])
       .filter(collaborator => collaborator.removedAt === null)
       .map(collaborator => collaborator.userId)
-    setTaskAssignees(
+    const assignees =
       collaboratorIds.length > 0
         ? collaboratorIds
         : task.assignedTo
           ? [task.assignedTo]
-          : [],
-    )
+          : []
+    setTaskAssignees(assignees)
+    edit.begin(task, form, assignees)
     setTaskModal('edit')
+  }
+  const reloadTheirVersion = () => {
+    if (edit.task) openEditTask(edit.task)
   }
 
   const handleAddTask = (event: FormEvent) => {
@@ -458,6 +476,13 @@ export function WorkspaceOverviewClient() {
             onClose={closeTaskModal}
             fill
           >
+            {edit.remoteChanged && (
+              <TaskEditConflictBanner
+                onLoadTheirVersion={reloadTheirVersion}
+                onKeepMine={edit.keepMine}
+              />
+            )}
+            <TaskPresenceLine viewers={edit.presence.viewers} />
             <WorkspaceTaskForm
               values={taskForm}
               setValues={setTaskForm}

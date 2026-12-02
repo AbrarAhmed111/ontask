@@ -3,6 +3,8 @@
 import { FormEvent, useState } from 'react'
 import { Pencil, Send, Trash2, X } from 'lucide-react'
 import { useTaskNotes } from '@/hooks/useTaskNotes'
+import { useTaskPresence } from '@/hooks/useTaskPresence'
+import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
 import { timeAgo } from '@/lib/time'
 import type { AuthUser } from '@/hooks/useAuth'
 import { WorkspaceMember } from '@/types/workspace'
@@ -38,6 +40,12 @@ export function TaskNotesPanel({
   const [draft, setDraft] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
+  // Presence: who else has this task open, and whether they are typing here.
+  const { viewers, pulseTyping } = useTaskPresence(
+    taskId,
+    user,
+    user?.fullName || user?.email || 'Someone',
+  )
 
   const handleAdd = (event: FormEvent) => {
     event.preventDefault()
@@ -57,6 +65,7 @@ export function TaskNotesPanel({
   return (
     <div className="space-y-3 rounded-xl border border-line/70 bg-white/50 p-3">
       {error && <p className="text-[11px] text-coral">{error}</p>}
+      <TaskPresenceLine viewers={viewers} />
       {!ready ? (
         <p className="text-[11px] text-muted">Loading notes…</p>
       ) : notes.length === 0 ? (
@@ -105,7 +114,10 @@ export function TaskNotesPanel({
                     <textarea
                       autoFocus
                       value={editDraft}
-                      onChange={event => setEditDraft(event.target.value)}
+                      onChange={event => {
+                        setEditDraft(event.target.value)
+                        pulseTyping()
+                      }}
                       rows={2}
                       className="w-full resize-none rounded-lg border border-line bg-white px-2.5 py-2 text-xs text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
                     />
@@ -139,7 +151,10 @@ export function TaskNotesPanel({
       <form onSubmit={handleAdd} className="flex items-start gap-2">
         <textarea
           value={draft}
-          onChange={event => setDraft(event.target.value)}
+          onChange={event => {
+            setDraft(event.target.value)
+            pulseTyping()
+          }}
           placeholder="Add a note for the team…"
           rows={2}
           className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-white px-2.5 py-2 text-xs text-ink outline-none placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
