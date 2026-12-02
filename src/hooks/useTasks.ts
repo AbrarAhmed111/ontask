@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
-import { loadTasks, saveTasks } from '@/lib/storage'
+import { TASKS_KEY, loadTasks, saveTasks } from '@/lib/storage'
 import { getLiveSeconds, useTimer } from '@/hooks/useTimer'
 import { notifyTaskCompletion } from '@/lib/notifications'
 import { shouldReopenOnExtend } from '@/lib/tasks/reopen'
@@ -26,6 +26,21 @@ export function useTasks(
   useEffect(() => {
     if (ready) saveTasks(tasks)
   }, [ready, tasks])
+
+  // Another tab of this browser saved the task list: take it, so two tabs never
+  // show different tasks or quietly overwrite each other. A browser fires this
+  // only in the other tabs, never in the one that wrote, so there is no loop.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== TASKS_KEY || event.newValue === null) return
+      const next = loadTasks()
+      setTasks(current =>
+        JSON.stringify(current) === JSON.stringify(next) ? current : next,
+      )
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   useEffect(() => {
     const active = tasks.find(task => task.status === 'active')

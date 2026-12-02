@@ -33,7 +33,7 @@ import { Settings, Task } from '@/types'
 //
 // The app has no light/dark mode; "theme" means the workspace accent.
 
-const TASKS_KEY = 'ontask-tasks-v2'
+export const TASKS_KEY = 'ontask-tasks-v2'
 const SETTINGS_KEY = 'ontask-settings-v1'
 const VISITOR_WELCOME_KEY = 'ontask_welcome_seen'
 // Legacy (pre-Personal-Workspace) flag: a single "the guest -> account prompt
