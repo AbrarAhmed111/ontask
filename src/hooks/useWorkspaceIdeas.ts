@@ -8,6 +8,7 @@ import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
 import type { AuthUser } from '@/hooks/useAuth'
 import type { Idea, IdeaType } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 export type IdeaFormInput = {
   title: string
@@ -117,7 +118,7 @@ export function useWorkspaceIdeas(workspaceId: string, user: AuthUser | null) {
           if (!cancelled) void fetchIdeas()
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`workspace-ideas-${workspaceId}`))
 
     return () => {
       cancelled = true

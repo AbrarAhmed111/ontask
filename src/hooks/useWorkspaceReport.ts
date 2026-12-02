@@ -8,6 +8,8 @@ import {
   WorkspaceReport,
   parseWorkspaceReport,
 } from '@/lib/reports/report'
+import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 // One report (get_workspace_activity_report) for a range. A range that is
 // still running (it includes now) is re-read every minute and when the tab
@@ -69,6 +71,42 @@ export function useWorkspaceReport(
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [running, enabled, load])
+
+  // Activity and time logged anywhere in the workspace re-reads the report once
+  // per burst, so the numbers move as work happens. The minute timer above still
+  // covers running timers, whose time is only written when they stop.
+  useEffect(() => {
+    if (!enabled || !workspaceId) return
+    const supabase = createClient()
+    const refresh = coalesce(() => void load(true), REALTIME_COALESCE_MS)
+    const channel = supabase
+      .channel(`workspace-report-${workspaceId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'task_events',
+          filter: `workspace_id=eq.${workspaceId}`,
+        },
+        () => refresh.run(),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'work_sessions',
+          filter: `workspace_id=eq.${workspaceId}`,
+        },
+        () => refresh.run(),
+      )
+      .subscribe(trackChannelStatus(`workspace-report-${workspaceId}`))
+    return () => {
+      refresh.cancel()
+      void supabase.removeChannel(channel)
+    }
+  }, [enabled, workspaceId, load])
 
   return {
     report,

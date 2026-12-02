@@ -14,6 +14,7 @@ import {
 } from '@/lib/events'
 import type { AuthUser } from '@/hooks/useAuth'
 import type { WorkspaceEvent } from '@/types/workspace'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 const NO_EVENTS: WorkspaceEvent[] = []
 
@@ -106,7 +107,9 @@ export function useWorkspaceEvents(
           if (!cancelled) void fetchEvents()
         },
       )
-      .subscribe()
+      .subscribe(
+        trackChannelStatus(`workspace-events-${workspaceId}-${userId}`),
+      )
 
     return () => {
       cancelled = true

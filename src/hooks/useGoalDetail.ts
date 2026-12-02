@@ -27,6 +27,7 @@ import {
   WorkspaceTask,
 } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 type TaskDependencyRow = {
   id: string
@@ -177,7 +178,7 @@ export function useGoalDetail(
           })
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`goal-tasks-${goalId}`))
     const collaboratorChannel = supabase
       .channel(`goal-task-collaborators-${goalId}`)
       .on(
@@ -192,7 +193,7 @@ export function useGoalDetail(
           if (!cancelled) fetchTasks(false)
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`goal-task-collaborators-${goalId}`))
 
     return () => {
       cancelled = true
@@ -263,7 +264,7 @@ export function useGoalDetail(
           })
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`goal-dependencies-${goalId}`))
 
     return () => {
       cancelled = true

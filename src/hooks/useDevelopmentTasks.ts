@@ -30,6 +30,7 @@ import type {
   WorkspaceMember,
   WorkspaceTask,
 } from '@/types/workspace'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 export type DevelopmentTaskInput = {
   title: string
@@ -225,7 +226,7 @@ export function useDevelopmentTasks(
         { event: '*', schema: 'public', table: 'task_collaborators', filter },
         ifTracked('task_id'),
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`development-${workspaceId}`))
     const stopResync = onResync(schedule)
 
     return () => {

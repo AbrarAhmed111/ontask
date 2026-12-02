@@ -11,6 +11,7 @@ import {
   workSessionMomentKey,
 } from '@/lib/ai/liveMoments'
 import type { WorkSession } from '@/types/workspace'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 // Little AI speech bubbles about what is happening in the workspace right now
 // ("Wow, Abrar just wrapped up "Fix login"!", "Looks like Iqra is going for a
@@ -228,7 +229,7 @@ export function WorkspaceLiveCommentary() {
           }
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`live-commentary-${workspaceId}`))
     return () => {
       supabase.removeChannel(channel)
     }

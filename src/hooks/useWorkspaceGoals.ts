@@ -7,6 +7,7 @@ import { markIdeaPlannedFromExecution } from '@/lib/ideas/status'
 import type { AuthUser } from '@/hooks/useAuth'
 import { Goal, GoalRepository, GoalStatus } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 type GoalRow = {
   id: string
@@ -184,7 +185,7 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
           if (!cancelled) fetchGoals()
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`workspace-goals-${workspaceId}`))
 
     return () => {
       cancelled = true

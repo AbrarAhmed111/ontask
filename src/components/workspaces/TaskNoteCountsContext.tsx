@@ -12,6 +12,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { onResync } from '@/lib/realtime/onResync'
 import { NoteCountStore, NoteRef } from '@/lib/tasks/noteCountStore'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 // PostgREST returns at most this many rows per request by default, so a read
 // pages until a short page comes back.
@@ -77,7 +78,7 @@ export function TaskNoteCountsProvider({
           if (id) next.noteDeleted(id)
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`task-note-counts-${workspaceId}`))
     const stopResync = onResync(() => next.resync())
     return () => {
       next.close()

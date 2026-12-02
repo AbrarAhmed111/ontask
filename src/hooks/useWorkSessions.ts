@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import type { AuthUser } from '@/hooks/useAuth'
 import type { WorkSession } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 type WorkSessionRow = {
   id: string
@@ -101,7 +102,7 @@ export function useWorkSessions(workspaceId: string, user: AuthUser | null) {
           })
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`work-sessions-${workspaceId}`))
 
     return () => {
       cancelled = true

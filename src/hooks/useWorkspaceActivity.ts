@@ -8,6 +8,7 @@ import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
 import { mergeById } from '@/lib/realtime/mergeById'
 import type { AuthUser } from '@/hooks/useAuth'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 type TaskEventRow = {
   id: string
@@ -126,7 +127,7 @@ export function useWorkspaceActivity(
           )
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`workspace-activity-${workspaceId}`))
 
     return () => {
       cancelled = true

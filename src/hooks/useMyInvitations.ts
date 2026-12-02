@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AuthUser } from '@/hooks/useAuth'
 import { InvitationStatus, WorkspaceInvitation } from '@/types/workspace'
+import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 
 // Shape returned by list_my_pending_invitations() — the workspace name and
 // inviter's display name come pre-joined from Postgres, because an invitee
@@ -59,13 +62,34 @@ export function useMyInvitations(user: AuthUser | null) {
     }
     let cancelled = false
     const supabase = createClient()
-    supabase.rpc('list_my_pending_invitations').then(({ data }) => {
-      if (cancelled) return
-      setInvitations(((data ?? []) as InvitationRow[]).map(rowToInvitation))
-      setReady(true)
-    })
+    const load = () => {
+      supabase.rpc('list_my_pending_invitations').then(({ data }) => {
+        if (cancelled) return
+        setInvitations(((data ?? []) as InvitationRow[]).map(rowToInvitation))
+        setReady(true)
+      })
+    }
+    load()
+
+    // An invitation sent to this user, or one of theirs cancelled or accepted
+    // elsewhere, shows up without a reload. RLS limits the events to rows this
+    // user may read.
+    const refresh = coalesce(load, REALTIME_COALESCE_MS)
+    const channel = supabase
+      .channel(`my-invitations-${userId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'workspace_invitations' },
+        () => refresh.run(),
+      )
+      .subscribe(trackChannelStatus(`my-invitations-${userId}`))
+    const stopResync = onResync(() => refresh.run())
+
     return () => {
       cancelled = true
+      refresh.cancel()
+      stopResync()
+      void supabase.removeChannel(channel)
     }
   }, [userId])
 

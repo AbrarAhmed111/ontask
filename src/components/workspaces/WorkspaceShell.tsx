@@ -25,6 +25,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { RealtimeHealthNotice } from '@/components/realtime/RealtimeHealthNotice'
 import {
   formatElapsedSeconds,
   workSessionActiveSeconds,
@@ -395,6 +396,7 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_80%_0%,#e4f0e6_0,transparent_30%),linear-gradient(135deg,#f8faf7_0%,#eff3ee_100%)] text-ink">
+      <RealtimeHealthNotice />
       <header
         {...tourInset('top')}
         className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur"

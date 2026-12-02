@@ -19,6 +19,7 @@ import {
 import type { AuthUser } from '@/hooks/useAuth'
 import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 export { getWorkspaceLiveSeconds }
 
@@ -172,7 +173,7 @@ export function useWorkspaceTasks(
           })
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`workspace-tasks-${workspaceId}`))
     const collaboratorChannel = supabase
       .channel(`workspace-task-collaborators-${workspaceId}`)
       .on(
@@ -187,7 +188,9 @@ export function useWorkspaceTasks(
           if (!cancelled) fetchTasks()
         },
       )
-      .subscribe()
+      .subscribe(
+        trackChannelStatus(`workspace-task-collaborators-${workspaceId}`),
+      )
 
     return () => {
       cancelled = true

@@ -15,6 +15,7 @@ import {
   summarizeGithubAccounts,
 } from '@/lib/development/tracking'
 import type { GithubAccount } from '@/types/workspace'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 export type GithubRepositoryOption = {
   id: number
@@ -165,7 +166,7 @@ export function useWorkspaceGithub(
         },
         () => void load(),
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`github-connection-${workspaceId}`))
     return () => {
       supabase.removeChannel(channel)
     }

@@ -18,6 +18,7 @@ import {
 } from '@/lib/resourceUploads'
 import { WorkspaceResource } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 type WorkspaceResourceRow = {
   id: string
@@ -158,7 +159,7 @@ export function useWorkspaceResources(
           setResources(current => upsertResource(current, incoming))
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`workspace-resources-${workspaceId}`))
 
     return () => {
       cancelled = true

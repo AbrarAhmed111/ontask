@@ -5,6 +5,17 @@ import { stubBrowser } from '@/test/fakeSupabase'
 import { useWorkspaceSlack } from '@/hooks/useWorkspaceSlack'
 import { clearAllCache } from '@/lib/cache/cacheStore'
 
+// Realtime channel for the Slack status row; the tests drive state directly.
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({
+    channel: () => {
+      const channel = { on: () => channel, subscribe: () => channel }
+      return channel
+    },
+    removeChannel: () => {},
+  }),
+}))
+
 const ME = 'user-me'
 const userOf = (id: string) => ({
   id,

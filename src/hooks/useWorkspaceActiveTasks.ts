@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { WorkspaceTaskRow, rowToTask } from '@/lib/tasks/workspaceMappers'
 import type { AuthUser } from '@/hooks/useAuth'
 import type { WorkspaceTask } from '@/types/workspace'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 export function useWorkspaceActiveTasks(
   workspaceId: string,
@@ -63,7 +64,7 @@ export function useWorkspaceActiveTasks(
           })
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`workspace-active-tasks-${workspaceId}`))
 
     return () => {
       cancelled = true

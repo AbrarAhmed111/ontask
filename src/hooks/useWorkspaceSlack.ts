@@ -5,6 +5,10 @@ import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
 import type { AuthUser } from '@/hooks/useAuth'
+import { createClient } from '@/lib/supabase/client'
+import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 import type { SlackChannel } from '@/lib/integrations/slack/slackClient'
 import type {
   SlackNotificationSettings,
@@ -91,6 +95,36 @@ export function useWorkspaceSlack(
       void fetchChannels()
     }
   }, [enabled, status?.connected, fetchChannels])
+
+  // Connecting, changing the channel or disconnecting in another tab or by
+  // another member re-reads the status here (and with it the channel list).
+  useEffect(() => {
+    if (!enabled || !workspaceId) return
+    const supabase = createClient()
+    const refresh = coalesce(
+      () => void fetchSlackStatus(),
+      REALTIME_COALESCE_MS,
+    )
+    const channel = supabase
+      .channel(`workspace-slack-${workspaceId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'workspace_slack_connections',
+          filter: `workspace_id=eq.${workspaceId}`,
+        },
+        () => refresh.run(),
+      )
+      .subscribe(trackChannelStatus(`workspace-slack-${workspaceId}`))
+    const stopResync = onResync(() => refresh.run())
+    return () => {
+      refresh.cancel()
+      stopResync()
+      void supabase.removeChannel(channel)
+    }
+  }, [enabled, workspaceId, fetchSlackStatus])
 
   const saveSlackSettings = useCallback(
     async (params: {

@@ -16,6 +16,9 @@ import {
   getCachedWorkspaceList,
   saveWorkspaceList,
 } from '@/lib/cache/workspaceListCache'
+import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 
 // What is on screen, stamped with the account it belongs to. The hook only ever
 // returns it when that account is the signed-in one (derived while rendering,
@@ -150,6 +153,43 @@ export function useWorkspaces(user: AuthUser | null) {
       cancelled = true
     }
   }, [userId, reloadToken, dispatch, commit])
+
+  // The list changes under the user without a reload: an invitation accepted
+  // on another device, a removal, a rename. Membership rows for this user and
+  // workspace rows (RLS limits them to what the user can see) re-read the list,
+  // once per burst of events.
+  useEffect(() => {
+    if (!userId) return
+    const supabase = createClient()
+    const refresh = coalesce(
+      () => setReloadToken(token => token + 1),
+      REALTIME_COALESCE_MS,
+    )
+    const channel = supabase
+      .channel(`workspaces-list-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'workspace_members',
+          filter: `user_id=eq.${userId}`,
+        },
+        () => refresh.run(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'workspaces' },
+        () => refresh.run(),
+      )
+      .subscribe(trackChannelStatus(`workspaces-list-${userId}`))
+    const stopResync = onResync(() => refresh.run())
+    return () => {
+      refresh.cancel()
+      stopResync()
+      void supabase.removeChannel(channel)
+    }
+  }, [userId])
 
   const reload = useCallback(() => setReloadToken(token => token + 1), [])
 

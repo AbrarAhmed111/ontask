@@ -13,6 +13,7 @@ import {
 } from '@/lib/dailyReportWindow'
 import type { AuthUser } from '@/hooks/useAuth'
 import { WorkspaceDailySummary } from '@/types/workspace'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 type SummaryRow = {
   id: string
@@ -139,7 +140,7 @@ export function useWorkspaceSummary(
           })
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`workspace-summaries-${workspaceId}`))
 
     return () => {
       cancelled = true

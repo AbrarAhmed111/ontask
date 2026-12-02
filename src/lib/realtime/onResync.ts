@@ -1,3 +1,5 @@
+import { onRealtimeRecovered } from './connectionStatus'
+
 // When a live list should re-read its data from the database, because realtime
 // may have missed changes: a dropped websocket (laptop sleep, network blip) can
 // silently lose postgres_changes events.
@@ -12,6 +14,8 @@
 //
 // A 'visible' event without an observed 'hidden' before it is treated as a long
 // absence -- when in doubt, re-read.
+//
+//  - Realtime recovering from a failed channel re-reads too (see connectionStatus).
 //
 // Returns the function that stops listening.
 export const RESYNC_AFTER_HIDDEN_MS = 30_000
@@ -35,9 +39,14 @@ export function onResync(resync: () => void): () => void {
     if (away >= RESYNC_AFTER_HIDDEN_MS) resync()
   }
 
+  // Realtime coming back after a failure (a channel was reconnecting): events
+  // sent while it was down are not replayed, so re-read once.
+  const stopRecovery = onRealtimeRecovered(() => resync())
+
   window.addEventListener('online', handleOnline)
   document.addEventListener('visibilitychange', handleVisibility)
   return () => {
+    stopRecovery()
     window.removeEventListener('online', handleOnline)
     document.removeEventListener('visibilitychange', handleVisibility)
   }

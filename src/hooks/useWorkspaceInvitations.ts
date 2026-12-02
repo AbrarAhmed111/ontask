@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AuthUser } from '@/hooks/useAuth'
 import { InvitationStatus, WorkspaceInvitation } from '@/types/workspace'
+import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 
 type InvitationRow = {
   id: string
@@ -56,23 +59,48 @@ export function useWorkspaceInvitations(
     let cancelled = false
     setReady(false)
     const supabase = createClient()
-    supabase
-      .from('workspace_invitations')
-      .select('*')
-      .eq('workspace_id', workspaceId)
-      .order('created_at', { ascending: false })
-      .then(({ data, error: fetchError }) => {
-        if (cancelled) return
-        if (fetchError) {
-          setError("Couldn't load invitations.")
+    const load = () => {
+      supabase
+        .from('workspace_invitations')
+        .select('*')
+        .eq('workspace_id', workspaceId)
+        .order('created_at', { ascending: false })
+        .then(({ data, error: fetchError }) => {
+          if (cancelled) return
+          if (fetchError) {
+            setError("Couldn't load invitations.")
+            setReady(true)
+            return
+          }
+          setError(null)
+          setInvitations(((data ?? []) as InvitationRow[]).map(rowToInvitation))
           setReady(true)
-          return
-        }
-        setInvitations(((data ?? []) as InvitationRow[]).map(rowToInvitation))
-        setReady(true)
-      })
+        })
+    }
+    load()
+
+    // Accepted, rejected or cancelled by the invitee while this page is open.
+    const refresh = coalesce(load, REALTIME_COALESCE_MS)
+    const channel = supabase
+      .channel(`workspace-invitations-${workspaceId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'workspace_invitations',
+          filter: `workspace_id=eq.${workspaceId}`,
+        },
+        () => refresh.run(),
+      )
+      .subscribe(trackChannelStatus(`workspace-invitations-${workspaceId}`))
+    const stopResync = onResync(() => refresh.run())
+
     return () => {
       cancelled = true
+      refresh.cancel()
+      stopResync()
+      void supabase.removeChannel(channel)
     }
   }, [userId, workspaceId])
 

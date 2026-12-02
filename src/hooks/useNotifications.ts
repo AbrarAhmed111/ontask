@@ -12,12 +12,14 @@ import {
   rowsToNotifications,
 } from '@/lib/workspaceNotifications'
 import { onResync } from '@/lib/realtime/onResync'
+import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import {
   browserPreferenceFor,
   rememberBrowserPreference,
   showBrowserNotification,
 } from '@/lib/browserNotifications'
 import { primeEventSound, ringForNotification } from '@/lib/eventAlerts'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 const LIMIT = 50
 const NO_NOTIFICATIONS: NotificationWithWorkspace[] = []
@@ -112,6 +114,9 @@ export function useNotifications(
     primeEventSound()
 
     const stopResync = onResync(() => fetchNotifications())
+    // A burst of notifications (an event reminder fan-out, a bulk action)
+    // re-reads the bell once. The sound and desktop pop-up below stay immediate.
+    const refresh = coalesce(() => fetchNotifications(), REALTIME_COALESCE_MS)
 
     // The scope is in the channel name so a workspace switch never reuses --
     // or tears down -- the previous workspace's channel.
@@ -156,14 +161,19 @@ export function useNotifications(
             changedWorkspaceId !== sharedWorkspaceId
           )
             return
-          fetchNotifications()
+          refresh.run()
         },
       )
-      .subscribe()
+      .subscribe(
+        trackChannelStatus(
+          `notifications-${userId}-${sharedWorkspaceId ?? 'all'}`,
+        ),
+      )
 
     return () => {
       cancelled = true
       stopResync()
+      refresh.cancel()
       supabase.removeChannel(channel)
     }
   }, [

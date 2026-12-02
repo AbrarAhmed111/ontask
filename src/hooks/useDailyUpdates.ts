@@ -11,6 +11,7 @@ import {
 import type { AuthUser } from '@/hooks/useAuth'
 import type { DailyUpdate, DailyUpdateItemType } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 // A burst of realtime events (an edit rewrites the update and its items) becomes
 // one read.
@@ -120,7 +121,9 @@ export function useDailyUpdates(
           if (!cancelled) scheduleFetch()
         },
       )
-      .subscribe()
+      .subscribe(
+        trackChannelStatus(`workspace-daily-updates-${workspaceId}-${day}`),
+      )
 
     return () => {
       cancelled = true

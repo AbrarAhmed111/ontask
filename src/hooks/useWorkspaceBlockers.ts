@@ -16,6 +16,7 @@ import {
 } from '@/lib/tasks/blockers'
 import type { AuthUser } from '@/hooks/useAuth'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 // The mutation surface the per-list action hooks (useTaskBlockerActions) use to
 // keep blocker state in step with what they are about to ask the server to do.
@@ -185,7 +186,7 @@ export function useWorkspaceBlockers(
           )
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`workspace-blockers-${workspaceId}`))
 
     return () => {
       cancelled = true

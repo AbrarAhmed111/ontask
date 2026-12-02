@@ -6,6 +6,7 @@ import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
 import type { AuthUser } from '@/hooks/useAuth'
 import { TaskNote } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 type TaskNoteRow = {
   id: string
@@ -120,7 +121,7 @@ export function useTaskNotes(
           })
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`task-notes-${taskId}`))
 
     return () => {
       cancelled = true

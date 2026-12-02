@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AuthUser } from '@/hooks/useAuth'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 // Who currently has this workspace open — a Supabase Realtime Presence
 // channel, purely ephemeral/in-memory on Supabase's side (no table, no
@@ -26,11 +27,13 @@ export function useWorkspacePresence(
       config: { presence: { key: userId } },
     })
 
+    const track = trackChannelStatus(`presence:workspace:${workspaceId}`)
     channel
       .on('presence', { event: 'sync' }, () => {
         setOnlineUserIds(new Set(Object.keys(channel.presenceState())))
       })
       .subscribe(status => {
+        track(status)
         if (status === 'SUBSCRIBED') {
           void channel.track({ online_at: new Date().toISOString() })
         }

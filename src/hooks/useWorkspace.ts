@@ -23,6 +23,7 @@ import {
   workspacePatchToRow,
 } from '@/lib/workspaces'
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
+import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { SNAPSHOTS, WorkspaceDetail } from '@/lib/cache/workspaceSnapshots'
 import {
@@ -31,6 +32,7 @@ import {
   readCache,
 } from '@/lib/cache/cacheStore'
 import { onResync } from '@/lib/realtime/onResync'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 type WorkspaceMemberRow = {
   id: string
@@ -199,6 +201,8 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     let cancelled = false
     const supabase = createClient()
     let channel: ReturnType<typeof supabase.channel> | null = null
+    let rowChannel: ReturnType<typeof supabase.channel> | null = null
+    let membersSoon: ReturnType<typeof coalesce> | null = null
     let stopResync: (() => void) | null = null
 
     // A fresh start for this key: an earlier refusal (say, before accepting an
@@ -294,11 +298,40 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
             table: 'workspace_members',
             filter: `workspace_id=eq.${loaded.id}`,
           },
-          () => {
-            if (!cancelled) void refreshMembers(loaded.id)
+          () => membersSoon?.run(),
+        )
+        .subscribe(trackChannelStatus(`workspace-members-${loaded.id}`))
+
+      // A bulk change (an invitation accepted in bulk, a member removal) re-reads
+      // the member list once, not once per row.
+      membersSoon = coalesce(() => {
+        if (!cancelled) void refreshMembers(loaded.id)
+      }, REALTIME_COALESCE_MS)
+
+      // The workspace row itself: a rename, timezone or accent change made by
+      // someone else lands here without a reload.
+      rowChannel = supabase
+        .channel(`workspace-row-${loaded.id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'workspaces',
+            filter: `id=eq.${loaded.id}`,
+          },
+          payload => {
+            if (cancelled) return
+            const updated = rowToWorkspace(payload.new as WorkspaceRow)
+            setDetail(current =>
+              current.workspace?.id === updated.id
+                ? { ...current, workspace: updated }
+                : current,
+            )
+            cacheIdentity(updated)
           },
         )
-        .subscribe()
+        .subscribe(trackChannelStatus(`workspace-row-${loaded.id}`))
 
       stopResync = onResync(() => void refreshMembers(loaded.id))
     })
@@ -306,7 +339,9 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     return () => {
       cancelled = true
       stopResync?.()
+      membersSoon?.cancel()
       if (channel) supabase.removeChannel(channel)
+      if (rowChannel) supabase.removeChannel(rowChannel)
     }
   }, [
     userId,
