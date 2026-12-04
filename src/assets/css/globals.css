@@ -67,6 +67,15 @@
     @apply bg-paper font-sans text-ink antialiased;
   }
 
+  /* One keyboard focus ring for every control that doesn't draw its own.
+     :focus-visible skips mouse clicks, so pointer users see no new outline.
+     Utilities such as `outline-none` still win over it (same specificity,
+     later layer). */
+  :focus-visible {
+    outline: 2px solid var(--ws-accent, #375b4b);
+    outline-offset: 2px;
+  }
+
   /* Scrollbars: thin, low-contrast, tinted from the app's `muted` ink so they
      read as part of the page rather than as OS chrome. They are defined as
      variables so workspaces can tint internal scroll areas with their accent
