@@ -1,45 +1,44 @@
 'use client'
 
 import * as React from 'react'
-import { RiAlarmWarningFill } from 'react-icons/ri'
 import Link from 'next/link'
+import { Compass } from 'lucide-react'
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
-      <div className="text-center">
-        <RiAlarmWarningFill
-          size={80}
-          className="mx-auto animate-pulse text-orange-500 mb-6"
-        />
+    <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-4 text-ink">
+      <div className="max-w-md text-center">
+        <div className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-2xl bg-forest/10 text-forest">
+          <Compass size={30} aria-hidden />
+        </div>
 
-        <h1 className="text-4xl font-bold text-gray-900 mb-4 md:text-6xl">
-          404 - Page Not Found
-        </h1>
-
-        <p className="text-lg text-gray-600 mb-8 max-w-md mx-auto">
-          Sorry, the page you are looking for doesn&apos;t exist or has been
-          moved.
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-coral">
+          Error 404
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        <h1 className="mb-3 text-3xl font-bold tracking-tight md:text-4xl">
+          This page doesn&apos;t exist
+        </h1>
+
+        <p className="mx-auto mb-8 text-sm leading-6 text-muted">
+          The link may be broken or the page may have moved.
+        </p>
+
+        <div className="flex flex-col justify-center gap-3 sm:flex-row">
           <Link
             href="/"
-            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            className="rounded-lg bg-forest px-5 py-2.5 text-center text-xs font-semibold text-white shadow-sm transition hover:opacity-90"
           >
-            Go Home
+            Go to home
           </Link>
 
           <button
+            type="button"
             onClick={() => window.history.back()}
-            className="px-6 py-3 bg-gray-800 hover:bg-gray-900 text-white font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+            className="rounded-lg border border-line bg-panel px-5 py-2.5 text-xs font-semibold text-forest transition hover:border-forest"
           >
-            Go Back
+            Go back
           </button>
-        </div>
-
-        <div className="mt-12 text-sm text-gray-500">
-          <p>If you believe this is an error, please contact support.</p>
         </div>
       </div>
     </main>

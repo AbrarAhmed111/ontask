@@ -1,8 +1,8 @@
 'use client'
 
 import * as React from 'react'
-import { RiAlarmWarningFill } from 'react-icons/ri'
 import Link from 'next/link'
+import { AlertTriangle } from 'lucide-react'
 
 export default function Error({
   error,
@@ -17,44 +17,43 @@ export default function Error({
   }, [error])
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
-      <div className="text-center">
-        <RiAlarmWarningFill
-          size={80}
-          className="mx-auto animate-pulse text-red-500 mb-6"
-        />
+    <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-4 text-ink">
+      <div className="max-w-md text-center">
+        <div className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-2xl bg-coral/10 text-coral">
+          <AlertTriangle size={30} aria-hidden />
+        </div>
 
-        <h1 className="text-4xl font-bold text-gray-900 mb-4 md:text-6xl">
-          Oops! Something went wrong
+        <h1 className="mb-3 text-3xl font-bold tracking-tight md:text-4xl">
+          Something went wrong
         </h1>
 
-        <p className="text-lg text-gray-600 mb-8 max-w-md mx-auto">
-          We encountered an unexpected error. Please try again or return to the
-          homepage.
+        <p className="mx-auto mb-8 text-sm leading-6 text-muted">
+          We hit an unexpected error. Try again, or head back home.
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        <div className="flex flex-col justify-center gap-3 sm:flex-row">
           <button
+            type="button"
             onClick={() => reset()}
-            className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+            className="rounded-lg bg-forest px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90"
           >
-            Try Again
+            Try again
           </button>
 
           <Link
             href="/"
-            className="px-6 py-3 bg-gray-800 hover:bg-gray-900 text-white font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+            className="rounded-lg border border-line bg-panel px-5 py-2.5 text-center text-xs font-semibold text-forest transition hover:border-forest"
           >
-            Go Home
+            Go to home
           </Link>
         </div>
 
         {process.env.NODE_ENV === 'development' && (
-          <details className="mt-8 text-left max-w-2xl mx-auto">
-            <summary className="cursor-pointer text-sm text-gray-500 hover:text-gray-700">
-              Error Details (Development)
+          <details className="mx-auto mt-8 max-w-2xl text-left">
+            <summary className="cursor-pointer text-xs text-muted hover:text-ink">
+              Error details (development)
             </summary>
-            <pre className="mt-2 p-4 bg-gray-800 text-red-400 rounded-lg text-xs overflow-auto">
+            <pre className="mt-2 overflow-auto rounded-lg bg-ink p-4 text-xs text-coral">
               {error.message}
             </pre>
           </details>
