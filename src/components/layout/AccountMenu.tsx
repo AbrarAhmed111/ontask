@@ -40,6 +40,7 @@ export function AccountMenu({
           </div>
           {extraItems?.(close)}
           <button
+            type="button"
             onClick={() => {
               close()
               onLogout()

@@ -62,6 +62,7 @@ export function Header({
           </b>
         </div>
         <button
+          type="button"
           onClick={onOpenWorkspaces}
           aria-label={
             context === 'workspaces'
@@ -96,6 +97,7 @@ export function Header({
             onLogout={onLogout}
             renderTrigger={({ toggle }) => (
               <button
+                type="button"
                 aria-label="Account menu"
                 onClick={toggle}
                 className="h-9 w-9 overflow-hidden rounded-full border border-line transition hover:border-forest"
@@ -106,6 +108,7 @@ export function Header({
           />
         ) : (
           <button
+            type="button"
             onClick={onOpenAuth}
             className="rounded-full bg-forest px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-forest/90"
           >
@@ -114,6 +117,7 @@ export function Header({
         )}
         {onSettings && (
           <button
+            type="button"
             aria-label="Settings"
             onClick={onSettings}
             className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white/60 text-forest transition hover:border-forest"

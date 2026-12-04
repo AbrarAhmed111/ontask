@@ -24,6 +24,7 @@ export function IdeaSelect({
       </label>
       <div className="relative">
         <select
+          aria-label="Reference idea"
           value={value}
           onChange={e => onChange(e.target.value)}
           disabled={disabled}

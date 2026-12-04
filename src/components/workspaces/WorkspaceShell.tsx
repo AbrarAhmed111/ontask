@@ -451,6 +451,7 @@ export function WorkspaceShell({
 
             {showMembers && (
               <button
+                type="button"
                 {...tourAnchor('workspace-members')}
                 onClick={() => onSectionChange('members')}
                 aria-label="View all members"
@@ -480,6 +481,7 @@ export function WorkspaceShell({
             <div className="ml-auto flex shrink-0 items-center gap-2.5">
               {showMembers && (
                 <button
+                  type="button"
                   {...tourAnchor('workspace-members')}
                   onClick={() => onSectionChange('members')}
                   aria-label="View all members"
@@ -529,6 +531,7 @@ export function WorkspaceShell({
               )}
               {isOwner && !isPersonal && onInvite && (
                 <button
+                  type="button"
                   onClick={onInvite}
                   className="hidden items-center gap-1.5 rounded-full border border-line bg-white/60 px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] sm:flex"
                 >
@@ -546,6 +549,7 @@ export function WorkspaceShell({
                 onLogout={onLogout}
                 renderTrigger={({ open, toggle }) => (
                   <button
+                    type="button"
                     aria-label="Account menu"
                     onClick={toggle}
                     className="flex items-center gap-1.5 rounded-full border border-line bg-white/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)]"
@@ -580,6 +584,7 @@ export function WorkspaceShell({
               const active = highlighted === item.id
               return (
                 <button
+                  type="button"
                   key={item.id}
                   {...(item.tour && tourAnchor(item.tour))}
                   onClick={() => onSectionChange(item.id)}
@@ -607,6 +612,7 @@ export function WorkspaceShell({
               const active = highlighted === item.id
               return (
                 <button
+                  type="button"
                   key={item.id}
                   {...(item.tour && tourAnchor(item.tour))}
                   onClick={() => onSectionChange(item.id)}

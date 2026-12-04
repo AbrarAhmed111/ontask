@@ -64,6 +64,7 @@ function BoardHeader({
       <div className="flex items-center gap-1.5">
         {!isToday && (
           <button
+            type="button"
             onClick={onToday}
             className="rounded-lg border border-line bg-white/60 px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
           >
@@ -71,6 +72,7 @@ function BoardHeader({
           </button>
         )}
         <button
+          type="button"
           aria-label="Previous day"
           onClick={onPrevious}
           className="rounded-lg border border-line bg-white/60 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink"
@@ -78,6 +80,7 @@ function BoardHeader({
           <ChevronLeft size={16} />
         </button>
         <button
+          type="button"
           aria-label="Next day"
           onClick={onNext}
           disabled={isToday}

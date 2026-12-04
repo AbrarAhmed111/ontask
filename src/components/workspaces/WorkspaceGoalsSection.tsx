@@ -68,6 +68,7 @@ export function WorkspaceGoalsSection({
         <div className="flex items-center gap-3">
           {(archivedCount > 0 || showArchived) && (
             <button
+              type="button"
               onClick={() => setShowArchived(open => !open)}
               className="flex items-center gap-1.5 text-[11px] font-semibold text-muted transition hover:text-ink"
             >

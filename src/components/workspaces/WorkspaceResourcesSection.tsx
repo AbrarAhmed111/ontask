@@ -57,6 +57,7 @@ export function WorkspaceResourcesSection({
         </h2>
         {ready && resources.length > 0 && (
           <button
+            type="button"
             onClick={onOpen}
             className="flex items-center gap-1 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:text-coral"
           >
@@ -87,6 +88,7 @@ export function WorkspaceResourcesSection({
         </EmptyState>
       ) : (
         <button
+          type="button"
           onClick={onOpen}
           className="mt-4 flex w-full items-center gap-4 rounded-xl border border-line/70 bg-white/50 p-3 text-left transition hover:border-[var(--ws-accent,#375b4b)]"
         >

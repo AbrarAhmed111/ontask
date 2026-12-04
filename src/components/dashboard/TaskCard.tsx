@@ -83,12 +83,20 @@ export function TaskCard({
       leading={
         <>
           {onAddSubtask && (
-            <button onClick={onAddSubtask} className={TASK_CHIP_CLASS}>
+            <button
+              type="button"
+              onClick={onAddSubtask}
+              className={TASK_CHIP_CLASS}
+            >
               <CirclePlus size={13} /> Subtask
             </button>
           )}
           {task.progressLabel && (
-            <button onClick={onUpdateGoal} className={TASK_CHIP_CLASS}>
+            <button
+              type="button"
+              onClick={onUpdateGoal}
+              className={TASK_CHIP_CLASS}
+            >
               Update progress
             </button>
           )}
@@ -105,12 +113,20 @@ export function TaskCard({
       actions={
         <>
           {!completed && workedSeconds > 0 && (
-            <button onClick={onFinish} className={TASK_CHIP_CLASS}>
+            <button
+              type="button"
+              onClick={onFinish}
+              className={TASK_CHIP_CLASS}
+            >
               Finish early
             </button>
           )}
           {completed && (
-            <button onClick={onRestart} className={TASK_CHIP_CLASS}>
+            <button
+              type="button"
+              onClick={onRestart}
+              className={TASK_CHIP_CLASS}
+            >
               <RotateCcw size={13} /> Restart
             </button>
           )}

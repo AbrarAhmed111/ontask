@@ -248,6 +248,7 @@ export function WorkspaceMembersSection({
                   <div className="flex shrink-0 justify-end gap-1 sm:pt-0.5">
                     {canEditAvailability && (
                       <button
+                        type="button"
                         aria-label={`Edit availability for ${member.fullName || member.email}`}
                         onClick={() => onEditAvailability(member)}
                         className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
@@ -257,6 +258,7 @@ export function WorkspaceMembersSection({
                     )}
                     {isOwner && member.role !== 'owner' && (
                       <button
+                        type="button"
                         aria-label={`Remove ${member.fullName || member.email}`}
                         onClick={() => onRemoveMember(member)}
                         className="rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"
@@ -303,6 +305,7 @@ export function WorkspaceMembersSection({
                   </span>
                   {isOwner && invitation.status === 'pending' && (
                     <button
+                      type="button"
                       aria-label={`Cancel invitation to ${invitation.invitedEmail}`}
                       onClick={() => onCancelInvitation(invitation.id)}
                       className="rounded-lg p-1.5 text-muted transition hover:bg-coral/10 hover:text-coral"
@@ -312,6 +315,7 @@ export function WorkspaceMembersSection({
                   )}
                   {isOwner && invitation.status !== 'pending' && (
                     <button
+                      type="button"
                       aria-label={`Delete invitation record for ${invitation.invitedEmail}`}
                       title="Delete this record"
                       onClick={() => onDeleteInvitation(invitation.id)}

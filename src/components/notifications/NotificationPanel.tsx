@@ -248,6 +248,7 @@ export function NotificationPanel({
         </div>
         {unreadCount > 0 && (
           <button
+            type="button"
             onClick={onMarkAllRead}
             className="flex items-center gap-1 text-[10px] font-semibold text-muted transition hover:text-ink"
           >

@@ -115,6 +115,7 @@ export function WorkspaceParentTaskCard({
           )}
           {onManageDependencies && (
             <button
+              type="button"
               onClick={() => onManageDependencies(parent)}
               className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
             >
@@ -122,6 +123,7 @@ export function WorkspaceParentTaskCard({
             </button>
           )}
           <button
+            type="button"
             onClick={() => setNotesOpen(open => !open)}
             className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
           >

@@ -91,6 +91,7 @@ export function NotificationBell({
   return (
     <div className="relative">
       <button
+        type="button"
         aria-label={
           unreadCount > 0
             ? `Notifications, ${unreadCount} unread`
@@ -115,6 +116,7 @@ export function NotificationBell({
       {open && (
         <>
           <button
+            type="button"
             aria-hidden
             tabIndex={-1}
             className="fixed inset-0 z-40 cursor-default"

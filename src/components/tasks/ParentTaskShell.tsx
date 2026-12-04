@@ -76,12 +76,14 @@ export function ParentTaskShell<T extends { status: string }>({
         </div>
         {extras}
         <button
+          type="button"
           onClick={onAddSubtask}
           className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:text-coral"
         >
           <CirclePlus size={13} /> Add subtask
         </button>
         <button
+          type="button"
           aria-label={`Delete ${title}`}
           onClick={onDelete}
           className="rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"

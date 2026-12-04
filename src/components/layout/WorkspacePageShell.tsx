@@ -48,6 +48,7 @@ export function WorkspacePageShell({
             <span>{notice}</span>
             {onDismissNotice && (
               <button
+                type="button"
                 className="ml-auto text-forest/60 hover:text-forest"
                 onClick={onDismissNotice}
               >

@@ -311,12 +311,20 @@ export function WorkspaceTaskCard({
       actions={
         <>
           {onAddSubtask && (
-            <button onClick={onAddSubtask} className={TASK_CHIP_CLASS}>
+            <button
+              type="button"
+              onClick={onAddSubtask}
+              className={TASK_CHIP_CLASS}
+            >
               <CirclePlus size={13} /> Subtask
             </button>
           )}
           {onManageDependencies && (
-            <button onClick={onManageDependencies} className={TASK_CHIP_CLASS}>
+            <button
+              type="button"
+              onClick={onManageDependencies}
+              className={TASK_CHIP_CLASS}
+            >
               <Link2 size={13} />
               Dependencies
               {blockedBy && blockedBy.length > 0
@@ -331,6 +339,7 @@ export function WorkspaceTaskCard({
             />
           )}
           <button
+            type="button"
             {...tourAnchor('task-notes')}
             onClick={() => setNotesOpen(open => !open)}
             className={TASK_CHIP_CLASS}
@@ -351,6 +360,7 @@ export function WorkspaceTaskCard({
           )}
           {!completed && !ownCompleted && canTimer && (
             <button
+              type="button"
               onClick={onFinish}
               disabled={hasBlocker}
               title={

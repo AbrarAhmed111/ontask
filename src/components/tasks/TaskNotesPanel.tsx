@@ -93,6 +93,7 @@ export function TaskNotesPanel({
                   {isOwn && editingId !== note.id && (
                     <div className="flex shrink-0 items-center gap-1">
                       <button
+                        type="button"
                         aria-label="Edit note"
                         onClick={() => startEdit(note.id, note.content)}
                         className="rounded p-1 text-muted transition hover:bg-slate-100 hover:text-ink"
@@ -100,6 +101,7 @@ export function TaskNotesPanel({
                         <Pencil size={12} />
                       </button>
                       <button
+                        type="button"
                         aria-label="Delete note"
                         onClick={() => deleteNote(note.id)}
                         className="rounded p-1 text-muted transition hover:bg-coral/10 hover:text-coral"
@@ -155,6 +157,7 @@ export function TaskNotesPanel({
             setDraft(event.target.value)
             pulseTyping()
           }}
+          aria-label="New note"
           placeholder="Add a note for the team…"
           rows={2}
           className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-white px-2.5 py-2 text-xs text-ink outline-none placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"

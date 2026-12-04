@@ -70,6 +70,7 @@ export function IdeasClient() {
       <div className="flex items-center justify-between border-b border-line pb-2">
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setActiveTab('active')}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               activeTab === 'active'
@@ -80,6 +81,7 @@ export function IdeasClient() {
             Active ({activeIdeas.length})
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('archived')}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               activeTab === 'archived'

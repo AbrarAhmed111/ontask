@@ -112,6 +112,7 @@ export function IdeaCreditsPicker({
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search members to credit"
             value={query}
             onFocus={() => setIsOpen(true)}
             onBlur={() => {

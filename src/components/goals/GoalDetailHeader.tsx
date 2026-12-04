@@ -62,6 +62,7 @@ export function GoalDetailHeader({
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <button
+            type="button"
             aria-label="Edit goal"
             onClick={onEdit}
             className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"

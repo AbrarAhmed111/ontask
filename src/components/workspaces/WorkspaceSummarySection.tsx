@@ -630,6 +630,7 @@ export function WorkspaceSummarySection({
 
           <div className="border-t border-line/70 px-5 py-2.5">
             <button
+              type="button"
               onClick={() => setExpanded(current => !current)}
               className="flex items-center gap-1 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:text-coral"
             >

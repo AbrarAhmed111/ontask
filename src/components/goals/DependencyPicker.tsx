@@ -77,6 +77,7 @@ export function DependencyPicker({
                     )}
                   </span>
                   <button
+                    type="button"
                     aria-label={`Remove dependency on ${blocker?.name ?? 'this task'}`}
                     onClick={() => onRemove(dep.id)}
                     className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-coral/10 hover:text-coral"
@@ -92,6 +93,7 @@ export function DependencyPicker({
         {candidates.length > 0 && (
           <div className="flex items-center gap-2 border-t border-line pt-4">
             <select
+              aria-label="Task that must finish first"
               value={selected}
               onChange={event => setSelected(event.target.value)}
               className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"

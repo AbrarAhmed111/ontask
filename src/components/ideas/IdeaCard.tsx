@@ -167,6 +167,7 @@ export function IdeaCard({
 
           <div className="flex items-center gap-1">
             <button
+              type="button"
               onClick={() => onEdit(idea)}
               title="Edit Idea"
               className="rounded p-1.5 text-muted hover:bg-paper hover:text-ink transition"
@@ -175,6 +176,7 @@ export function IdeaCard({
             </button>
             {idea.archivedAt ? (
               <button
+                type="button"
                 onClick={() => onUnarchive(idea.id)}
                 title="Unarchive Idea"
                 className="rounded p-1.5 text-muted hover:bg-paper hover:text-ink transition"
@@ -183,6 +185,7 @@ export function IdeaCard({
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => onArchive(idea.id)}
                 title="Archive Idea"
                 className="rounded p-1.5 text-muted hover:bg-paper hover:text-ink transition"
@@ -191,6 +194,7 @@ export function IdeaCard({
               </button>
             )}
             <button
+              type="button"
               onClick={() => onDelete(idea.id)}
               title="Delete Idea"
               className="rounded p-1.5 text-muted hover:bg-rose-50 hover:text-rose-600 transition"

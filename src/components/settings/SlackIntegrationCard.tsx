@@ -427,6 +427,7 @@ export function SlackIntegrationCard({
                     <Hash size={13} />
                   </div>
                   <select
+                    aria-label="Slack channel"
                     value={selectedChannelId}
                     onChange={e => setSelectedChannelId(e.target.value)}
                     disabled={!canManage || loadingChannels}

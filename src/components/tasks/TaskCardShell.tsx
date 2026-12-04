@@ -151,6 +151,7 @@ export function TaskCardShell({
         </span>
         {badge}
         <button
+          type="button"
           aria-label={`Edit ${title}`}
           onClick={onEdit}
           className="ml-auto shrink-0 rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
