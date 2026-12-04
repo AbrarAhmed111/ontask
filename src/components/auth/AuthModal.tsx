@@ -7,6 +7,7 @@ import { FcGoogle } from 'react-icons/fc'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { createClient } from '@/lib/supabase/client'
+import { showSuccessToast } from '@/lib/toast'
 
 export type AuthStep = 'login' | 'signup' | 'forgot' | 'reset'
 
@@ -180,6 +181,7 @@ export function AuthModal({
       setError(updateError.message)
       return
     }
+    showSuccessToast('Password updated. You are signed in.')
     onAuthenticated()
   }
 

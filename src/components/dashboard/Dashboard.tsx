@@ -13,6 +13,7 @@ import { useCompletionAlert } from '@/hooks/useCompletionAlert'
 import { Task, TaskFormValues } from '@/types'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
+import { PageSkeleton } from '@/components/ui/Skeleton'
 import { TaskForm } from '@/components/tasks/TaskForm'
 import { ProgressLabelModal } from '@/components/tasks/ProgressLabelModal'
 import { CompletionModal } from '@/components/tasks/CompletionModal'
@@ -29,6 +30,10 @@ import { requestNotificationPermission } from '@/lib/notifications'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { clientSignout } from '@/lib/auth/signout'
 import { resolvePostLoginDestination } from '@/lib/auth/postLogin'
+import {
+  AUTH_LINK_ERROR_PARAMS,
+  readAuthLinkError,
+} from '@/lib/auth/authLinkError'
 import { useVisitorWelcome } from '@/hooks/useVisitorWelcome'
 
 const WORKSPACES_LOGIN_PROMPT =
@@ -153,6 +158,23 @@ export function Dashboard() {
     openAuth('reset')
     clearPasswordRecovery()
   }, [passwordRecovery, clearPasswordRecovery])
+
+  // An emailed link that expired or was already used comes back as an error
+  // instead of a session. Say so and reopen the forgot-password step, the one
+  // thing the user can do next. Only the auth error params are removed.
+  useEffect(() => {
+    if (!authReady || user) return
+    const message = readAuthLinkError(
+      window.location.search,
+      window.location.hash,
+    )
+    if (!message) return
+    const url = new URL(window.location.href)
+    AUTH_LINK_ERROR_PARAMS.forEach(key => url.searchParams.delete(key))
+    window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+    showErrorToast(message)
+    openAuth('forgot')
+  }, [authReady, user])
 
   // Once someone is signed in this page is no longer theirs: send them where
   // they belong. An invitation they arrived through always wins (it must be
@@ -348,7 +370,11 @@ export function Dashboard() {
   // is the password-reset dialog: a recovery link signs the user in first, and
   // the dialog lives on this page, so it must stay rendered until it closes.
   if (!authReady || !ready || !settingsReady || (user && !resetFlowActive))
-    return <main className="min-h-screen bg-paper" />
+    return (
+      <main className="min-h-screen bg-paper">
+        <PageSkeleton label="Loading your tasks" />
+      </main>
+    )
 
   const completedTasks = tasks.filter(
     task => task.status === 'completed' || task.status === 'skipped',
@@ -452,6 +478,7 @@ export function Dashboard() {
           {tasks.length > 0 && (
             <div className="flex justify-center pt-6">
               <button
+                type="button"
                 onClick={openAdd}
                 className="inline-flex items-center gap-2 rounded-lg border border-dashed border-sage/70 px-4 py-2.5 text-xs font-semibold text-muted transition hover:border-forest hover:text-forest"
               >
