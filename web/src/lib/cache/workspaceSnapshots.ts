@@ -1,5 +1,6 @@
 import { field, isArrayOf, isShape } from '@/lib/cache/validate'
 import { isWorkspace } from '@/lib/cache/workspaceListCache'
+import type { TaskView } from '@/lib/tasks/taskFilters'
 import type { ActivityEvent } from '@/hooks/useWorkspaceActivity'
 import type {
   GithubAccount,
@@ -12,6 +13,7 @@ import type {
   Workspace,
   WorkspaceDailySummary,
   WorkspaceEvent,
+  WorkspaceLabel,
   WorkspaceMember,
   WorkspaceResource,
   WorkspaceTask,
@@ -79,6 +81,15 @@ const isTask = isShape<WorkspaceTask>({
   ),
   progressLabel: field.optionalString,
   progressPercentage: field.optionalNumber,
+  // Absent in lists cached before task planning.
+  dueOn: { kind: 'string', optional: true, nullable: true },
+  dueTime: { kind: 'string', optional: true, nullable: true },
+  reminderOffsets: { kind: 'array', optional: true },
+  recurrence: {
+    kind: ['none', 'daily', 'weekdays', 'weekly', 'monthly'],
+    optional: true,
+  },
+  labelIds: { kind: 'array', optional: true },
   startedAt: field.nullableNumber,
   completedAt: field.nullableNumber,
 })
@@ -98,6 +109,35 @@ const isGoal = isShape<Goal>({
   archivedAt: field.nullableString,
   repository: { kind: 'object', optional: true, nullable: true },
 })
+
+const isLabel = isShape<WorkspaceLabel>({
+  id: field.string,
+  workspaceId: field.string,
+  name: field.string,
+  color: field.string,
+  createdBy: field.nullableString,
+  createdAt: field.string,
+})
+
+const isTaskFilters = isShape<TaskView['filters']>({
+  search: field.string,
+  assignees: field.array,
+  priorities: field.array,
+  labelIds: field.array,
+  due: field.string,
+  sort: field.string,
+})
+
+const isTaskView = (value: unknown): value is TaskView =>
+  isShape<Omit<TaskView, 'filters'> & { filters: unknown }>({
+    id: field.string,
+    workspaceId: field.string,
+    createdBy: field.string,
+    name: field.string,
+    filters: field.object,
+    shared: field.boolean,
+    createdAt: field.string,
+  })(value) && isTaskFilters(value.filters)
 
 const isIdea = isShape<import('@/types/workspace').Idea>({
   id: field.string,
@@ -352,6 +392,8 @@ export const SNAPSHOTS = {
   workspaceDetail: descriptor('workspace-detail', isWorkspaceDetail),
   tasks: descriptor('tasks', isArrayOf(isTask)),
   goals: descriptor('goals', isArrayOf(isGoal)),
+  labels: descriptor('labels', isArrayOf(isLabel)),
+  taskViews: descriptor('task-views', isArrayOf(isTaskView)),
   ideas: descriptor('ideas', isArrayOf(isIdea)),
   activity: descriptor('activity', isArrayOf(isActivityEvent)),
   notifications: descriptor('notifications', isArrayOf(isNotification)),

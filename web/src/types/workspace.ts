@@ -127,8 +127,34 @@ export type WorkspaceInvitation = {
 export type WorkspaceTaskStatus =
   'queued' | 'working' | 'paused' | 'blocked' | 'completed' | 'skipped'
 
-// OnTask's one priority scale. Optional on any task; set by Development Tasks.
+// OnTask's one priority scale. Optional on any task.
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent'
+
+// How often a task comes back. Finishing or skipping it creates the next one
+// (supabase/migrations/20261224180000_task_planning.sql).
+export type TaskRecurrence =
+  'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly'
+
+// A palette key; lib/tasks/labels.ts decides how each one is drawn.
+export type LabelColor =
+  | 'gray'
+  | 'red'
+  | 'orange'
+  | 'amber'
+  | 'green'
+  | 'teal'
+  | 'blue'
+  | 'violet'
+  | 'pink'
+
+export type WorkspaceLabel = {
+  id: string
+  workspaceId: string
+  name: string
+  color: LabelColor
+  createdBy: string | null
+  createdAt: string
+}
 
 export type TaskCollaborator = {
   id: string
@@ -170,6 +196,14 @@ export type WorkspaceTask = {
   progressLabel?: string
   progressPercentage?: number
   priority?: TaskPriority | null
+  // When it is due, on the WORKSPACE's clock: a day ("2026-12-28") and an
+  // optional time ("15:00"). Without a time it is due by the end of that day.
+  dueOn?: string | null
+  dueTime?: string | null
+  // Minutes before the due moment, one reminder each (lib/tasks/planning.ts).
+  reminderOffsets?: number[]
+  recurrence?: TaskRecurrence
+  labelIds?: string[]
   startedAt: number | null
   completedAt: number | null
 }
@@ -471,6 +505,10 @@ export type NotificationType =
   // A workspace event was moved, or this member was added to / taken off it.
   | 'event_updated'
   | 'event_cancelled'
+  // A task's due date is close, or has passed -- to whoever still has work to
+  // do on it, or its creator when nobody is assigned.
+  | 'task_due_reminder'
+  | 'task_overdue'
 
 export type NotificationEntityType =
   'task' | 'goal' | 'resource' | 'note' | 'workspace' | 'daily_update' | 'event'

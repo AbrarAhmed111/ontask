@@ -75,6 +75,8 @@ const CATEGORY: Record<NotificationType, NotificationCategory> = {
   personal_event_reminder: 'event',
   event_updated: 'event',
   event_cancelled: 'event',
+  task_due_reminder: 'task',
+  task_overdue: 'alert',
 }
 
 export function notificationCategory(

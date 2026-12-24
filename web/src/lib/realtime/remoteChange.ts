@@ -11,6 +11,12 @@ export function editableSnapshot(task: WorkspaceTask): string {
     progressLabel: task.progressLabel ?? null,
     progressPercentage: task.progressPercentage ?? null,
     ideaId: task.ideaId ?? null,
+    priority: task.priority ?? null,
+    dueOn: task.dueOn ?? null,
+    dueTime: task.dueTime ?? null,
+    reminderOffsets: task.reminderOffsets ?? [],
+    recurrence: task.recurrence ?? 'none',
+    labelIds: task.labelIds ?? [],
     assignedTo: task.assignedTo ?? null,
     assignees: (task.collaborators ?? [])
       .filter(collaborator => collaborator.removedAt === null)

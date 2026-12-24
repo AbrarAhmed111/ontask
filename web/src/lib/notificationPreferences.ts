@@ -12,6 +12,7 @@ export type NotificationPreferenceKey =
   | 'task_assigned'
   | 'task_status'
   | 'task_notes'
+  | 'task_due'
   | 'development_branch'
   | 'development_pr_opened'
   | 'development_pr_merged'
@@ -83,6 +84,12 @@ export const NOTIFICATION_PREFERENCE_GROUPS: {
         key: 'task_notes',
         title: 'Task notes',
         description: 'When someone adds a note to your task.',
+      },
+      {
+        key: 'task_due',
+        title: 'Due dates',
+        description:
+          'The reminders set on your tasks, and once when one is overdue.',
       },
     ],
   },

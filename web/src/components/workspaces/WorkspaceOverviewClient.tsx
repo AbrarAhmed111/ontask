@@ -34,19 +34,16 @@ import { TaskFormValues } from '@/types'
 import { useTaskEditSession } from '@/hooks/useTaskEditSession'
 import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
 import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanner'
+import {
+  EMPTY_TASK_FORM,
+  assigneeIdsOf,
+  formToTaskUpdate,
+  taskToForm,
+} from '@/lib/tasks/taskForm'
 
 type GoalWorkingTask = {
   task: WorkspaceTask
   goalName: string
-}
-
-const emptyTaskForm: TaskFormValues = {
-  name: '',
-  hours: '0',
-  minutes: '0',
-  goal: '',
-  progress: '0',
-  trackGoal: false,
 }
 
 const emptyGoalForm: GoalFormValues = {
@@ -137,7 +134,7 @@ export function WorkspaceOverviewClient() {
   })
 
   const [taskModal, setTaskModal] = useState<'add' | 'edit' | null>(null)
-  const [taskForm, setTaskForm] = useState<TaskFormValues>(emptyTaskForm)
+  const [taskForm, setTaskForm] = useState<TaskFormValues>(EMPTY_TASK_FORM)
   const [taskAssignees, setTaskAssignees] = useState<string[]>([])
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   // Live side of the edit form: who else has this task open, and whether
@@ -245,36 +242,15 @@ export function WorkspaceOverviewClient() {
     setEditingTaskId(null)
   }
   const openAddTask = () => {
-    setTaskForm({ ...emptyTaskForm })
+    setTaskForm(EMPTY_TASK_FORM)
     setTaskAssignees([])
     setTaskModal('add')
   }
   const openEditTask = (task: WorkspaceTask) => {
     setEditingTaskId(task.id)
-    const hasPlanned =
-      task.plannedMinutes !== null && task.plannedMinutes !== undefined
-    const planned = task.plannedMinutes || 0
-    const form: TaskFormValues = {
-      name: task.name,
-      description: task.description || '',
-      hours: hasPlanned ? String(Math.floor(planned / 60)) : '',
-      minutes: hasPlanned ? String(planned % 60) : '',
-      hasPlannedTime: hasPlanned,
-      goal: task.progressLabel || '',
-      progress: String(task.progressPercentage || 0),
-      trackGoal: Boolean(task.progressLabel),
-      ideaId: task.ideaId ?? '',
-    }
+    const form = taskToForm(task)
     setTaskForm(form)
-    const collaboratorIds = (task.collaborators ?? [])
-      .filter(collaborator => collaborator.removedAt === null)
-      .map(collaborator => collaborator.userId)
-    const assignees =
-      collaboratorIds.length > 0
-        ? collaboratorIds
-        : task.assignedTo
-          ? [task.assignedTo]
-          : []
+    const assignees = assigneeIdsOf(task)
     setTaskAssignees(assignees)
     edit.begin(task, form, assignees)
     setTaskModal('edit')
@@ -292,40 +268,9 @@ export function WorkspaceOverviewClient() {
   const handleEditTask = (event: FormEvent) => {
     event.preventDefault()
     if (!editingTaskId || !taskForm.name.trim()) return
-    const plannedMinutes =
-      taskForm.hasPlannedTime === false
-        ? null
-        : taskForm.hours || taskForm.minutes
-          ? Number(taskForm.hours || 0) * 60 + Number(taskForm.minutes || 0)
-          : null
-    updateTask(editingTaskId, {
-      name: taskForm.name.trim(),
-      description: taskForm.description?.trim() || null,
-      plannedMinutes,
-      progressLabel: taskForm.trackGoal
-        ? taskForm.goal.trim() || undefined
-        : undefined,
-      progressPercentage: taskForm.trackGoal
-        ? Math.min(100, Math.max(0, Number(taskForm.progress) || 0))
-        : undefined,
-      ideaId: taskForm.ideaId || null,
-    })
-    if (
-      taskAssignees.join('|') !==
-      (() => {
-        const task = tasks.find(t => t.id === editingTaskId)
-        const collaboratorIds = (task?.collaborators ?? [])
-          .filter(collaborator => collaborator.removedAt === null)
-          .map(collaborator => collaborator.userId)
-        return (
-          collaboratorIds.length > 0
-            ? collaboratorIds
-            : task?.assignedTo
-              ? [task.assignedTo]
-              : []
-        ).join('|')
-      })()
-    ) {
+    const task = tasks.find(t => t.id === editingTaskId)
+    updateTask(editingTaskId, formToTaskUpdate(taskForm, task))
+    if (taskAssignees.join('|') !== assigneeIdsOf(task).join('|')) {
       reassignTask(editingTaskId, taskAssignees)
     }
     closeTaskModal()

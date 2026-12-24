@@ -11,19 +11,16 @@ import {
   canReopenTask,
 } from '@/lib/tasks/timerPermissions'
 import { shouldReopenOnExtend } from '@/lib/tasks/reopen'
+import {
+  assigneeIdsOf,
+  changedPlan,
+  planOf,
+  plannedMinutesOf,
+} from '@/lib/tasks/taskForm'
 import { useTaskBlockerActions } from '@/hooks/useTaskBlockerActions'
 
 function memberDisplayName(member?: WorkspaceMember) {
   return member?.fullName || member?.email || 'Someone'
-}
-
-function collaboratorIdsForTask(task: WorkspaceTask | undefined) {
-  if (!task) return []
-  const collaboratorIds = (task.collaborators ?? [])
-    .filter(collaborator => collaborator.removedAt === null)
-    .map(collaborator => collaborator.userId)
-  if (collaboratorIds.length > 0) return collaboratorIds
-  return task.assignedTo ? [task.assignedTo] : []
 }
 
 function resolveOptimisticCollaborativeStatus(
@@ -137,12 +134,7 @@ export function useWorkspaceTaskActions({
     event.preventDefault()
     if (!userId || !form.name.trim()) return false
 
-    const plannedMinutes =
-      form.hasPlannedTime === false
-        ? null
-        : form.hours || form.minutes
-          ? Number(form.hours || 0) * 60 + Number(form.minutes || 0)
-          : null
+    const plannedMinutes = plannedMinutesOf(form)
     const description = form.description?.trim() || null
 
     const id = crypto.randomUUID()
@@ -191,8 +183,24 @@ export function useWorkspaceTaskActions({
         })),
         progressLabel,
         progressPercentage,
+        ...planOf(form),
       },
     ])
+
+    // The planning arguments are optional, and sent only when used, so adding a
+    // plain task works whether or not their migration is applied.
+    const plan = planOf(form)
+    const planArguments =
+      Object.keys(changedPlan(form)).length > 0
+        ? {
+            p_priority: plan.priority,
+            p_label_ids: plan.labelIds,
+            p_due_on: plan.dueOn,
+            p_due_time: plan.dueTime,
+            p_reminder_offsets: plan.reminderOffsets,
+            p_recurrence: plan.recurrence,
+          }
+        : {}
 
     const supabase = createClient()
     void supabase
@@ -208,6 +216,7 @@ export function useWorkspaceTaskActions({
         p_progress_label: progressLabel ?? null,
         p_progress_percentage: progressPercentage ?? null,
         p_user_ids: assigneeIds,
+        ...planArguments,
       })
       .then(({ error: insertError }) => {
         if (insertError) {
@@ -266,6 +275,12 @@ export function useWorkspaceTaskActions({
       row.progress_percentage = update.progressPercentage ?? null
     if (update.ideaId !== undefined) row.idea_id = update.ideaId ?? null
     if (update.priority !== undefined) row.priority = update.priority ?? null
+    if (update.dueOn !== undefined) row.due_on = update.dueOn
+    if (update.dueTime !== undefined) row.due_time = update.dueTime
+    if (update.reminderOffsets !== undefined)
+      row.reminder_offsets = update.reminderOffsets
+    if (update.recurrence !== undefined) row.recurrence = update.recurrence
+    if (update.labelIds !== undefined) row.label_ids = update.labelIds
     if (Object.keys(row).length === 0) return
     const supabase = createClient()
     void supabase
@@ -275,8 +290,25 @@ export function useWorkspaceTaskActions({
       .then(({ error: updateError }) => {
         if (updateError) {
           // Don't leave a task showing as reopened when the save that would
-          // have reopened it failed.
+          // have reopened it failed, nor showing a due date nobody will be
+          // reminded of: put back exactly what this edit touched.
           if (reopens && before) restoreTasks([before])
+          else if (before)
+            setTasks(current =>
+              current.map(task =>
+                task.id === id
+                  ? {
+                      ...task,
+                      ...Object.fromEntries(
+                        Object.keys(update).map(key => [
+                          key,
+                          before[key as keyof WorkspaceTask],
+                        ]),
+                      ),
+                    }
+                  : task,
+              ),
+            )
           setError("Couldn't save your changes.")
           return
         }
@@ -614,7 +646,7 @@ export function useWorkspaceTaskActions({
         ? [newAssigneeId]
         : []
     const primaryAssigneeId = newAssigneeIds[0] ?? null
-    const previousAssigneeIds = collaboratorIdsForTask(task)
+    const previousAssigneeIds = assigneeIdsOf(task)
     const fromMember = members.find(m => m.userId === task?.assignedTo)
     const toMember = primaryAssigneeId
       ? members.find(m => m.userId === primaryAssigneeId)

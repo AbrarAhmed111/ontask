@@ -1,3 +1,5 @@
+import type { TaskPriority, TaskRecurrence } from '@/types/workspace'
+
 export type TaskStatus =
   'pending' | 'active' | 'paused' | 'completed' | 'skipped'
 
@@ -20,13 +22,20 @@ export type Task = {
 export type TaskFormValues = {
   name: string
   description?: string
-  hasPlannedTime?: boolean
   hours: string
   minutes: string
   goal: string
   progress: string
   trackGoal: boolean
   ideaId?: string
+  // Workspace tasks only (see lib/tasks/planning.ts). Empty strings mean "not
+  // set", as a form field reports it.
+  priority?: TaskPriority | ''
+  dueOn?: string
+  dueTime?: string
+  reminderOffsets?: number[]
+  recurrence?: TaskRecurrence
+  labelIds?: string[]
 }
 
 export type Settings = {

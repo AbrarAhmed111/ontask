@@ -1,6 +1,7 @@
 import {
   TaskCollaborator,
   TaskPriority,
+  TaskRecurrence,
   WorkspaceTask,
   WorkspaceTaskStatus,
 } from '@/types/workspace'
@@ -21,6 +22,12 @@ export type WorkspaceTaskRow = {
   progress_label: string | null
   progress_percentage: number | null
   priority?: TaskPriority | null
+  // Absent until the task planning migration is applied.
+  due_on?: string | null
+  due_time?: string | null
+  reminder_offsets?: number[] | null
+  recurrence?: TaskRecurrence | null
+  label_ids?: string[] | null
   started_at: string | null
   completed_at: string | null
   completed_cleared_at?: string | null
@@ -123,6 +130,12 @@ export function rowToTask(row: WorkspaceTaskRow): WorkspaceTask {
     progressLabel: row.progress_label ?? undefined,
     progressPercentage: row.progress_percentage ?? undefined,
     priority: row.priority ?? null,
+    dueOn: row.due_on ?? null,
+    // Postgres sends "15:00:00".
+    dueTime: row.due_time?.slice(0, 5) ?? null,
+    reminderOffsets: row.reminder_offsets ?? [],
+    recurrence: row.recurrence ?? 'none',
+    labelIds: row.label_ids ?? [],
     startedAt: row.started_at ? new Date(row.started_at).getTime() : null,
     completedAt: row.completed_at ? new Date(row.completed_at).getTime() : null,
   }
