@@ -1,13 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import type { AuthUser } from '@/hooks/useAuth'
-import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { joinPresence } from '@/lib/realtime/presenceChannel'
 
 // Who else has this task open right now, and whether they are editing it or
 // typing a note on it. A Realtime Presence channel per task: in memory on
-// Supabase's side, no table, and it is gone the moment a tab closes.
+// Supabase's side, no table, and it is gone the moment a tab closes. Several
+// places can watch the same task at once; they share one connection.
 
 export type TaskViewer = {
   userId: string
@@ -47,29 +47,15 @@ export function useTaskPresence(
       setViewers([])
       return
     }
-    const supabase = createClient()
-    const channelName = `presence:task:${taskId}`
-    const channel = supabase.channel(channelName, {
-      config: { presence: { key: userId } },
-    })
-    const track = trackChannelStatus(channelName)
-
-    const publish = () => {
-      void channel.track({
-        name: nameRef.current,
-        editing: stateRef.current.editing,
-        typing: stateRef.current.typing,
-      } satisfies PresenceMeta)
-    }
-    publishRef.current = publish
-
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        const state = channel.presenceState<PresenceMeta>()
+    const connection = joinPresence(
+      `presence:task:${taskId}`,
+      userId,
+      { name: nameRef.current, ...stateRef.current },
+      state => {
         const next: TaskViewer[] = []
         for (const [key, metas] of Object.entries(state)) {
           if (key === userId || metas.length === 0) continue
-          const meta = metas[metas.length - 1]
+          const meta = metas[metas.length - 1] as PresenceMeta
           next.push({
             userId: key,
             name: meta.name,
@@ -78,16 +64,15 @@ export function useTaskPresence(
           })
         }
         setViewers(next)
-      })
-      .subscribe(status => {
-        track(status)
-        if (status === 'SUBSCRIBED') publish()
-      })
+      },
+    )
+    publishRef.current = () =>
+      connection.update({ name: nameRef.current, ...stateRef.current })
 
     return () => {
       publishRef.current = null
       setViewers([])
-      void supabase.removeChannel(channel)
+      connection.leave()
     }
   }, [taskId, userId])
 

@@ -1,14 +1,14 @@
 import { vi } from 'vitest'
 
 // A stand-in for the Supabase browser client, just capable enough to run the
-// data hooks for real: tables of rows you can select from (eq / is filters, a
+// data hooks for real: tables of rows you can select from (eq / is / in filters, a
 // single-row read), RPCs that are recorded, realtime channels you can fire
 // events into, and switches to hold a read open or make it fail -- so a test
 // can decide whether the cache or the server "answers first", or whether the
 // network is down.
 
 type Row = Record<string, unknown>
-type Filter = { column: string; op: 'eq' | 'is'; value: unknown }
+type Filter = { column: string; op: 'eq' | 'is' | 'in'; value: unknown }
 type RealtimeHandler = {
   table: string
   callback: (payload: Record<string, unknown>) => void
@@ -44,7 +44,9 @@ export function createFakeSupabase() {
     }
     const matching = rowsOf(table).filter(row =>
       filters.every(f =>
-        f.op === 'is' ? row[f.column] === f.value : row[f.column] === f.value,
+        f.op === 'in'
+          ? (f.value as unknown[]).includes(row[f.column])
+          : row[f.column] === f.value,
       ),
     )
     if (single && mustExist && matching.length === 0) {
@@ -74,6 +76,12 @@ export function createFakeSupabase() {
         filters.push({ column, op: 'is', value })
         return builder
       },
+      in: (column: string, value: unknown[]) => {
+        filters.push({ column, op: 'in', value })
+        return builder
+      },
+      // Accepted, not applied: no test depends on a time window.
+      gte: () => builder,
       order: () => builder,
       limit: () => builder,
       maybeSingle: () => {

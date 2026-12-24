@@ -6,6 +6,7 @@ import { WorkspaceTaskRow, rowToTask } from '@/lib/tasks/workspaceMappers'
 import type { AuthUser } from '@/hooks/useAuth'
 import type { WorkspaceTask } from '@/types/workspace'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 
 export function useWorkspaceActiveTasks(
   workspaceId: string,
@@ -28,15 +29,15 @@ export function useWorkspaceActiveTasks(
         .select('*')
         .eq('workspace_id', workspaceId)
         .in('status', ['working', 'blocked'])
-        .then(({ data }) => {
-          if (!cancelled)
-            setTasks(((data ?? []) as WorkspaceTaskRow[]).map(rowToTask))
+        .then(({ data, error }) => {
+          // A failed read is not "nobody is working": keep what is shown.
+          if (cancelled || error) return
+          setTasks(((data ?? []) as WorkspaceTaskRow[]).map(rowToTask))
         })
     }
 
     fetchTasks()
-    const handleReconnect = () => fetchTasks()
-    window.addEventListener('online', handleReconnect)
+    const stopResync = onResync(() => fetchTasks())
 
     const channel = supabase
       .channel(`workspace-active-tasks-${workspaceId}`)
@@ -68,7 +69,7 @@ export function useWorkspaceActiveTasks(
 
     return () => {
       cancelled = true
-      window.removeEventListener('online', handleReconnect)
+      stopResync()
       supabase.removeChannel(channel)
     }
   }, [workspaceId, userId])

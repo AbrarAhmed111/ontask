@@ -16,6 +16,7 @@ import {
 } from '@/lib/development/tracking'
 import type { GithubAccount } from '@/types/workspace'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 
 export type GithubRepositoryOption = {
   id: number
@@ -167,7 +168,9 @@ export function useWorkspaceGithub(
         () => void load(),
       )
       .subscribe(trackChannelStatus(`github-connection-${workspaceId}`))
+    const stopResync = onResync(() => void load())
     return () => {
+      stopResync()
       supabase.removeChannel(channel)
     }
   }, [workspaceId, active, load])

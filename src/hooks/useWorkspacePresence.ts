@@ -1,9 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import type { AuthUser } from '@/hooks/useAuth'
-import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { joinPresence } from '@/lib/realtime/presenceChannel'
 
 // Who currently has this workspace open — a Supabase Realtime Presence
 // channel, purely ephemeral/in-memory on Supabase's side (no table, no
@@ -22,26 +21,16 @@ export function useWorkspacePresence(
       setOnlineUserIds(new Set())
       return
     }
-    const supabase = createClient()
-    const channel = supabase.channel(`presence:workspace:${workspaceId}`, {
-      config: { presence: { key: userId } },
-    })
-
-    const track = trackChannelStatus(`presence:workspace:${workspaceId}`)
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        setOnlineUserIds(new Set(Object.keys(channel.presenceState())))
-      })
-      .subscribe(status => {
-        track(status)
-        if (status === 'SUBSCRIBED') {
-          void channel.track({ online_at: new Date().toISOString() })
-        }
-      })
+    const connection = joinPresence(
+      `presence:workspace:${workspaceId}`,
+      userId,
+      { online_at: new Date().toISOString() },
+      state => setOnlineUserIds(new Set(Object.keys(state))),
+    )
 
     return () => {
       setOnlineUserIds(new Set())
-      supabase.removeChannel(channel)
+      connection.leave()
     }
   }, [userId, workspaceId])
 

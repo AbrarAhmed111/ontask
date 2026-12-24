@@ -10,11 +10,13 @@ import {
 } from '@/lib/reports/report'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 
 // One report (get_workspace_activity_report) for a range. A range that is
-// still running (it includes now) is re-read every minute and when the tab
-// comes back, so the numbers keep up with timers that are going. An answer for
-// a range that is no longer the one on screen is dropped.
+// still running (it includes now) is re-read every minute, so the numbers keep
+// up with timers that are going; any range is re-read when realtime may have
+// missed something (see onResync). An answer for a range that is no longer the
+// one on screen is dropped.
 export function useWorkspaceReport(
   workspaceId: string,
   range: ReportRange,
@@ -62,14 +64,7 @@ export function useWorkspaceReport(
   useEffect(() => {
     if (!running || !enabled) return
     const id = window.setInterval(() => void load(true), 60_000)
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void load(true)
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      window.clearInterval(id)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
+    return () => window.clearInterval(id)
   }, [running, enabled, load])
 
   // Activity and time logged anywhere in the workspace re-reads the report once
@@ -102,7 +97,9 @@ export function useWorkspaceReport(
         () => refresh.run(),
       )
       .subscribe(trackChannelStatus(`workspace-report-${workspaceId}`))
+    const stopResync = onResync(() => refresh.run())
     return () => {
+      stopResync()
       refresh.cancel()
       void supabase.removeChannel(channel)
     }

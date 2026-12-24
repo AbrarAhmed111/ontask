@@ -14,6 +14,7 @@ import {
 import type { AuthUser } from '@/hooks/useAuth'
 import { WorkspaceDailySummary } from '@/types/workspace'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 
 type SummaryRow = {
   id: string
@@ -100,22 +101,27 @@ export function useWorkspaceSummary(
     let cancelled = false
     const supabase = createClient()
 
-    supabase
-      .from('workspace_daily_summaries')
-      .select('*')
-      .eq('workspace_id', workspaceId)
-      .order('report_end', { ascending: false })
-      .limit(HISTORY_LIMIT)
-      .then(({ data, error: fetchError }) => {
-        if (cancelled) return
-        // A failed read is not "no reports": keep what is shown.
-        if (fetchError) {
-          failed()
-          return
-        }
-        confirm(((data ?? []) as SummaryRow[]).map(rowToSummary))
-        succeeded()
-      })
+    const fetchSummaries = () => {
+      supabase
+        .from('workspace_daily_summaries')
+        .select('*')
+        .eq('workspace_id', workspaceId)
+        .order('report_end', { ascending: false })
+        .limit(HISTORY_LIMIT)
+        .then(({ data, error: fetchError }) => {
+          if (cancelled) return
+          // A failed read is not "no reports": keep what is shown.
+          if (fetchError) {
+            failed()
+            return
+          }
+          confirm(((data ?? []) as SummaryRow[]).map(rowToSummary))
+          succeeded()
+        })
+    }
+
+    fetchSummaries()
+    const stopResync = onResync(() => fetchSummaries())
 
     const channel = supabase
       .channel(`workspace-summaries-${workspaceId}`)
@@ -144,6 +150,7 @@ export function useWorkspaceSummary(
 
     return () => {
       cancelled = true
+      stopResync()
       supabase.removeChannel(channel)
     }
   }, [

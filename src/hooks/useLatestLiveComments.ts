@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { onResync } from '@/lib/realtime/onResync'
 
 export type LatestLiveComment = { text: string; createdAt: string }
 
@@ -44,17 +46,22 @@ export function useLatestLiveComments(workspaceId: string, enabled: boolean) {
         return next
       })
 
-    void supabase
-      .from('workspace_live_comments')
-      .select('subject_id, text, status, created_at')
-      .eq('workspace_id', workspaceId)
-      .eq('status', 'ready')
-      .gte('created_at', new Date(Date.now() - WINDOW_MS).toISOString())
-      .order('created_at', { ascending: true })
-      .limit(200)
-      .then(({ data, error }) => {
-        if (!cancelled && !error) remember(data ?? [])
-      })
+    const fetchComments = () => {
+      void supabase
+        .from('workspace_live_comments')
+        .select('subject_id, text, status, created_at')
+        .eq('workspace_id', workspaceId)
+        .eq('status', 'ready')
+        .gte('created_at', new Date(Date.now() - WINDOW_MS).toISOString())
+        .order('created_at', { ascending: true })
+        .limit(200)
+        .then(({ data, error }) => {
+          if (!cancelled && !error) remember(data ?? [])
+        })
+    }
+
+    fetchComments()
+    const stopResync = onResync(() => fetchComments())
 
     const channel = supabase
       .channel(`latest-live-comments-${workspaceId}`)
@@ -70,9 +77,10 @@ export function useLatestLiveComments(workspaceId: string, enabled: boolean) {
           if (!cancelled) remember([payload.new as never])
         },
       )
-      .subscribe()
+      .subscribe(trackChannelStatus(`latest-live-comments-${workspaceId}`))
     return () => {
       cancelled = true
+      stopResync()
       supabase.removeChannel(channel)
     }
   }, [workspaceId, enabled])
