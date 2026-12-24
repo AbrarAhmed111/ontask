@@ -33,7 +33,7 @@ import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import type { WorkspaceMember } from '@/types/workspace'
 
 const TRIGGER_CLASS =
-  'inline-flex min-h-[30px] items-center gap-1.5 rounded-md border bg-white px-2.5 py-1 text-xs font-semibold text-ink outline-none transition hover:border-sage focus-visible:border-sage focus-visible:ring-4 focus-visible:ring-sage/15'
+  'inline-flex min-h-[30px] items-center gap-1.5 rounded-md border bg-surface px-2.5 py-1 text-xs font-semibold text-ink outline-none transition hover:border-sage focus-visible:border-sage focus-visible:ring-4 focus-visible:ring-sage/15'
 
 // A button that opens a panel under it. Escape and a click outside close it.
 function Popover({
@@ -76,7 +76,7 @@ function Popover({
         {icon}
         <span className="max-w-[10rem] truncate">{label}</span>
         {badge ? (
-          <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] px-1 text-[9px] font-bold text-white">
+          <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] px-1 text-[9px] font-bold text-on-accent">
             {badge}
           </span>
         ) : null}
@@ -182,7 +182,7 @@ export function TaskFilterBar({
           maxLength={200}
           onChange={event => set({ search: event.target.value })}
           placeholder="Search tasks"
-          className="min-h-[30px] w-full rounded-md border border-line bg-white py-1 pl-8 pr-2 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15"
+          className="min-h-[30px] w-full rounded-md border border-line bg-surface py-1 pl-8 pr-2 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
       </div>
 
@@ -387,12 +387,12 @@ function SavedViews({
                 placeholder={
                   nothingToSave ? 'No filters to save' : 'Name this view'
                 }
-                className="min-w-0 flex-1 rounded-md border border-line bg-white px-2.5 py-1.5 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15 disabled:bg-slate-50"
+                className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15 disabled:bg-slate-50"
               />
               <button
                 type="submit"
                 disabled={busy || nothingToSave || !name.trim()}
-                className="shrink-0 rounded-md bg-[var(--ws-accent,#375b4b)] px-3 py-1.5 text-[11px] font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md bg-[var(--ws-accent,#375b4b)] px-3 py-1.5 text-[11px] font-bold text-on-accent transition disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {replaces ? 'Replace' : 'Save'}
               </button>

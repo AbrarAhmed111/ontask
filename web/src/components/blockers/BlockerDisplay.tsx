@@ -64,7 +64,7 @@ export function BlockerDisplay({
           {mentioned.map(member => (
             <span
               key={member.userId}
-              className="flex items-center gap-1 rounded-full border border-line bg-white/70 py-0.5 pl-0.5 pr-2"
+              className="flex items-center gap-1 rounded-full border border-line bg-surface/70 py-0.5 pl-0.5 pr-2"
             >
               <Avatar
                 person={member}

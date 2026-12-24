@@ -204,7 +204,7 @@ export function DevelopmentBoard({
             <section
               key={stage}
               aria-label={STAGE_LABELS[stage]}
-              className="rounded-2xl border border-line/70 bg-white/40 p-3"
+              className="rounded-2xl border border-line/70 bg-surface/40 p-3"
               {...tourAnchor(STAGE_ANCHORS[stage])}
             >
               <h3 className="mb-2.5 flex items-center gap-2 px-1 text-[11px] font-bold text-ink">

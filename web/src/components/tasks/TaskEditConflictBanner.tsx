@@ -22,14 +22,14 @@ export function TaskEditConflictBanner({
       <button
         type="button"
         onClick={onLoadTheirVersion}
-        className="rounded-full border border-line bg-white px-2.5 py-1 font-semibold hover:bg-paper"
+        className="rounded-full border border-line bg-surface px-2.5 py-1 font-semibold hover:bg-paper"
       >
         Load their version
       </button>
       <button
         type="button"
         onClick={onKeepMine}
-        className="rounded-full border border-line bg-white px-2.5 py-1 font-semibold hover:bg-paper"
+        className="rounded-full border border-line bg-surface px-2.5 py-1 font-semibold hover:bg-paper"
       >
         Keep mine
       </button>

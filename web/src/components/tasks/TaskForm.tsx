@@ -39,7 +39,7 @@ function AssignmentField({
         <select
           value={assignment.assignedTo}
           onChange={event => assignment.onChange(event.target.value)}
-          className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+          className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
         >
           <option value="">Unassigned</option>
           {assignment.members.map(member => (
@@ -66,7 +66,7 @@ function AssignmentField({
           </button>
         )}
       </div>
-      <details className="group rounded-lg border border-line bg-white">
+      <details className="group rounded-lg border border-line bg-surface">
         <summary className="flex min-h-[46px] cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm text-ink outline-none transition focus-visible:ring-4 focus-visible:ring-sage/15 group-open:border-b group-open:border-line [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 flex-1">
             {selectedMembers.length === 0 ? (
@@ -134,7 +134,7 @@ function AssignmentField({
                 <span
                   className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${
                     selected
-                      ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-white'
+                      ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-on-accent'
                       : 'border-line text-transparent'
                   }`}
                 >
@@ -204,7 +204,7 @@ export function TaskForm({
             value={values.name}
             onChange={event => update('name', event.target.value)}
             placeholder={namePlaceholder}
-            className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+            className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
           />
         </label>
         <div className="block text-xs font-semibold text-muted">
@@ -236,7 +236,7 @@ export function TaskForm({
               value={values.hours}
               onChange={event => update('hours', event.target.value)}
               placeholder="0"
-              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+              className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
             />
             <span className="text-[11px] font-normal">hours</span>
             <input
@@ -246,7 +246,7 @@ export function TaskForm({
               value={values.minutes}
               onChange={event => update('minutes', event.target.value)}
               placeholder="0"
-              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+              className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
             />
             <span className="text-[11px] font-normal">minutes</span>
           </div>
@@ -268,7 +268,7 @@ export function TaskForm({
                 value={values.goal}
                 onChange={event => update('goal', event.target.value)}
                 placeholder="Optional goal"
-                className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
               />
             </label>
             <label className="block text-xs font-semibold text-muted">
@@ -280,7 +280,7 @@ export function TaskForm({
                   max="100"
                   value={values.progress}
                   onChange={event => update('progress', event.target.value)}
-                  className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
                 />
                 <span className="text-forest">%</span>
               </div>

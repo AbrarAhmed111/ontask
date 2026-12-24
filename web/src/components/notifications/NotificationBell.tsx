@@ -28,7 +28,7 @@ export function NotificationBell({
   user,
   workspaceId,
   isPersonal,
-  className = 'border-line bg-white/60 text-forest hover:border-forest',
+  className = 'border-line bg-surface/60 text-forest hover:border-forest',
 }: {
   user: AuthUser
   // '' until a shared workspace has resolved from its slug.
@@ -108,7 +108,7 @@ export function NotificationBell({
           }
         />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 font-mono text-[9px] font-bold text-white">
+          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 font-mono text-[9px] font-bold text-on-accent">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}

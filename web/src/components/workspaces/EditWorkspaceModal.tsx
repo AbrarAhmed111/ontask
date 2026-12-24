@@ -100,7 +100,7 @@ export function EditWorkspaceModal({
                 autoFocus
                 value={name}
                 onChange={event => setName(event.target.value)}
-                className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
               />
             </label>
             <label className="block text-xs font-semibold text-muted">
@@ -109,7 +109,7 @@ export function EditWorkspaceModal({
                 value={description}
                 onChange={event => setDescription(event.target.value)}
                 rows={2}
-                className="mt-2 w-full font-light resize-none rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                className="mt-2 w-full font-light resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
               />
             </label>
           </>
@@ -119,7 +119,7 @@ export function EditWorkspaceModal({
           <select
             value={timezone}
             onChange={event => setTimezone(event.target.value)}
-            className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+            className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
           >
             {timezoneOptions.map(zone => (
               <option key={zone} value={zone}>
@@ -154,7 +154,7 @@ export function EditWorkspaceModal({
                 }`}
               >
                 {accent === theme.id && (
-                  <Check size={14} className="text-white" />
+                  <Check size={14} className="text-on-accent" />
                 )}
               </button>
             ))}

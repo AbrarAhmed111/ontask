@@ -21,7 +21,7 @@ export function Avatar({
   return (
     <span
       title={title}
-      className={`grid place-items-center overflow-hidden rounded-full bg-[var(--ws-accent,#375b4b)] font-bold text-white ${className}`}
+      className={`grid place-items-center overflow-hidden rounded-full bg-[var(--ws-accent,#375b4b)] font-bold text-on-accent ${className}`}
     >
       {person.avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element

@@ -30,7 +30,7 @@ import type {
 } from '@/types/workspace'
 
 const LINK_CLASS =
-  'inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-white px-2 py-1 text-[10px] font-bold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]'
+  'inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-bold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]'
 
 function ExternalButton({ href, label }: { href: string; label: string }) {
   return (
@@ -50,7 +50,7 @@ function BranchRow({
   copy: boolean
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-line bg-white/70 px-2.5 py-2">
+    <div className="flex items-center gap-2 rounded-lg border border-line bg-surface/70 px-2.5 py-2">
       <GitBranch size={13} className="shrink-0 text-muted" />
       <code className="min-w-0 flex-1 select-all truncate font-mono text-[11px] font-semibold text-ink">
         {name}
@@ -239,7 +239,7 @@ export function CodeTrackingPanel({
               ready for review.
             </p>
           ) : (
-            <div className="flex items-center gap-2 rounded-lg border border-line bg-white/70 px-2.5 py-2">
+            <div className="flex items-center gap-2 rounded-lg border border-line bg-surface/70 px-2.5 py-2">
               {development.prState === 'merged' ? (
                 <GitMerge size={13} className="shrink-0 text-violet-600" />
               ) : development.prState === 'closed' ? (

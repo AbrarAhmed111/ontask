@@ -62,7 +62,7 @@ function GithubLogo({ className = 'h-4 w-4' }: { className?: string }) {
       alt=""
       width={16}
       height={16}
-      className={className}
+      className={`${className} dark:invert`}
     />
   )
 }
@@ -123,7 +123,7 @@ function ConnectionNotice({
     ? CONNECTION_STATUS_MESSAGES[connection.status]
     : 'Connect a GitHub repository so OnTask can follow each task’s branch and Pull Request.'
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white/70 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface/70 px-4 py-3">
       <p className="flex items-start gap-2 text-xs leading-5 text-muted">
         <PlugZap size={15} className="mt-0.5 shrink-0 text-amber-600" />
         <span>

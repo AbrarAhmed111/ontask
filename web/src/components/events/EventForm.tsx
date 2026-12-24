@@ -20,7 +20,7 @@ import type { EventActionResult } from '@/hooks/useWorkspaceEvents'
 import type { EventRecurrence, WorkspaceMember } from '@/types/workspace'
 
 const FIELD_CLASS =
-  'mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-[var(--ws-accent,#375b4b)] focus:ring-4 focus:ring-[var(--ws-accent-soft,#e9f0ec)]'
+  'mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-[var(--ws-accent,#375b4b)] focus:ring-4 focus:ring-[var(--ws-accent-soft,#e9f0ec)]'
 
 function ScopeOption({
   selected,
@@ -252,7 +252,7 @@ export function EventForm({
                 onClick={() => toggleReminder(offset)}
                 className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                   on
-                    ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-white'
+                    ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-on-accent'
                     : 'border-line text-muted hover:border-sage hover:text-ink'
                 }`}
               >

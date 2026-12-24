@@ -120,7 +120,7 @@ function ItemRow({
         />
         <div className="relative mt-1.5 flex flex-wrap items-center gap-1.5">
           {item.task ? (
-            <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-white/70 py-0.5 pl-2 pr-1 text-[11px]">
+            <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-surface/70 py-0.5 pl-2 pr-1 text-[11px]">
               {item.task.title === null ? (
                 <span className="italic text-muted">
                   {TASK_UNAVAILABLE_LABEL}

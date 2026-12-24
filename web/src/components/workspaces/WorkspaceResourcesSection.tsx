@@ -90,7 +90,7 @@ export function WorkspaceResourcesSection({
         <button
           type="button"
           onClick={onOpen}
-          className="mt-4 flex w-full items-center gap-4 rounded-xl border border-line/70 bg-white/50 p-3 text-left transition hover:border-[var(--ws-accent,#375b4b)]"
+          className="mt-4 flex w-full items-center gap-4 rounded-xl border border-line/70 bg-surface/50 p-3 text-left transition hover:border-[var(--ws-accent,#375b4b)]"
         >
           <div className="flex -space-x-2">
             {preview.map(resource => (

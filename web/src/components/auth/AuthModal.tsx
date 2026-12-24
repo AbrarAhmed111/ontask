@@ -19,7 +19,7 @@ const STEP_COPY: Record<AuthStep, { eyebrow: string; title: string }> = {
 }
 
 const inputClass =
-  'mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15'
+  'mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15'
 
 export function AuthModal({
   initialStep = 'login',

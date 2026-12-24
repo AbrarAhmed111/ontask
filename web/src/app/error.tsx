@@ -35,7 +35,7 @@ export default function Error({
           <button
             type="button"
             onClick={() => reset()}
-            className="rounded-lg bg-forest px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90"
+            className="rounded-lg bg-forest px-5 py-2.5 text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-90"
           >
             Try again
           </button>
@@ -53,7 +53,7 @@ export default function Error({
             <summary className="cursor-pointer text-xs text-muted hover:text-ink">
               Error details (development)
             </summary>
-            <pre className="mt-2 overflow-auto rounded-lg bg-ink p-4 text-xs text-coral">
+            <pre className="mt-2 overflow-auto rounded-lg bg-[#18221f] p-4 text-xs text-[#e17d5c]">
               {error.message}
             </pre>
           </details>

@@ -152,7 +152,7 @@ export function ResourcesPanel({
               value={search}
               onChange={event => setSearch(event.target.value)}
               placeholder="Search resources…"
-              className="w-full rounded-lg border border-line bg-white py-2.5 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+              className="w-full rounded-lg border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
             />
           </div>
           <input
@@ -166,7 +166,7 @@ export function ResourcesPanel({
             type="button"
             onClick={openPicker}
             disabled={uploading}
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--ws-accent,#375b4b)] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} focus-visible:ring-offset-2`}
+            className={`flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--ws-accent,#375b4b)] px-3.5 py-2.5 text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} focus-visible:ring-offset-2`}
           >
             {uploading ? (
               <Loader2 size={14} className="animate-spin" />

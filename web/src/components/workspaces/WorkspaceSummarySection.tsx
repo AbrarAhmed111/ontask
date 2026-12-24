@@ -169,7 +169,7 @@ function MemberWorkCard({
           <Avatar
             person={profile}
             title={profile.fullName}
-            className="h-9 w-9 shrink-0 text-sm shadow-sm ring-2 ring-white"
+            className="h-9 w-9 shrink-0 text-sm shadow-sm ring-2 ring-surface"
           />
           <div className="min-w-0">
             <h4 className="truncate text-sm font-bold text-ink">

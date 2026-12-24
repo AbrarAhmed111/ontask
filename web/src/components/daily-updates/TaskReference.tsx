@@ -58,7 +58,7 @@ export function TaskReference({
       return (
         <span
           title={TASK_UNAVAILABLE_LABEL}
-          className="inline-flex max-w-full items-center gap-1 rounded-md border border-dashed border-line bg-white/40 px-2 py-0.5 text-[11px]"
+          className="inline-flex max-w-full items-center gap-1 rounded-md border border-dashed border-line bg-surface/40 px-2 py-0.5 text-[11px]"
         >
           <CircleSlash size={11} aria-hidden className="shrink-0 text-muted" />
           <TaskContext
@@ -80,7 +80,7 @@ export function TaskReference({
     <Link
       href={taskHref(workspaceSlug, reference.taskId)}
       title="Open this task"
-      className="inline-flex max-w-full items-center rounded-md border border-line bg-white/70 px-2 py-0.5 text-[11px] transition hover:border-[var(--ws-accent,#375b4b)] hover:bg-white"
+      className="inline-flex max-w-full items-center rounded-md border border-line bg-surface/70 px-2 py-0.5 text-[11px] transition hover:border-[var(--ws-accent,#375b4b)] hover:bg-surface"
     >
       <TaskContext
         title={reference.title}

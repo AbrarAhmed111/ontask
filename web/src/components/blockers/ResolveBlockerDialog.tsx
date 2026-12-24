@@ -49,7 +49,7 @@ export function ResolveBlockerDialog({
           maxLength={BLOCKER_NOTE_MAX}
           rows={3}
           placeholder="API credentials have been provided."
-          className="mt-2 w-full resize-none rounded-lg border border-line bg-white px-3 py-2.5 text-sm leading-6 text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+          className="mt-2 w-full resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-sm leading-6 text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
         <p className="mt-2 text-[10px] leading-4 text-muted">
           The task goes back to the queue. Its timer doesn&apos;t start — the

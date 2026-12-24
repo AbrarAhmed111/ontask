@@ -234,7 +234,7 @@ function Page({
 }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-[4px] bg-white shadow-md ring-1 ring-black/5 transition-transform duration-300 group-hover/preview:scale-[1.04] ${className}`}
+      className={`relative overflow-hidden rounded-[4px] bg-surface shadow-md ring-1 ring-black/5 transition-transform duration-300 group-hover/preview:scale-[1.04] ${className}`}
     >
       {children}
     </div>
@@ -334,7 +334,7 @@ function SheetRow({
         {number}
       </span>
       {Array.from({ length: columns }, (_, column) => (
-        <span key={column} className="min-w-0 bg-white px-1 py-1">
+        <span key={column} className="min-w-0 bg-surface px-1 py-1">
           {cells ? (
             <span className="block truncate text-slate-700">
               {cells[column] || <>&nbsp;</>}
@@ -357,7 +357,7 @@ function SlideVisual({ kind, label }: { kind: PreviewKind; label: string }) {
   return (
     <VisualFrame kind={kind} label={label}>
       <div className="relative w-[76%]">
-        <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-[4px] bg-white/60 ring-1 ring-black/5" />
+        <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-[4px] bg-surface/60 ring-1 ring-black/5" />
         <Page className="aspect-video w-full">
           <div
             className={`absolute left-3 top-3 h-1.5 w-2/5 rounded-full ${solid}`}
@@ -409,7 +409,7 @@ function GenericVisual({ kind, label }: { kind: PreviewKind; label: string }) {
   const { icon: Icon } = KIND_STYLES[kind]
   return (
     <VisualFrame kind={kind} label={label}>
-      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white shadow-md ring-1 ring-black/5 transition-transform duration-300 group-hover/preview:scale-105">
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-surface shadow-md ring-1 ring-black/5 transition-transform duration-300 group-hover/preview:scale-105">
         <Icon size={26} className="text-slate-500" />
       </span>
     </VisualFrame>

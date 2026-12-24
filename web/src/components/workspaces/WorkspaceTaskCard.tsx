@@ -436,7 +436,7 @@ export function WorkspaceTaskCard({
               <span
                 key={collaborator.id}
                 title={`${memberName(collaborator.userId)}: ${statusText(collaborator.participationStatus)}`}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-white/70 py-1 pl-1 pr-2 text-[10px] font-semibold text-ink"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 text-[10px] font-semibold text-ink"
               >
                 <Avatar
                   person={member ?? { fullName: 'Member' }}

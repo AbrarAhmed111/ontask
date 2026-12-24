@@ -240,8 +240,8 @@ export function EventsClient() {
             onClick={() => setFilter(item.id)}
             className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               filter === item.id
-                ? 'bg-ink text-white'
-                : 'text-muted hover:bg-white hover:text-ink'
+                ? 'bg-ink text-on-accent'
+                : 'text-muted hover:bg-surface hover:text-ink'
             }`}
           >
             {item.label}

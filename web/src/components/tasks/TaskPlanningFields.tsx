@@ -22,7 +22,7 @@ import type {
 } from '@/types/workspace'
 
 const FIELD_CLASS =
-  'mt-2 min-h-[42px] w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15'
+  'mt-2 min-h-[42px] w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15'
 
 // Priority, due date, reminders, repeat and labels, for the workspace task
 // form. Reminders and repeat only mean something once there is a due date, so
@@ -140,7 +140,7 @@ export function TaskPlanningFields({
                     }
                     className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                       on
-                        ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-white'
+                        ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-on-accent'
                         : 'border-line text-muted hover:border-sage hover:text-ink'
                     }`}
                   >
@@ -271,7 +271,7 @@ function LabelField({
               void add()
             }}
             placeholder="New label"
-            className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-1.5 text-xs text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+            className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
           />
           <button
             type="button"

@@ -33,7 +33,7 @@ export function GoalForm({
           value={values.name}
           onChange={event => update('name', event.target.value)}
           placeholder="e.g. School Management System MVP"
-          className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+          className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
       </label>
       <label className="block text-xs font-semibold text-muted">
@@ -43,7 +43,7 @@ export function GoalForm({
           onChange={event => update('description', event.target.value)}
           placeholder="What outcome is this goal trying to achieve? (optional)"
           rows={3}
-          className="mt-2 w-full resize-none rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+          className="mt-2 w-full resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
       </label>
       <label className="block text-xs font-semibold text-muted">
@@ -52,7 +52,7 @@ export function GoalForm({
           type="date"
           value={values.targetDate}
           onChange={event => update('targetDate', event.target.value)}
-          className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+          className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
       </label>
       {ideas && (

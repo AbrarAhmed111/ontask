@@ -48,7 +48,7 @@ function GithubLogo({
       alt=""
       width={18}
       height={18}
-      className={className}
+      className={`${className} dark:invert`}
     />
   )
 }
@@ -268,7 +268,7 @@ function AccountSection({
               {account.repositories.map(repo => (
                 <li
                   key={repo.id}
-                  className="flex items-center gap-2 rounded-lg border border-line/80 bg-white/70 px-3 py-2"
+                  className="flex items-center gap-2 rounded-lg border border-line/80 bg-surface/70 px-3 py-2"
                 >
                   <GithubLogo className="h-4 w-4 shrink-0" />
                   <span className="min-w-0 flex-1 truncate text-xs font-bold text-ink">
@@ -550,7 +550,7 @@ export function GithubIntegrationCard({
                   type="button"
                   disabled={busy}
                   onClick={() => void chooseInstallation(option.id)}
-                  className="flex w-full items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-left text-xs font-semibold text-ink transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-50"
+                  className="flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-left text-xs font-semibold text-ink transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-50"
                 >
                   <GithubLogo className="h-4 w-4 shrink-0" />
                   <span className="truncate">
@@ -592,7 +592,7 @@ export function GithubIntegrationCard({
           {canManage ? (
             <a
               href={github.connectUrl}
-              className="inline-flex items-center gap-2 rounded-lg bg-[var(--ws-accent,#375b4b)] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--ws-accent,#375b4b)] px-3.5 py-2.5 text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-90"
             >
               <GithubLogo className="h-4 w-4 brightness-0 invert" /> Connect
               GitHub

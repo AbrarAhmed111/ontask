@@ -218,7 +218,7 @@ export function WorkspaceSettingsSection({
               onClick={() => onTabChange?.(tab.id)}
               className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition ${
                 selected
-                  ? 'bg-[var(--ws-accent,#375b4b)] text-white shadow-sm'
+                  ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm'
                   : 'text-muted hover:bg-slate-100 hover:text-ink'
               }`}
             >

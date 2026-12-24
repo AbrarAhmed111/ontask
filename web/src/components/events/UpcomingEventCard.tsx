@@ -19,7 +19,7 @@ import {
 } from '@/lib/events'
 
 const LINK_CLASS =
-  'inline-flex shrink-0 items-center justify-center rounded-lg bg-[var(--ws-accent,#375b4b)] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-90'
+  'inline-flex shrink-0 items-center justify-center rounded-lg bg-[var(--ws-accent,#375b4b)] px-3.5 py-2 text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-90'
 
 function CountdownUnit({ value, unit }: { value: number; unit: string }) {
   return (

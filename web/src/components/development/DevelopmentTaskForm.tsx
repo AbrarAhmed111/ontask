@@ -32,7 +32,7 @@ import type {
 import type { DevelopmentTaskInput } from '@/hooks/useDevelopmentTasks'
 
 const FIELD_CLASS =
-  'mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15'
+  'mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15'
 
 // A labelled field whose control is not a native input (the SelectMenus), so
 // the label is a plain caption rather than a <label> wrapping it.
@@ -366,7 +366,7 @@ export function DevelopmentTaskForm({
       {goalRepository ? (
         <p
           role="note"
-          className="rounded-lg border border-line bg-white px-3 py-2.5 text-[11px] leading-5 text-muted"
+          className="rounded-lg border border-line bg-surface px-3 py-2.5 text-[11px] leading-5 text-muted"
         >
           <span className="flex items-center gap-1.5 font-semibold text-ink">
             <GitBranch size={12} className="shrink-0" aria-hidden />

@@ -285,9 +285,9 @@ export function WorkspaceLiveCommentary() {
             <span className="relative shrink-0">
               <Avatar
                 person={member ?? { fullName: 'OnTask' }}
-                className="h-8 w-8 text-xs ring-2 ring-white"
+                className="h-8 w-8 text-xs ring-2 ring-surface"
               />
-              <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-violet-600 text-white ring-2 ring-white">
+              <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-violet-600 text-on-accent ring-2 ring-surface">
                 <Sparkles size={9} />
               </span>
             </span>

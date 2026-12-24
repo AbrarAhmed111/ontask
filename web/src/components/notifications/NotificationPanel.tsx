@@ -140,7 +140,7 @@ function NotificationItem({
           onClick={() => onMarkRead(notification.id)}
           aria-label="Mark as read"
           title="Mark as read"
-          className="absolute right-2.5 top-3 grid h-6 w-6 place-items-center rounded-full border border-line bg-white text-muted opacity-0 transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink focus:opacity-100 group-hover:opacity-100"
+          className="absolute right-2.5 top-3 grid h-6 w-6 place-items-center rounded-full border border-line bg-surface text-muted opacity-0 transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink focus:opacity-100 group-hover:opacity-100"
         >
           <Check size={12} />
         </button>
@@ -223,7 +223,7 @@ export function NotificationPanel({
         <div className="flex items-center gap-2">
           <p className="text-xs font-bold text-ink">Notifications</p>
           <div
-            className="inline-flex rounded-md border border-line bg-white/70 p-0.5"
+            className="inline-flex rounded-md border border-line bg-surface/70 p-0.5"
             role="tablist"
           >
             {(['all', 'unread'] as const).map(option => (
@@ -235,7 +235,7 @@ export function NotificationPanel({
                 onClick={() => setFilter(option)}
                 className={`rounded px-2 py-0.5 text-[10px] font-semibold transition ${
                   filter === option
-                    ? 'bg-[var(--ws-accent,#375b4b)] text-white'
+                    ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
                     : 'text-muted hover:text-ink'
                 }`}
               >

@@ -35,7 +35,7 @@ const TYPE_CONFIG: Record<
     label: 'Idea',
     icon: Lightbulb,
     bgClass: 'bg-purple-500/10 border-purple-500/20',
-    textClass: 'text-purple-600 dark:text-purple-400',
+    textClass: 'text-purple-600',
   },
   important: {
     label: 'Important',
@@ -47,43 +47,43 @@ const TYPE_CONFIG: Record<
     label: 'Improvement',
     icon: TrendingUp,
     bgClass: 'bg-emerald-500/10 border-emerald-500/20',
-    textClass: 'text-emerald-600 dark:text-emerald-400',
+    textClass: 'text-emerald-600',
   },
   experiment: {
     label: 'Experiment',
     icon: FlaskConical,
     bgClass: 'bg-cyan-500/10 border-cyan-500/20',
-    textClass: 'text-cyan-600 dark:text-cyan-400',
+    textClass: 'text-cyan-600',
   },
   opportunity: {
     label: 'Opportunity',
     icon: Sparkles,
     bgClass: 'bg-sage/20 border-sage/40',
-    textClass: 'text-forest dark:text-sage',
+    textClass: 'text-forest',
   },
   problem: {
     label: 'Problem',
     icon: AlertTriangle,
     bgClass: 'bg-rose-500/10 border-rose-500/20',
-    textClass: 'text-rose-600 dark:text-rose-400',
+    textClass: 'text-rose-600',
   },
   research: {
     label: 'Research',
     icon: Search,
     bgClass: 'bg-blue-500/10 border-blue-500/20',
-    textClass: 'text-blue-600 dark:text-blue-400',
+    textClass: 'text-blue-600',
   },
   reminder: {
     label: 'Reminder',
     icon: Bell,
     bgClass: 'bg-teal-500/10 border-teal-500/20',
-    textClass: 'text-teal-600 dark:text-teal-400',
+    textClass: 'text-teal-600',
   },
   question: {
     label: 'Question',
     icon: HelpCircle,
     bgClass: 'bg-violet-500/10 border-violet-500/20',
-    textClass: 'text-violet-600 dark:text-violet-400',
+    textClass: 'text-violet-600',
   },
 }
 
@@ -147,7 +147,7 @@ export function IdeaCard({
   const hasLinkedExecution = idea.taskCount > 0 || idea.goalCount > 0
 
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-line bg-white p-5 shadow-xs transition hover:shadow-md">
+    <div className="flex flex-col justify-between rounded-xl border border-line bg-surface p-5 shadow-xs transition hover:shadow-md">
       <div>
         {/* Header Badges & Actions */}
         <div className="flex items-start justify-between gap-3">

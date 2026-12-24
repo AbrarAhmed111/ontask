@@ -74,8 +74,8 @@ export function IdeasClient() {
             onClick={() => setActiveTab('active')}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               activeTab === 'active'
-                ? 'bg-ink text-white'
-                : 'text-muted hover:bg-white hover:text-ink'
+                ? 'bg-ink text-on-accent'
+                : 'text-muted hover:bg-surface hover:text-ink'
             }`}
           >
             Active ({activeIdeas.length})
@@ -85,8 +85,8 @@ export function IdeasClient() {
             onClick={() => setActiveTab('archived')}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               activeTab === 'archived'
-                ? 'bg-ink text-white'
-                : 'text-muted hover:bg-white hover:text-ink'
+                ? 'bg-ink text-on-accent'
+                : 'text-muted hover:bg-surface hover:text-ink'
             }`}
           >
             <Archive className="h-3.5 w-3.5" />
@@ -111,7 +111,7 @@ export function IdeasClient() {
         </div>
       ) : displayedIdeas.length === 0 ? (
         /* Empty State */
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-white/50 py-16 text-center">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/50 py-16 text-center">
           <div className="rounded-full bg-[var(--ws-accent,#375b4b)]/10 p-4 text-[var(--ws-accent,#375b4b)]">
             <Lightbulb className="h-8 w-8" />
           </div>

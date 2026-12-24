@@ -122,7 +122,7 @@ const RAIL_WIDTH = 'w-14 sm:w-[68px]'
 // The "WORKSPACES" link back to the hub. A grid icon + an uppercase label (not
 // a bare "Back") so it reads as "take me to my workspace hub".
 const BACK_LINK_CLASS =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white/60 px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)] sm:px-3'
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)] sm:px-3'
 
 function WorkSessionControl({
   session,
@@ -164,7 +164,7 @@ function WorkSessionControl({
         {...tourAnchor('work-session')}
         disabled={busy}
         onClick={() => void run(onStart)}
-        className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white/60 text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-60"
+        className="grid h-8 w-8 place-items-center rounded-full border border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-60"
       >
         <Play size={14} fill="currentColor" />
       </button>
@@ -182,14 +182,14 @@ function WorkSessionControl({
         type="button"
         {...tourAnchor('work-session')}
         aria-label={onBreakState ? `On break, ${label}` : `Working, ${label}`}
-        className="flex h-8 items-center gap-1.5 rounded-full border border-[var(--ws-accent,#375b4b)] bg-white/70 px-2.5 text-[11px] font-bold text-ink shadow-sm"
+        className="flex h-8 items-center gap-1.5 rounded-full border border-[var(--ws-accent,#375b4b)] bg-surface/70 px-2.5 text-[11px] font-bold text-ink shadow-sm"
       >
         <span
           className={`h-2 w-2 rounded-full ${onBreakState ? 'bg-amber-400' : 'bg-emerald-500'}`}
         />
         <span className="hidden tabular-nums sm:inline">{label}</span>
       </button>
-      <div className="invisible absolute right-0 top-full z-40 mt-2 w-52 rounded-lg border border-line bg-white p-2 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+      <div className="invisible absolute right-0 top-full z-40 mt-2 w-52 rounded-lg border border-line bg-surface p-2 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
         <p className="px-2 py-1 text-[11px] font-bold text-ink">
           {onBreakState ? 'On Break' : 'Working'} · {label}
         </p>
@@ -395,7 +395,7 @@ export function WorkspaceShell({
       : null
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_80%_0%,#e4f0e6_0,transparent_30%),linear-gradient(135deg,#f8faf7_0%,#eff3ee_100%)] text-ink">
+    <div className="min-h-screen bg-page text-ink">
       <RealtimeHealthNotice />
       <header
         {...tourInset('top')}
@@ -455,7 +455,7 @@ export function WorkspaceShell({
                 {...tourAnchor('workspace-members')}
                 onClick={() => onSectionChange('members')}
                 aria-label="View all members"
-                className={`absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full border bg-white/60 px-2 py-1.5 shadow-sm transition hover:border-[var(--ws-accent,#375b4b)] hover:bg-white/90 lg:flex ${
+                className={`absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full border bg-surface/60 px-2 py-1.5 shadow-sm transition hover:border-[var(--ws-accent,#375b4b)] hover:bg-surface/90 lg:flex ${
                   allMembersWorking
                     ? 'border-[var(--ws-accent,#375b4b)]'
                     : 'border-line'
@@ -471,7 +471,7 @@ export function WorkspaceShell({
                   />
                 ))}
                 {headerOverflow > 0 && (
-                  <span className="ml-1 shrink-0 rounded-full bg-[var(--ws-accent,#375b4b)] px-2.5 py-1.5 text-[11px] font-bold text-white">
+                  <span className="ml-1 shrink-0 rounded-full bg-[var(--ws-accent,#375b4b)] px-2.5 py-1.5 text-[11px] font-bold text-on-accent">
                     +{headerOverflow} more
                   </span>
                 )}
@@ -511,7 +511,7 @@ export function WorkspaceShell({
               {workspaceTime && (
                 <div
                   title={displayTimezone}
-                  className="hidden items-center gap-1.5 rounded-full border border-line bg-white/60 px-3 py-1.5 text-[11px] font-semibold text-muted md:flex"
+                  className="hidden items-center gap-1.5 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[11px] font-semibold text-muted md:flex"
                 >
                   <Clock
                     size={13}
@@ -533,7 +533,7 @@ export function WorkspaceShell({
                 <button
                   type="button"
                   onClick={onInvite}
-                  className="hidden items-center gap-1.5 rounded-full border border-line bg-white/60 px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] sm:flex"
+                  className="hidden items-center gap-1.5 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] sm:flex"
                 >
                   <UserPlus size={13} /> Invite
                 </button>
@@ -542,7 +542,7 @@ export function WorkspaceShell({
                 user={user}
                 workspaceId={workspaceId}
                 isPersonal={isPersonal}
-                className="border-line bg-white/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)]"
+                className="border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)]"
               />
               <AccountMenu
                 user={user}
@@ -552,7 +552,7 @@ export function WorkspaceShell({
                     type="button"
                     aria-label="Account menu"
                     onClick={toggle}
-                    className="flex items-center gap-1.5 rounded-full border border-line bg-white/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)]"
+                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)]"
                   >
                     <Avatar person={user} className="h-7 w-7 text-[10px]" />
                     <span className="hidden max-w-[100px] truncate text-xs font-semibold text-ink md:inline">
@@ -590,7 +590,7 @@ export function WorkspaceShell({
                   onClick={() => onSectionChange(item.id)}
                   className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
                     active
-                      ? 'bg-[var(--ws-accent,#375b4b)] text-white'
+                      ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
                       : 'text-muted hover:bg-slate-100'
                   }`}
                 >
@@ -619,7 +619,7 @@ export function WorkspaceShell({
                   title={item.label}
                   className={`flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
                     active
-                      ? 'bg-[var(--ws-accent,#375b4b)] text-white shadow-sm'
+                      ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm'
                       : 'text-muted hover:bg-slate-100 hover:text-ink'
                   }`}
                 >

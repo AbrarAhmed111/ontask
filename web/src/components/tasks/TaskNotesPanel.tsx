@@ -63,7 +63,7 @@ export function TaskNotesPanel({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-line/70 bg-white/50 p-3">
+    <div className="space-y-3 rounded-xl border border-line/70 bg-surface/50 p-3">
       {error && <p className="text-[11px] text-coral">{error}</p>}
       <TaskPresenceLine viewers={viewers} />
       {!ready ? (
@@ -80,7 +80,7 @@ export function TaskNotesPanel({
             return (
               <li
                 key={note.id}
-                className="animate-[slideInFade_260ms_ease-out] rounded-lg border border-line bg-white px-3 py-2"
+                className="animate-[slideInFade_260ms_ease-out] rounded-lg border border-line bg-surface px-3 py-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[10px] font-semibold text-ink">
@@ -121,7 +121,7 @@ export function TaskNotesPanel({
                         pulseTyping()
                       }}
                       rows={2}
-                      className="w-full resize-none rounded-lg border border-line bg-white px-2.5 py-2 text-xs text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                      className="w-full resize-none rounded-lg border border-line bg-surface px-2.5 py-2 text-xs text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
                     />
                     <div className="flex justify-end gap-2">
                       <button
@@ -133,7 +133,7 @@ export function TaskNotesPanel({
                       </button>
                       <button
                         type="submit"
-                        className="rounded-lg bg-[var(--ws-accent,#375b4b)] px-2.5 py-1 text-[10px] font-semibold text-white transition hover:opacity-90"
+                        className="rounded-lg bg-[var(--ws-accent,#375b4b)] px-2.5 py-1 text-[10px] font-semibold text-on-accent transition hover:opacity-90"
                       >
                         Save
                       </button>
@@ -160,13 +160,13 @@ export function TaskNotesPanel({
           aria-label="New note"
           placeholder="Add a note for the team…"
           rows={2}
-          className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-white px-2.5 py-2 text-xs text-ink outline-none placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+          className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-surface px-2.5 py-2 text-xs text-ink outline-none placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
         <button
           type="submit"
           aria-label="Add note"
           disabled={!draft.trim()}
-          className="shrink-0 rounded-lg bg-[var(--ws-accent,#375b4b)] p-2.5 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 rounded-lg bg-[var(--ws-accent,#375b4b)] p-2.5 text-on-accent transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Send size={14} />
         </button>

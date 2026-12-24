@@ -60,7 +60,7 @@ export function DependencyPicker({
               return (
                 <li
                   key={dep.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white/60 px-3 py-2"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/60 px-3 py-2"
                 >
                   <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-ink">
                     <Link2
@@ -96,7 +96,7 @@ export function DependencyPicker({
               aria-label="Task that must finish first"
               value={selected}
               onChange={event => setSelected(event.target.value)}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+              className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
             >
               <option value="">Choose a task that must finish first…</option>
               {candidates.map(candidate => (

@@ -51,7 +51,7 @@ function BoardHeader({
                 {summary.total === 1 ? 'member' : 'members'} reported
               </span>
               {summary.notReported > 0 && (
-                <span className="ml-2 rounded-full border border-line bg-white/60 px-2 py-0.5 font-semibold">
+                <span className="ml-2 rounded-full border border-line bg-surface/60 px-2 py-0.5 font-semibold">
                   {summary.notReported} Not Reported
                 </span>
               )}
@@ -66,7 +66,7 @@ function BoardHeader({
           <button
             type="button"
             onClick={onToday}
-            className="rounded-lg border border-line bg-white/60 px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
+            className="rounded-lg border border-line bg-surface/60 px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
           >
             Today
           </button>
@@ -75,7 +75,7 @@ function BoardHeader({
           type="button"
           aria-label="Previous day"
           onClick={onPrevious}
-          className="rounded-lg border border-line bg-white/60 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink"
+          className="rounded-lg border border-line bg-surface/60 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink"
         >
           <ChevronLeft size={16} />
         </button>
@@ -84,7 +84,7 @@ function BoardHeader({
           aria-label="Next day"
           onClick={onNext}
           disabled={isToday}
-          className="rounded-lg border border-line bg-white/60 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted"
+          className="rounded-lg border border-line bg-surface/60 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted"
         >
           <ChevronRight size={16} />
         </button>

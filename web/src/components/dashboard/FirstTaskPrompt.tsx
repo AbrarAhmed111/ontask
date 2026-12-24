@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 // shared dashed EmptyState (components/ui/EmptyState) used inside workspaces.
 export function FirstTaskPrompt({ onAdd }: { onAdd: () => void }) {
   return (
-    <div className="rounded-2xl border border-dashed border-sage/60 bg-white/45 px-6 py-16 text-center">
+    <div className="rounded-2xl border border-dashed border-sage/60 bg-surface/45 px-6 py-16 text-center">
       <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-sage/20 text-forest">
         <ClipboardPlus size={22} />
       </div>

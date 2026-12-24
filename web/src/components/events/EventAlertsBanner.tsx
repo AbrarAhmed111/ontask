@@ -25,7 +25,7 @@ export function EventAlertsBannerView({
 }) {
   if (permission !== 'default') return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white/70 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface/70 px-4 py-3">
       <p className="flex min-w-0 items-start gap-2 text-xs leading-5 text-muted">
         <BellRing
           size={15}

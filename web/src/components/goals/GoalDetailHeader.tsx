@@ -99,14 +99,14 @@ export function GoalDetailHeader({
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-line bg-white/60 px-4 py-3">
+        <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
             Progress
           </p>
           <p className="mt-1.5 text-lg font-bold text-ink">{progress}%</p>
           <ProgressBar value={progress} tone="sage" className="mt-2 h-1.5" />
         </div>
-        <div className="rounded-xl border border-line bg-white/60 px-4 py-3">
+        <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
             Focused time
           </p>
@@ -114,13 +114,13 @@ export function GoalDetailHeader({
             {formatTime(focusedSeconds, true)}
           </p>
         </div>
-        <div className="rounded-xl border border-line bg-white/60 px-4 py-3">
+        <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
             Tasks
           </p>
           <p className="mt-1.5 text-lg font-bold text-ink">{totalTasks}</p>
         </div>
-        <div className="rounded-xl border border-line bg-white/60 px-4 py-3">
+        <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
           <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
             Completed
           </p>

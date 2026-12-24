@@ -54,22 +54,27 @@ import {
   shortDayLabel,
   todayIn,
 } from '@/lib/reports/report'
+import { themed } from '@/lib/appearance/themed'
 
-// The categorical series palette (validated set, light surface), assigned to
-// members in a FIXED order -- the workspace's member list -- so a member keeps
-// their colour whatever the range or ranking. A ninth member onwards folds into
+// The categorical series palette (lib/appearance/palette.ts; each mode's set is
+// checked for colour-blind separation and against its card), assigned to members
+// in a FIXED order -- the workspace's member list -- so a member keeps their
+// colour whatever the range or ranking. A ninth member onwards folds into
 // "Others".
 const SERIES = [
-  '#2a78d6',
-  '#eb6834',
-  '#1baf7a',
-  '#eda100',
-  '#e87ba4',
-  '#008300',
-  '#6250d6',
-  '#e34948',
+  'rgb(var(--c-chart-1))',
+  'rgb(var(--c-chart-2))',
+  'rgb(var(--c-chart-3))',
+  'rgb(var(--c-chart-4))',
+  'rgb(var(--c-chart-5))',
+  'rgb(var(--c-chart-6))',
+  'rgb(var(--c-chart-7))',
+  'rgb(var(--c-chart-8))',
 ]
-const OTHERS_COLOR = '#a3a8a3'
+const OTHERS_COLOR = 'rgb(var(--c-chart-others))'
+const GRID_COLOR = 'rgb(var(--c-chart-grid))'
+const TICK = { fontSize: 10, fill: 'rgb(var(--c-muted))' }
+const HOVER_FILL = 'rgb(var(--c-forest) / 0.06)'
 const OTHERS_KEY = '__others__'
 
 const PERIODS: { id: ReportPeriod; label: string }[] = [
@@ -172,7 +177,7 @@ function ChartTooltip({
   const rows = payload.filter(p => (p.value ?? 0) > 0)
   const total = rows.reduce((sum, p) => sum + (p.value ?? 0), 0)
   return (
-    <div className="min-w-[160px] rounded-xl border border-line bg-white px-3 py-2 text-[11px] shadow-lg">
+    <div className="min-w-[160px] rounded-xl border border-line bg-surface px-3 py-2 text-[11px] shadow-lg">
       <p className="mb-1 font-bold text-ink">
         {label && parseLocalDate(label) ? shortDayLabel(label, true) : label}
       </p>
@@ -278,7 +283,7 @@ function InsightsCard({
                     className="mt-0.5 h-7 w-7 shrink-0 text-[11px]"
                   />
                 ) : (
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/80 text-violet-600">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface/80 text-violet-600">
                     <Users size={14} />
                   </span>
                 )}
@@ -320,7 +325,7 @@ function MemberRow({
         onClick={() => setOpen(value => !value)}
         aria-expanded={open}
         disabled={tasks.length === 0}
-        className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-1 py-3 text-left transition hover:bg-white/60 disabled:cursor-default sm:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px]"
+        className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-1 py-3 text-left transition hover:bg-surface/60 disabled:cursor-default sm:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px]"
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <Avatar
@@ -375,7 +380,7 @@ function MemberRow({
         />
       </button>
       {open && tasks.length > 0 && (
-        <ul className="mb-3 ml-10 space-y-1 rounded-xl border border-line/70 bg-white/60 p-2">
+        <ul className="mb-3 ml-10 space-y-1 rounded-xl border border-line/70 bg-surface/60 p-2">
           {tasks.map(task => (
             <li
               key={task.taskId}
@@ -619,7 +624,7 @@ export function ReportsClient() {
         </div>
         <div className="flex flex-wrap items-center gap-2" data-print-hide>
           <div
-            className="inline-flex rounded-lg border border-line bg-white/70 p-0.5"
+            className="inline-flex rounded-lg border border-line bg-surface/70 p-0.5"
             role="tablist"
             aria-label="Report period"
           >
@@ -632,7 +637,7 @@ export function ReportsClient() {
                 onClick={() => choosePeriod(p.id)}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                   period === p.id
-                    ? 'bg-[var(--ws-accent,#375b4b)] text-white shadow-sm'
+                    ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm'
                     : 'text-muted hover:text-ink'
                 }`}
               >
@@ -645,7 +650,7 @@ export function ReportsClient() {
               type="button"
               aria-label="Previous period"
               onClick={() => setRange(r => shiftRange(r, -1))}
-              className="rounded-lg border border-line bg-white/70 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink"
+              className="rounded-lg border border-line bg-surface/70 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink"
             >
               <ChevronLeft size={14} />
             </button>
@@ -653,7 +658,7 @@ export function ReportsClient() {
               <button
                 type="button"
                 onClick={() => setRange(reportRange(period, today, timeZone))}
-                className="rounded-lg border border-line bg-white/70 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
+                className="rounded-lg border border-line bg-surface/70 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
               >
                 Now
               </button>
@@ -663,7 +668,7 @@ export function ReportsClient() {
               aria-label="Next period"
               disabled={!canGoNext}
               onClick={() => setRange(r => shiftRange(r, 1))}
-              className="rounded-lg border border-line bg-white/70 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink disabled:opacity-40"
+              className="rounded-lg border border-line bg-surface/70 p-1.5 text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink disabled:opacity-40"
             >
               <ChevronRight size={14} />
             </button>
@@ -672,7 +677,7 @@ export function ReportsClient() {
             type="button"
             onClick={exportCsv}
             disabled={!report}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-accent,#375b4b)] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-accent,#375b4b)] px-3 py-1.5 text-[11px] font-semibold text-on-accent shadow-sm transition hover:opacity-90 disabled:opacity-50"
           >
             <Download size={13} /> Export CSV
           </button>
@@ -680,7 +685,7 @@ export function ReportsClient() {
             type="button"
             onClick={print}
             disabled={!report}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-ink transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface/70 px-3 py-1.5 text-[11px] font-semibold text-ink transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-50"
           >
             <Printer size={13} /> Print / PDF
           </button>
@@ -689,7 +694,7 @@ export function ReportsClient() {
 
       {period === 'custom' && (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white/60 px-3 py-2 text-[11px]"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface/60 px-3 py-2 text-[11px]"
           data-print-hide
         >
           <label className="flex items-center gap-1.5 font-semibold text-muted">
@@ -710,7 +715,7 @@ export function ReportsClient() {
                     ),
                   )
               }}
-              className="rounded-md border border-line bg-white px-2 py-1 text-ink"
+              className="rounded-md border border-line bg-surface px-2 py-1 text-ink"
             />
           </label>
           <label className="flex items-center gap-1.5 font-semibold text-muted">
@@ -731,7 +736,7 @@ export function ReportsClient() {
                     ),
                   )
               }}
-              className="rounded-md border border-line bg-white px-2 py-1 text-ink"
+              className="rounded-md border border-line bg-surface px-2 py-1 text-ink"
             />
           </label>
           <span className="text-muted">Up to 93 days.</span>
@@ -802,7 +807,7 @@ export function ReportsClient() {
       )}
 
       {report && !hasActivity && !loading ? (
-        <div className="rounded-2xl border border-dashed border-line bg-white/50 px-6 py-12 text-center">
+        <div className="rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-12 text-center">
           <p className="text-sm font-bold text-ink">
             Nothing recorded {phrase}.
           </p>
@@ -834,7 +839,7 @@ export function ReportsClient() {
                         data={dailySeries}
                         margin={{ top: 4, right: 4, left: -18, bottom: 0 }}
                       >
-                        <CartesianGrid vertical={false} stroke="#e8ebe5" />
+                        <CartesianGrid vertical={false} stroke={GRID_COLOR} />
                         <XAxis
                           dataKey="day"
                           tickFormatter={value => {
@@ -844,26 +849,29 @@ export function ReportsClient() {
                               ? shortDayLabel(String(value), true).split(' ')[0]
                               : String(date.day)
                           }}
-                          tick={{ fontSize: 10, fill: '#78827c' }}
+                          tick={TICK}
                           axisLine={false}
                           tickLine={false}
                           interval={days > 16 ? 1 : 0}
                         />
                         <YAxis
-                          tick={{ fontSize: 10, fill: '#78827c' }}
+                          tick={TICK}
                           axisLine={false}
                           tickLine={false}
                           allowDecimals={false}
                         />
                         <Tooltip
-                          cursor={{ fill: 'rgba(55,91,75,0.06)' }}
+                          cursor={{ fill: HOVER_FILL }}
                           content={<ChartTooltip unit="hours" names={names} />}
                         />
                         {seriesKeys.length > 1 && (
                           <Legend
                             iconType="square"
                             iconSize={8}
-                            wrapperStyle={{ fontSize: 11, color: '#18221f' }}
+                            wrapperStyle={{
+                              fontSize: 11,
+                              color: 'rgb(var(--c-ink))',
+                            }}
                             formatter={value =>
                               names.get(String(value)) ?? 'Member'
                             }
@@ -877,7 +885,7 @@ export function ReportsClient() {
                             fill={
                               key === OTHERS_KEY ? OTHERS_COLOR : colorFor(key)
                             }
-                            stroke="#fffefa"
+                            stroke="rgb(var(--c-panel))"
                             strokeWidth={1}
                             radius={
                               index === seriesKeys.length - 1 ? [4, 4, 0, 0] : 0
@@ -891,31 +899,32 @@ export function ReportsClient() {
                         data={memberBars}
                         margin={{ top: 4, right: 4, left: -18, bottom: 0 }}
                       >
-                        <CartesianGrid vertical={false} stroke="#e8ebe5" />
+                        <CartesianGrid vertical={false} stroke={GRID_COLOR} />
                         <XAxis
                           dataKey="name"
-                          tick={{ fontSize: 10, fill: '#78827c' }}
+                          tick={TICK}
                           axisLine={false}
                           tickLine={false}
                         />
-                        <YAxis
-                          tick={{ fontSize: 10, fill: '#78827c' }}
-                          axisLine={false}
-                          tickLine={false}
-                        />
+                        <YAxis tick={TICK} axisLine={false} tickLine={false} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(55,91,75,0.06)' }}
+                          cursor={{ fill: HOVER_FILL }}
                           formatter={value => [
                             formatDuration(Number(value) * 3600),
                             'Focused',
                           ]}
-                          contentStyle={{ fontSize: 11, borderRadius: 12 }}
+                          contentStyle={{
+                            fontSize: 11,
+                            borderRadius: 12,
+                            backgroundColor: 'rgb(var(--c-surface))',
+                            border: `1px solid ${themed('#cccccc', '#34413b')}`,
+                          }}
                         />
                         <Bar
                           dataKey="hours"
                           radius={[4, 4, 0, 0]}
                           maxBarSize={40}
-                          fill="#2a78d6"
+                          fill={SERIES[0]}
                         />
                       </BarChart>
                     )}

@@ -105,7 +105,7 @@ export function DevelopmentTourDemo() {
           <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
             Branch
           </p>
-          <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2.5">
+          <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5">
             <GitBranch size={14} className="shrink-0 text-muted" />
             <code className="min-w-0 flex-1 truncate font-mono text-xs font-semibold text-ink">
               {queued.development.branchName}
@@ -148,7 +148,7 @@ export function DevelopmentTourDemo() {
                       className="absolute left-[11px] top-6 h-[calc(100%-6px)] w-px bg-line"
                     />
                   )}
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-surface">
                     <Icon size={12} className={step.className} />
                   </span>
                   <div className="min-w-0 flex-1">

@@ -83,7 +83,7 @@ export function IdeaFormModal({
             value={title}
             onChange={e => setTitle(e.target.value)}
             placeholder="e.g. Add Calendar Booking to Cold DM System"
-            className="mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15"
+            className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15"
           />
         </label>
 
@@ -96,7 +96,7 @@ export function IdeaFormModal({
             value={description}
             onChange={e => setDescription(e.target.value)}
             placeholder="Add details, rationale, or references..."
-            className="mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15 resize-y"
+            className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15 resize-y"
           />
         </label>
 
@@ -106,7 +106,7 @@ export function IdeaFormModal({
           <select
             value={type}
             onChange={e => setType(e.target.value as IdeaType)}
-            className="mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+            className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
           >
             {IDEA_TYPES.map(t => (
               <option key={t.type} value={t.type}>

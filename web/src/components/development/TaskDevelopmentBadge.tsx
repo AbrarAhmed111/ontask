@@ -92,7 +92,7 @@ export function TaskDevelopmentSummary({
         <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
           Branch
         </p>
-        <div className="flex items-center gap-2 rounded-lg border border-line bg-white/70 px-2.5 py-1.5">
+        <div className="flex items-center gap-2 rounded-lg border border-line bg-surface/70 px-2.5 py-1.5">
           <GitBranch size={12} className="shrink-0 text-muted" />
           <code className="min-w-0 flex-1 truncate font-mono text-[11px] font-semibold text-ink">
             {development.branchName}

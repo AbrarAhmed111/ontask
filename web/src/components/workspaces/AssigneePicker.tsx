@@ -36,12 +36,12 @@ function AssigneeStack({ members }: { members: WorkspaceMember[] }) {
             key={member.userId}
             person={member}
             title={member.fullName || member.email || 'Member'}
-            className="h-[22px] w-[22px] border-2 border-white text-[8px]"
+            className="h-[22px] w-[22px] border-2 border-surface text-[8px]"
           />
         ))}
       </span>
       {overflow > 0 && (
-        <span className="-ml-1.5 grid h-[22px] w-[22px] place-items-center rounded-full border-2 border-white bg-slate-200 font-mono text-[8px] font-bold text-muted">
+        <span className="-ml-1.5 grid h-[22px] w-[22px] place-items-center rounded-full border-2 border-surface bg-slate-200 font-mono text-[8px] font-bold text-muted">
           +{overflow}
         </span>
       )}
@@ -122,7 +122,7 @@ export function AssigneePicker({
               ? assignee.fullName || assignee.email || ''
               : 'Unassigned'
         }
-        className="flex items-center gap-1.5 rounded-full border border-line bg-white/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)]"
+        className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)]"
       >
         <AssigneeStack members={selectedAssignees} />
         <span className="max-w-[90px] truncate text-[11px] font-semibold text-ink">
@@ -200,7 +200,7 @@ export function AssigneePicker({
                   {member.fullName || member.email || 'Member'}
                 </span>
                 {multiSelect && selected && (
-                  <span className="ml-auto grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] text-white">
+                  <span className="ml-auto grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] text-on-accent">
                     <Check size={12} />
                   </span>
                 )}

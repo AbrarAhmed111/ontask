@@ -49,7 +49,7 @@ export function UploadQueue({
   return (
     <section
       aria-label="Upload progress"
-      className="shrink-0 rounded-xl border border-line bg-white/60 p-3"
+      className="shrink-0 rounded-xl border border-line bg-surface/60 p-3"
     >
       <div className="flex items-center justify-between gap-3">
         <p

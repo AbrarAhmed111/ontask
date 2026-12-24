@@ -34,7 +34,7 @@ export function ProgressLabelModal({
               max="100"
               value={progress}
               onChange={event => setProgress(event.target.value)}
-              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+              className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
             />
             <span className="font-mono text-forest">%</span>
           </div>

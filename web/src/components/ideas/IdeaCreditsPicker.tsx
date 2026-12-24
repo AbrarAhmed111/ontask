@@ -126,7 +126,7 @@ export function IdeaCreditsPicker({
             }}
             onKeyDown={handleKeyDown}
             placeholder="Type @ or search member name..."
-            className="w-full rounded-lg border border-line bg-white pl-9 pr-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
+            className="w-full rounded-lg border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
           />
         </div>
 

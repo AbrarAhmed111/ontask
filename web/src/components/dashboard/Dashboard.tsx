@@ -386,7 +386,7 @@ export function Dashboard() {
       !tasks.some(t => t.parentTaskId === task.id),
   )
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_80%_0%,#e4f0e6_0,transparent_30%),linear-gradient(135deg,#f8faf7_0%,#eff3ee_100%)] text-ink">
+    <main className="min-h-screen overflow-x-hidden bg-page text-ink">
       <Header
         onSettings={() => setSettingsOpen(true)}
         user={user}
@@ -505,16 +505,16 @@ export function Dashboard() {
             <LogIn size={15} /> Log in
           </Button>
         </div>
-        <div className="mb-10 rounded-2xl border border-[#e5dbc8] bg-[#f4ecdf] p-5 sm:p-6">
+        <div className="mb-10 rounded-2xl border border-sand-line bg-sand p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/70 text-[#ae714d]">
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface/70 text-sand-strong">
               <Target size={16} />
             </div>
             <div>
-              <p className="text-xs font-bold text-[#795f4b]">
+              <p className="text-xs font-bold text-sand-ink">
                 When you pause, your time pauses too.
               </p>
-              <p className="mt-1 text-[11px] leading-5 text-[#947f6c]">
+              <p className="mt-1 text-[11px] leading-5 text-sand-muted">
                 Breaks are part of the plan. Return when you&apos;re ready.
               </p>
             </div>

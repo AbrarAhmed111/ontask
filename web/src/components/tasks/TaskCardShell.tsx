@@ -29,8 +29,8 @@ const PILL_TONE: Record<TaskCardTone, string> = {
 
 const BADGE_TONE: Record<TaskCardTone, string> = {
   running:
-    'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-white',
-  done: 'border-coral bg-coral text-white',
+    'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-on-accent',
+  done: 'border-coral bg-coral text-on-accent',
   idle: 'border-sage text-[var(--ws-accent,#375b4b)]',
 }
 
@@ -270,7 +270,7 @@ function ArmedDeleteButton({
       onBlur={() => setArmed(false)}
       className={`inline-flex shrink-0 items-center gap-1 rounded-lg p-2 text-[11px] font-semibold transition ${
         armed
-          ? 'bg-coral px-2.5 text-white hover:bg-coral/90'
+          ? 'bg-coral px-2.5 text-on-accent hover:bg-coral/90'
           : 'text-muted hover:bg-coral/10 hover:text-coral'
       }`}
     >

@@ -272,7 +272,7 @@ export function MentionTextarea({
             return (
               <li
                 key={mention.userId}
-                className="flex items-center gap-1.5 rounded-full border border-line bg-white/70 py-0.5 pl-0.5 pr-1.5"
+                className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 py-0.5 pl-0.5 pr-1.5"
               >
                 <Avatar
                   person={member ?? { fullName: mention.label }}

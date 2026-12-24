@@ -54,7 +54,7 @@ export function SettingsModal({
               min="0"
               value={hours}
               onChange={event => setHours(event.target.value)}
-              className="w-20 rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+              className="w-20 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
             />
             <span className="text-[11px] font-normal">hours</span>
             <input
@@ -63,7 +63,7 @@ export function SettingsModal({
               max="59"
               value={minutes}
               onChange={event => setMinutes(event.target.value)}
-              className="w-20 rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+              className="w-20 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
             />
             <span className="text-[11px] font-normal">minutes</span>
           </div>

@@ -18,7 +18,7 @@ import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import type { LabelColor, WorkspaceLabel } from '@/types/workspace'
 
 const INPUT_CLASS =
-  'min-w-0 flex-1 rounded-md border border-line bg-white px-2.5 py-1.5 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15'
+  'min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15'
 
 // The workspace's task labels. Everyone can add one; renaming, recolouring and
 // deleting change other people's tasks, so those are the owner's.

@@ -12,7 +12,7 @@ export function Button({
   // render byte-for-byte the same as a plain bg-forest/bg-sage would.
   const variants = {
     primary:
-      'bg-[var(--ws-accent,#375b4b)] text-white shadow-sm hover:opacity-90',
+      'bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm hover:opacity-90',
     secondary:
       'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)] hover:opacity-80',
     ghost: 'text-muted hover:bg-slate-100 hover:text-ink',

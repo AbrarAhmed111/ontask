@@ -48,11 +48,11 @@ export function Header({
           src={fullLogo}
           alt="OnTask"
           priority
-          className="h-11 w-[122px] rounded-xl bg-forest px-2.5 py-1.5 object-contain"
+          className="h-11 w-[122px] rounded-xl bg-brand px-2.5 py-1.5 object-contain"
         />
       </Link>
       <div className="flex items-center gap-2.5">
-        <div className="hidden items-center gap-2 rounded-full border border-line bg-white/60 px-3 py-2 text-[11px] text-muted sm:flex">
+        <div className="hidden items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-2 text-[11px] text-muted sm:flex">
           <span className="h-1.5 w-1.5 rounded-full bg-coral" /> Today{' '}
           <b className="text-ink">
             {new Date().toLocaleDateString('en-US', {
@@ -69,7 +69,7 @@ export function Header({
               ? 'Go to your Personal Workspace'
               : 'Log in to open your workspaces'
           }
-          className="relative flex items-center gap-1.5 rounded-full border border-line bg-white/60 px-2.5 py-2 text-[11px] font-semibold text-forest transition hover:border-forest sm:px-3"
+          className="relative flex items-center gap-1.5 rounded-full border border-line bg-surface/60 px-2.5 py-2 text-[11px] font-semibold text-forest transition hover:border-forest sm:px-3"
         >
           {context === 'workspaces' ? (
             <>
@@ -85,7 +85,7 @@ export function Header({
           {context !== 'workspaces' && pendingInvitationCount > 0 && (
             <span
               aria-label={`${pendingInvitationCount} pending ${pendingInvitationCount === 1 ? 'invitation' : 'invitations'}`}
-              className="grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 font-mono text-[9px] font-bold text-white"
+              className="grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 font-mono text-[9px] font-bold text-on-accent"
             >
               {pendingInvitationCount}
             </span>
@@ -110,7 +110,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenAuth}
-            className="rounded-full bg-forest px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-forest/90"
+            className="rounded-full bg-forest px-3.5 py-2 text-[11px] font-semibold text-on-accent transition hover:bg-forest/90"
           >
             Sign in
           </button>
@@ -120,7 +120,7 @@ export function Header({
             type="button"
             aria-label="Settings"
             onClick={onSettings}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white/60 text-forest transition hover:border-forest"
+            className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface/60 text-forest transition hover:border-forest"
           >
             <Settings2 size={17} />
           </button>

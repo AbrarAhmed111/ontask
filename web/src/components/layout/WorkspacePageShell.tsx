@@ -30,7 +30,7 @@ export function WorkspacePageShell({
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_80%_0%,#e4f0e6_0,transparent_30%),linear-gradient(135deg,#f8faf7_0%,#eff3ee_100%)] text-ink">
+    <main className="min-h-screen overflow-x-hidden bg-page text-ink">
       <Header
         user={user}
         authReady={ready}

@@ -50,7 +50,7 @@ function OverviewControl({ control }: { control: EventOverviewControl }) {
   const { featured, available, cardOff, saving, onChange } = control
   if (!featured && !available) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white/70 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface/70 px-4 py-3">
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
           <Star size={13} className="text-[var(--ws-accent,#375b4b)]" />

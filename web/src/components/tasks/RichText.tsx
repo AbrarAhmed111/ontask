@@ -103,7 +103,7 @@ export function RichTextEditor({
   }
 
   return (
-    <div className="mt-2 overflow-hidden rounded-lg border border-line bg-white transition focus-within:border-sage focus-within:ring-4 focus-within:ring-sage/15">
+    <div className="mt-2 overflow-hidden rounded-lg border border-line bg-surface transition focus-within:border-sage focus-within:ring-4 focus-within:ring-sage/15">
       <div
         role="toolbar"
         aria-label="Formatting"

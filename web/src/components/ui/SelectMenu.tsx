@@ -172,7 +172,7 @@ export function SelectMenu<T extends string>({
         disabled={disabled}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={onTriggerKeyDown}
-        className={`flex w-full items-center gap-2 border border-line bg-white text-left text-ink outline-none transition hover:border-sage focus-visible:border-sage focus-visible:ring-4 focus-visible:ring-sage/15 disabled:cursor-not-allowed disabled:opacity-50 ${trigger} ${
+        className={`flex w-full items-center gap-2 border border-line bg-surface text-left text-ink outline-none transition hover:border-sage focus-visible:border-sage focus-visible:ring-4 focus-visible:ring-sage/15 disabled:cursor-not-allowed disabled:opacity-50 ${trigger} ${
           open ? 'border-sage ring-4 ring-sage/15' : ''
         }`}
       >

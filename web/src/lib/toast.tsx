@@ -19,7 +19,7 @@ export function showSuccessToast(message: string, { id }: ToastOptions = {}) {
       <div
         className={`flex items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5 shadow-xl ${t.visible ? 'animate-[fadeIn_180ms_ease-out]' : 'opacity-0'}`}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest text-white">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest text-on-accent">
           <Check size={15} />
         </span>
         <p className="text-xs font-semibold text-ink">{message}</p>
@@ -54,7 +54,7 @@ export function showNotificationToast({
         }}
         className={`flex max-w-sm items-start gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5 text-left shadow-xl transition hover:border-[var(--ws-accent,#375b4b)] ${t.visible ? 'animate-[fadeIn_180ms_ease-out]' : 'opacity-0'}`}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] text-white">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] text-on-accent">
           <Bell size={15} />
         </span>
         <span className="min-w-0">
@@ -77,7 +77,7 @@ export function showErrorToast(message: string, { id }: ToastOptions = {}) {
       <div
         className={`flex items-center gap-3 rounded-2xl border border-coral/20 bg-panel px-4 py-3.5 shadow-xl ${t.visible ? 'animate-[fadeIn_180ms_ease-out]' : 'opacity-0'}`}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-coral text-white">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-coral text-on-accent">
           <AlertTriangle size={15} />
         </span>
         <p className="text-xs font-semibold text-ink">{message}</p>

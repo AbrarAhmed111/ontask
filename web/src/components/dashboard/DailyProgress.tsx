@@ -16,7 +16,7 @@ export function DailyProgress({
   const targetSeconds = targetMinutes * 60
   const progress = Math.min(100, (totalSeconds / targetSeconds) * 100)
   return (
-    <section className="rounded-2xl border border-line bg-white/70 p-5 shadow-sm sm:p-7">
+    <section className="rounded-2xl border border-line bg-surface/70 p-5 shadow-sm sm:p-7">
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
