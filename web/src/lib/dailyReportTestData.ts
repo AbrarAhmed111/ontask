@@ -9,7 +9,7 @@ import {
 
 // Fixtures for the Daily Report tests -- the scenario the redesign was written
 // around (project_document/ai-report-update.md), and the same one
-// ontask-llm/tests/factories.py uses, so the two deterministic fallbacks are
+// llm/tests/factories.py uses, so the two deterministic fallbacks are
 // asserted against identical strings: Abrar Ahmed spends the period on "Working
 // on OnTask Evolution" (resumed several times, completed, reopened, completed
 // again) and on "Finishing Chapters of 2nd Book" (resumed and paused).

@@ -18,7 +18,7 @@ import {
 // It reads like a short summary, not a database dump: one sentence per person
 // naming what they completed and what they carried on with, by the tasks' real
 // titles (never a placeholder), with the exact durations the backend computed.
-// Mirrors ontask-llm/src/app/services/report_context.py's
+// Mirrors llm/src/app/services/report_context.py's
 // build_fallback_paragraphs string-for-string (both are tested against the same
 // scenario), so a report reads the same whichever side produced the fallback.
 // Deliberately never persists a report without a real, already-computed

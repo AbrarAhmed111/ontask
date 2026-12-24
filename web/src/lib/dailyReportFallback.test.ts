@@ -19,7 +19,7 @@ import {
 // The deterministic TS-side fallback (used when ontask-llm itself is
 // unreachable). It mirrors ontask-llm's report_context.build_fallback_paragraphs
 // string-for-string -- the Personal and Shared expectations below are the very
-// same strings asserted by ontask-llm/tests/test_report_context.py -- and it must
+// same strings asserted by llm/tests/test_report_context.py -- and it must
 // never disagree with the backend's own numbers or invent a task name.
 
 describe('buildFallbackNarrative: a personal workspace', () => {

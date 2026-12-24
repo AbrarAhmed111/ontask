@@ -1,49 +1,25 @@
 {
-  "name": "ontask",
+  "name": "ontask-monorepo",
   "version": "0.1.0",
   "private": true,
+  "description": "OnTask: Next.js app (web) + FastAPI AI service (llm)",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint . --fix",
-    "format": "prettier --write .",
-    "test": "vitest run"
-  },
-  "dependencies": {
-    "@reduxjs/toolkit": "^2.12.0",
-    "@supabase/ssr": "^0.8.0",
-    "@supabase/supabase-js": "^2.116.0",
-    "clsx": "^2.1.1",
-    "lucide-react": "^0.575.0",
-    "next": "15.0.7",
-    "nodemailer": "^10.0.10",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
-    "react-hot-toast": "^2.6.0",
-    "react-icons": "^5.5.0",
-    "react-redux": "^9.3.0",
-    "recharts": "^3.7.0",
-    "use-intl": "^4.8.3"
+    "dev": "concurrently -k -n web,llm -c cyan,magenta \"npm:dev:web\" \"npm:dev:llm\"",
+    "dev:web": "npm run dev --prefix web",
+    "dev:llm": "uv --directory llm run python run.py",
+    "install:web": "npm ci --prefix web",
+    "install:llm": "uv --directory llm sync --group dev",
+    "install:all": "npm run install:web && npm run install:llm",
+    "test": "npm run test:web && npm run test:llm",
+    "test:web": "npm test --prefix web",
+    "test:llm": "uv --directory llm run pytest",
+    "build:web": "npm run build --prefix web",
+    "lint:web": "npm run lint --prefix web"
   },
   "devDependencies": {
-    "@types/node": "^22.13.17",
-    "@types/nodemailer": "^8.0.2",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.4",
-    "@types/react-test-renderer": "^19.3.0",
-    "autoprefixer": "^10.0.1",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "^14.1.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.6",
-    "fake-indexeddb": "^6.2.5",
-    "postcss": "^8",
-    "prettier": "^3.5.3",
-    "react-test-renderer": "^18.3.1",
-    "supabase": "^2.117.0",
-    "tailwindcss": "^3.3.0",
-    "typescript": "^5.8.2",
-    "vitest": "^2.1.9"
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

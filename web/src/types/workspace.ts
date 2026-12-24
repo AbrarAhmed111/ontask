@@ -523,7 +523,7 @@ export type WorkspaceResource = {
 // structured_snapshot/narrative/meta are stored (and returned by ontask-llm)
 // as-is, snake_case, matching that service's Pydantic schema field names
 // exactly — only the outer row columns get the usual camelCase treatment.
-// See ontask-llm/src/app/schemas/summary.py for the authoritative shape, and
+// See llm/src/app/schemas/summary.py for the authoritative shape, and
 // supabase/migrations/0018_automatic_daily_reports.sql for how it's actually
 // assembled and scheduled.
 
