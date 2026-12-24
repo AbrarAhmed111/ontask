@@ -93,6 +93,7 @@ export function WorkspaceSettingsSection({
   modules,
   events,
   notifications,
+  labels,
   guidance,
   activeTab = 'workspace-settings',
   onTabChange,
@@ -131,6 +132,8 @@ export function WorkspaceSettingsSection({
   // The signed-in user's own notification preferences (a user setting, the
   // same in every workspace). Omit to leave the tab out.
   notifications?: ReactNode
+  // The workspace's task labels, shown under its details.
+  labels?: ReactNode
   activeTab?: WorkspaceSettingsTab
   onTabChange?: (tab: WorkspaceSettingsTab) => void
   onEdit: () => void
@@ -280,6 +283,9 @@ export function WorkspaceSettingsSection({
             </div>
           )}
         </SettingsCard>
+      )}
+      {selectedTab === 'workspace-settings' && labels && (
+        <div className="mt-6">{labels}</div>
       )}
 
       {selectedTab === 'reports-settings' && dailyReports && workspace && (

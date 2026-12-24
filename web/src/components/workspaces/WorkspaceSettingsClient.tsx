@@ -7,6 +7,7 @@ import {
   WorkspaceSettingsTab,
 } from '@/components/workspaces/WorkspaceSettingsSection'
 import { EditWorkspaceModal } from '@/components/workspaces/EditWorkspaceModal'
+import { LabelsCard } from '@/components/settings/LabelsCard'
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useTour } from '@/components/tour/TourProvider'
@@ -161,6 +162,16 @@ export function WorkspaceSettingsClient() {
             workspaceId={workspace?.id ?? ''}
             isPersonal={isPersonal}
           />
+        }
+        labels={
+          workspace && (
+            <LabelsCard
+              workspaceId={workspace.id}
+              userId={user.id}
+              isPersonal={isPersonal}
+              canManage={isOwner}
+            />
+          )
         }
         guidance={{
           label: tour.label,
