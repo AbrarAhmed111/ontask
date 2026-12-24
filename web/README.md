@@ -512,6 +512,7 @@ month grid.
 **Guest dashboard.** Open the settings icon in the header to configure:
 
 - Daily focus target in hours and minutes.
+- Appearance: Light, Dark or System.
 - Completion sound when a task reaches its target.
 - Whether the next pending task starts automatically after completion.
 - Reset of all locally stored tasks and settings.
@@ -537,8 +538,20 @@ month grid.
 - **Slack Integration** — connect Slack workspace, select destination channel,
   toggle notification event types, and manage authorization (Shared Workspaces
   only).
-- **Your preferences** — the completion sound, saved on this device.
+- **Your preferences** — appearance (Light, Dark or System) and the completion
+  sound, saved on this device.
 - **Help & guidance** — replay the workspace's guided tour.
+
+**Appearance.** Everyone starts in Light. Dark and System (which follows the
+computer) apply at once to every page and open tab on that device, and don't
+affect teammates. Printed reports and emails stay light.
+
+For developers: every colour has a light and a dark value in
+[`src/lib/appearance/palette.ts`](src/lib/appearance/palette.ts), so classes
+such as `bg-panel` or `text-emerald-700` follow the mode by themselves and need
+no `dark:` version. Use `bg-surface` instead of `bg-white`, and `text-on-accent`
+instead of `text-white` on an accent, coral or ink background. The tests fail on
+a colour that can't follow the mode.
 
 ## What OnTask Does Not Include
 
@@ -750,16 +763,17 @@ The guest dashboard stores its data in the browser:
 - `ontask-guest-work-resolved-v2`: ids of guest tasks the user has already
   answered the "save to your Personal Workspace?" prompt for.
 
-Two more keys hold no task data. `ontask_welcome_seen` records that the visitor
-welcome was answered on this device. `ontask-workspace-cache-v1` is a
-paint-first cache of a signed-in user's workspace name, accent, and timezone, so
-a refresh doesn't flash defaults; Supabase overwrites it on every load.
+Three more keys hold no task data. `ontask-appearance-v1` is the Light, Dark or
+System choice. `ontask_welcome_seen` records that the visitor welcome was
+answered on this device. `ontask-workspace-cache-v1` is a paint-first cache of a
+signed-in user's workspace name, accent, and timezone, so a refresh doesn't
+flash defaults; Supabase overwrites it on every load.
 
 Use **Settings → Reset local data** to remove the three guest keys and return to
-the initial empty state (the welcome flag stays, so the welcome doesn't come
-back). Signed-in users' Personal Workspace and shared workspace data instead
-lives in Supabase, guarded by Row Level Security, and so does their guided-tour
-progress.
+the initial empty state (the appearance and the welcome flag stay, so the
+welcome doesn't come back). Signed-in users' Personal Workspace and shared
+workspace data instead lives in Supabase, guarded by Row Level Security, and so
+does their guided-tour progress.
 
 ## Philosophy
 
