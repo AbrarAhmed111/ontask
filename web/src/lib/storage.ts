@@ -13,6 +13,10 @@ import { Settings, Task } from '@/types'
 //                            they apply the same to a guest, a personal
 //                            workspace and every shared workspace — there is
 //                            deliberately no per-workspace copy.
+//  Appearance             -> localStorage (lib/appearance/appearance.ts):
+//                            Light, Dark or System, for the same reasons. It
+//                            has its own key because it must be read before
+//                            the first paint.
 //  Workspace state        -> Supabase, for personal AND shared workspaces
 //  (tasks, goals, notes,     alike: a signed-in user's Personal Workspace is
 //  resources, name,          an ordinary `workspaces` row (type = 'personal'),
@@ -31,7 +35,8 @@ import { Settings, Task } from '@/types'
 //                            after clearing site data, and it is per
 //                            workspace because each has its own layout.
 //
-// The app has no light/dark mode; "theme" means the workspace accent.
+// In this codebase "theme" means the workspace accent; light/dark is called
+// "appearance".
 
 export const TASKS_KEY = 'ontask-tasks-v2'
 const SETTINGS_KEY = 'ontask-settings-v1'

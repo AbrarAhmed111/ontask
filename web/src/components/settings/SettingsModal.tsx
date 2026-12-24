@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react'
 import { Bell, Check, PlayCircle, RotateCcw, TimerReset } from 'lucide-react'
 import { Settings } from '@/types'
+import { AppearanceControl } from '@/components/appearance/AppearanceControl'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { PreferenceToggle } from '@/components/ui/PreferenceToggle'
@@ -68,6 +69,7 @@ export function SettingsModal({
             <span className="text-[11px] font-normal">minutes</span>
           </div>
         </label>
+        <AppearanceControl />
         <PreferenceToggle
           icon={Bell}
           title="Completion sound"

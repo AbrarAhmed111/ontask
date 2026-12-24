@@ -97,8 +97,18 @@ describe('WorkspaceSettingsSection', () => {
         onSoundEnabledChange: noop,
       },
     })
-    expect(on).toContain('checked=""')
-    expect(off).not.toContain('checked=""')
+    const checkedBox = /<input[^>]*type="checkbox"[^>]*checked=""/
+    expect(on).toMatch(checkedBox)
+    expect(off).not.toMatch(checkedBox)
+  })
+
+  it('offers Light, Dark and System to every member, starting on Light', () => {
+    const html = render({ activeTab: 'preferences-settings', canManage: false })
+    expect(html).toContain('>Appearance</legend>')
+    for (const value of ['light', 'dark', 'system']) {
+      expect(html).toContain(`value="${value}"`)
+    }
+    expect(html).toMatch(/<input[^>]*checked=""[^>]*value="light"/)
   })
 
   it("disables the preference until it has loaded, so the default can't be saved over it", () => {

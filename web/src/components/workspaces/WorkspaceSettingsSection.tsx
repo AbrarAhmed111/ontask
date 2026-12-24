@@ -24,6 +24,7 @@ import { PERSONAL_WORKSPACE_NAME } from '@/lib/workspaces'
 import { WorkspacePatch } from '@/lib/workspaces'
 import { Workspace } from '@/types/workspace'
 import { SlackIntegrationCard } from '@/components/settings/SlackIntegrationCard'
+import { AppearanceControl } from '@/components/appearance/AppearanceControl'
 import { SettingsCard } from '@/components/settings/SettingsCard'
 import {
   GithubIntegrationCard,
@@ -72,8 +73,8 @@ function DetailBlock({ label, value }: { label: string; value: ReactNode }) {
 //  - Workspace details (name, timezone, Daily Report time, accent): a property
 //    of the workspace, stored on its row and shared by everyone in it. Only
 //    the owner can edit them (`canManage`); everyone else sees them read-only.
-//  - Your preferences (completion sound): a property of the person on this
-//    device, kept in localStorage. Available to every member.
+//  - Your preferences (appearance, completion sound): a property of the
+//    person on this device, kept in localStorage. Available to every member.
 //
 // Plus "Help & guidance", which replays this workspace's onboarding tour.
 //
@@ -446,6 +447,7 @@ export function WorkspaceSettingsSection({
       {selectedTab === 'preferences-settings' && (
         <SettingsCard icon={SlidersHorizontal} title="Your preferences">
           <div className="space-y-3 px-5 py-4">
+            <AppearanceControl />
             <PreferenceToggle
               icon={Bell}
               title="Completion sound"
