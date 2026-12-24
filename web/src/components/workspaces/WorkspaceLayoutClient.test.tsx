@@ -33,9 +33,9 @@ const identity = (
   ...overrides,
 })
 
-const BERRY = '--ws-accent:#8b3a6b'
-const OCEAN = '--ws-accent:#2b6cb0'
-const FOREST = '--ws-accent:#375b4b'
+const BERRY = '--ws-accent:var(--light-only,#8b3a6b)'
+const OCEAN = '--ws-accent:var(--light-only,#2b6cb0)'
+const FOREST = '--ws-accent:var(--light-only,#375b4b)'
 
 // The first client render after sign-in, before the workspace row has loaded:
 // every data hook is still empty (their fetches run in effects, which a
@@ -132,7 +132,7 @@ describe('the workspace layout, before the workspace row has loaded', () => {
     // beneath the one scope, and nothing sets the accent a second time.
     const html = firstPaint({ initialIdentity: identity({ accent: 'berry' }) })
 
-    expect(html.startsWith(`<div style="${BERRY};`)).toBe(true)
+    expect(html.startsWith(`<div style="${BERRY}`)).toBe(true)
     expect(html.split('--ws-accent:')).toHaveLength(2)
   })
 })

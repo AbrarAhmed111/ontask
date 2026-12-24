@@ -63,6 +63,31 @@
 }
 
 @layer base {
+  /* Light and dark. The colours themselves are in lib/appearance/palette.ts;
+     `dark` is set on <html> by lib/appearance/appearance.ts. The two switches
+     are what themed() (lib/appearance/themed.ts) reads: the current mode's one
+     is `initial`, the other one is empty.
+
+     The accent here is the default (Forest) for pages outside a workspace; a
+     workspace sets its own. Dark values are for screens only, so a printed
+     report stays light. */
+  :root {
+    color-scheme: light;
+    --light-only: initial;
+    --dark-only: ;
+    --ws-accent: rgb(var(--c-forest));
+    --ws-accent-soft: #e9f0ec;
+  }
+
+  @media screen {
+    .dark {
+      color-scheme: dark;
+      --light-only: ;
+      --dark-only: initial;
+      --ws-accent-soft: #24352d;
+    }
+  }
+
   body {
     @apply bg-paper font-sans text-ink antialiased;
   }
@@ -81,8 +106,8 @@
      variables so workspaces can tint internal scroll areas with their accent
      while the root page scrollbar keeps the app-wide muted default. */
   :root {
-    --scrollbar-thumb: theme('colors.muted / 32%');
-    --scrollbar-thumb-hover: theme('colors.muted / 60%');
+    --scrollbar-thumb: rgb(var(--c-muted) / 32%);
+    --scrollbar-thumb-hover: rgb(var(--c-muted) / 60%);
   }
 
   /* Standard properties: Firefox, Chromium 121+ and Safari 18.2+. They apply
