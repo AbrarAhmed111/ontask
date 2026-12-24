@@ -32,6 +32,7 @@ export function TimeOfDaySelect({
   onChange,
   step = 15,
   label,
+  emptyLabel,
 }: {
   value: string
   onChange: (value: string) => void
@@ -39,15 +40,18 @@ export function TimeOfDaySelect({
   step?: number
   // Accessible name, when the select isn't inside its own <label>.
   label?: string
+  // Offers a first choice with an empty value, for a time that is optional.
+  emptyLabel?: string
 }) {
   return (
     <select
-      required
+      required={emptyLabel === undefined}
       aria-label={label}
       value={value}
       onChange={event => onChange(event.target.value)}
       className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition focus:border-[var(--ws-accent,#375b4b)] focus:ring-4 focus:ring-[var(--ws-accent-soft,#e9f0ec)]"
     >
+      {emptyLabel !== undefined && <option value="">{emptyLabel}</option>}
       {options(step).map(option => (
         <option key={option.value} value={option.value}>
           {option.label}

@@ -4,11 +4,16 @@ import { FormEvent } from 'react'
 import { TaskFormValues } from '@/types'
 import { Idea, WorkspaceMember } from '@/types/workspace'
 import { TaskForm } from '@/components/tasks/TaskForm'
+import { TaskPlanningFields } from '@/components/tasks/TaskPlanningFields'
+import { useTaskDevelopment } from '@/components/development/DevelopmentDataContext'
+import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 
 // The workspace flavour of TaskForm: workspace wording, plus the "Assign to"
 // picker — except in a personal workspace, where there's nobody else to
-// assign to. Whether that's the case is passed in, not looked up.
+// assign to. Whether that's the case is passed in, not looked up. Priority, due
+// date, labels and repeat are for both.
 export function WorkspaceTaskForm({
+  taskId = '',
   values,
   setValues,
   isPersonal,
@@ -21,6 +26,8 @@ export function WorkspaceTaskForm({
   ideas,
   showReferenceIdea = true,
 }: {
+  // The task being edited; omitted when adding one.
+  taskId?: string
   values: TaskFormValues
   setValues: (values: TaskFormValues) => void
   isPersonal: boolean
@@ -33,6 +40,9 @@ export function WorkspaceTaskForm({
   ideas?: Idea[]
   showReferenceIdea?: boolean
 }) {
+  const labels = useTaskPlanning()?.labels
+  // A Development Task is one branch and one Pull Request, so it never repeats.
+  const isDevelopmentTask = useTaskDevelopment(taskId) !== null
   return (
     <TaskForm
       values={values}
@@ -43,6 +53,15 @@ export function WorkspaceTaskForm({
       targetLabel="Planned time"
       namePlaceholder="e.g. Design the homepage"
       ideas={showReferenceIdea ? ideas : undefined}
+      planning={
+        <TaskPlanningFields
+          values={values}
+          onChange={patch => setValues({ ...values, ...patch })}
+          canRepeat={!isDevelopmentTask}
+          labels={labels?.available ? labels.labels : undefined}
+          onCreateLabel={labels?.createLabel}
+        />
+      }
       assignment={
         isPersonal
           ? undefined

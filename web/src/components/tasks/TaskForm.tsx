@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useId } from 'react'
+import { FormEvent, ReactNode, useId } from 'react'
 import { Check, ChevronDown, UserRound, X } from 'lucide-react'
 import { TaskFormValues } from '@/types'
 import { Idea, WorkspaceMember } from '@/types/workspace'
@@ -167,6 +167,7 @@ export function TaskForm({
   onSubmit,
   onCancel,
   assignment,
+  planning,
   ideas,
   targetLabel = "Today's target",
   namePlaceholder = 'e.g. Project Development',
@@ -184,6 +185,8 @@ export function TaskForm({
     onChange: (userId: string | string[]) => void
     multiple?: boolean
   }
+  // Priority, due date, labels and repeat: workspace tasks only.
+  planning?: ReactNode
   ideas?: Idea[]
   targetLabel?: string
   namePlaceholder?: string
@@ -215,6 +218,7 @@ export function TaskForm({
           />
         </div>
         {assignment && <AssignmentField assignment={assignment} />}
+        {planning}
         {ideas && (
           <IdeaSelect
             ideas={ideas}

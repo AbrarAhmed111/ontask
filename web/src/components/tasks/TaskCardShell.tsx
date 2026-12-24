@@ -52,6 +52,7 @@ export function TaskCardShell({
   blocked = false,
   statusLabel,
   badge,
+  meta,
   focusLabel,
   workedSeconds,
   plannedMinutes,
@@ -80,6 +81,8 @@ export function TaskCardShell({
   statusLabel: string
   // Beside the status pill: what kind of task this is (e.g. a code task).
   badge?: ReactNode
+  // First thing under the title: how the task is planned (due date, labels...).
+  meta?: ReactNode
   focusLabel: string
   workedSeconds: number
   plannedMinutes?: number | null
@@ -161,6 +164,7 @@ export function TaskCardShell({
       </div>
 
       <div className="space-y-4 px-4 pb-5 sm:px-5 sm:pl-[68px]">
+        {meta}
         {description && (
           <RichTextView
             value={description}

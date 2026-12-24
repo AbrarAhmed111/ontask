@@ -18,6 +18,7 @@ export function ParentTaskShell<T extends { status: string }>({
   subtasks,
   getWorkedSeconds,
   extras,
+  meta,
   panel,
   onAddSubtask,
   onDelete,
@@ -29,6 +30,8 @@ export function ParentTaskShell<T extends { status: string }>({
   getWorkedSeconds: (task: T) => number
   // Header controls between the summary and "Add subtask".
   extras?: ReactNode
+  // A row of its own under the header: how the task is planned.
+  meta?: ReactNode
   // Content shown under the header, above the subtasks (e.g. an open notes
   // panel).
   panel?: ReactNode
@@ -91,6 +94,8 @@ export function ParentTaskShell<T extends { status: string }>({
           <Trash2 size={15} />
         </button>
       </div>
+      {/* Hidden when there is nothing in it (a task without a plan). */}
+      <div className="-mt-1 px-4 pb-4 empty:hidden sm:px-5">{meta}</div>
       {panel && (
         <div className="border-t border-line/70 px-4 py-4 sm:px-5">{panel}</div>
       )}

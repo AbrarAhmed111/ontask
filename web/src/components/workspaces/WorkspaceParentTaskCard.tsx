@@ -8,8 +8,10 @@ import { WorkspaceTaskCard } from '@/components/workspaces/WorkspaceTaskCard'
 import { ParentTaskShell } from '@/components/tasks/ParentTaskShell'
 import type { TaskDragProps } from '@/components/tasks/TaskCardShell'
 import type { TaskMoveOption } from '@/components/tasks/TaskMoveSelect'
+import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { TaskNotesPanel } from '@/components/tasks/TaskNotesPanel'
 import type { AuthUser } from '@/hooks/useAuth'
+import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useTaskNoteCount } from '@/components/workspaces/TaskNoteCountsContext'
 
 function AssigneeStack({ members }: { members: WorkspaceMember[] }) {
@@ -42,6 +44,7 @@ function AssigneeStack({ members }: { members: WorkspaceMember[] }) {
 export function WorkspaceParentTaskCard({
   parent,
   subtasks,
+  allSubtasks = subtasks,
   members,
   user,
   getWorkedSeconds,
@@ -63,6 +66,8 @@ export function WorkspaceParentTaskCard({
 }: {
   parent: WorkspaceTask
   subtasks: WorkspaceTask[]
+  // Every subtask, when filters hide some: the totals are about all of them.
+  allSubtasks?: WorkspaceTask[]
   members: WorkspaceMember[]
   user: AuthUser | null
   getWorkedSeconds: (task: WorkspaceTask) => number
@@ -84,9 +89,10 @@ export function WorkspaceParentTaskCard({
 }) {
   const [notesOpen, setNotesOpen] = useState(false)
   const noteCount = useTaskNoteCount(parent.id)
+  const planning = useTaskPlanning()
   const assignees = Array.from(
     new Map(
-      subtasks
+      allSubtasks
         .map(task => members.find(m => m.userId === task.assignedTo))
         .filter((m): m is WorkspaceMember => Boolean(m))
         .map(m => [m.userId, m] as const),
@@ -97,11 +103,19 @@ export function WorkspaceParentTaskCard({
   return (
     <ParentTaskShell
       title={parent.name}
-      subtasks={subtasks}
+      subtasks={allSubtasks}
       getWorkedSeconds={getWorkedSeconds}
       onAddSubtask={onAddSubtask}
       onDelete={onDeleteParent}
       drag={drag}
+      // Set before it was split into subtasks; still reminded about.
+      meta={
+        <TaskPlanMeta
+          task={parent}
+          timeZone={planning?.timeZone ?? 'UTC'}
+          labels={planning?.labels.labels ?? []}
+        />
+      }
       extras={
         <>
           {assignees.length > 0 && <AssigneeStack members={assignees} />}
@@ -149,6 +163,12 @@ export function WorkspaceParentTaskCard({
         ) : null
       }
     >
+      {subtasks.length < allSubtasks.length && (
+        <p className="text-[11px] text-muted">
+          Showing {subtasks.length} of {allSubtasks.length} subtasks. The rest
+          don&rsquo;t match the filters.
+        </p>
+      )}
       {subtasks.map(task => (
         <WorkspaceTaskCard
           key={task.id}

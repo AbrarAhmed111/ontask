@@ -46,7 +46,9 @@ import {
   TaskMoveOption,
   TaskMoveSelect,
 } from '@/components/tasks/TaskMoveSelect'
+import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { TaskNotesPanel } from '@/components/tasks/TaskNotesPanel'
+import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useTaskNoteCount } from '@/components/workspaces/TaskNoteCountsContext'
 import { useTaskDevelopment } from '@/components/development/DevelopmentDataContext'
 import { TaskDevelopmentBadge } from '@/components/development/TaskDevelopmentBadge'
@@ -112,6 +114,7 @@ export function WorkspaceTaskCard({
     null,
   )
   const noteCount = useTaskNoteCount(task.id)
+  const planning = useTaskPlanning()
   // Set when this task is a Development Task (its code is tracked on GitHub).
   const code = useTaskDevelopment(task.id)
   const completed = task.status === 'completed' || task.status === 'skipped'
@@ -273,6 +276,13 @@ export function WorkspaceTaskCard({
             connection={code.connection}
           />
         )
+      }
+      meta={
+        <TaskPlanMeta
+          task={task}
+          timeZone={planning?.timeZone ?? 'UTC'}
+          labels={planning?.labels.labels ?? []}
+        />
       }
       focusLabel={isCollaborative ? 'All Focus Time' : 'Focused time'}
       workedSeconds={totalFocusedSeconds}

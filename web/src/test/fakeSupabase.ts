@@ -27,6 +27,8 @@ export function createFakeSupabase() {
   const rpcCalls: { name: string; args: Record<string, unknown> }[] = []
   const reads: { table: string; single: boolean; filters: Filter[] }[] = []
   const rpcHandlers = new Map<string, RpcHandler>()
+  const writes: { table: string; op: 'insert' | 'update'; value: Row }[] = []
+  const failingWrites = new Map<string, { code?: string; message: string }>()
 
   const rowsOf = (table: string) => tables.get(table) ?? []
 
@@ -66,6 +68,7 @@ export function createFakeSupabase() {
     const filters: Filter[] = []
     let single = false
     let mustExist = false
+    let writing = false
     const builder = {
       select: () => builder,
       eq: (column: string, value: unknown) => {
@@ -93,14 +96,37 @@ export function createFakeSupabase() {
         mustExist = true
         return builder
       },
-      // Writes are accepted and ignored: these tests are about reads and RPCs.
-      insert: () => Promise.resolve({ error: null }),
-      update: () => builder,
-      delete: () => builder,
+      // Writes are recorded, not applied: an insert answers with the row it was
+      // given, an update or delete with the rows it matched.
+      insert: (value: Row) => {
+        writes.push({ table, op: 'insert', value })
+        const error = failingWrites.get(table) ?? null
+        const row = { id: `new-${writes.length}`, created_at: '', ...value }
+        const result = Promise.resolve({ data: error ? null : row, error })
+        return Object.assign(result, {
+          select: () => ({ single: () => result }),
+        })
+      },
+      update: (value: Row) => {
+        writes.push({ table, op: 'update', value })
+        writing = true
+        return builder
+      },
+      delete: () => {
+        writing = true
+        return builder
+      },
       then: (
         resolve: (value: unknown) => unknown,
         reject?: (reason: unknown) => unknown,
-      ) => executeRead(table, filters, single, mustExist).then(resolve, reject),
+      ) => {
+        const error = writing && failingWrites.get(table)
+        return (
+          error
+            ? Promise.resolve({ data: null, error })
+            : executeRead(table, filters, single, mustExist)
+        ).then(resolve, reject)
+      },
     }
     return builder
   }
@@ -133,6 +159,7 @@ export function createFakeSupabase() {
     client,
     rpcCalls,
     reads,
+    writes,
     setRows: (table: string, rows: Row[]) => tables.set(table, rows),
     rowsOf,
     // Every read of `table` waits until released.
@@ -149,6 +176,8 @@ export function createFakeSupabase() {
     },
     failReads: (table: string, fail: boolean) =>
       void (fail ? failing.add(table) : failing.delete(table)),
+    failWrites: (table: string, error: { code?: string; message: string }) =>
+      void failingWrites.set(table, error),
     onRpc: (name: string, handler: RpcHandler) =>
       void rpcHandlers.set(name, handler),
     // A postgres_changes event on `table`.
@@ -164,6 +193,8 @@ export function createFakeSupabase() {
       realtime.clear()
       rpcCalls.length = 0
       reads.length = 0
+      writes.length = 0
+      failingWrites.clear()
       rpcHandlers.clear()
     },
   }
