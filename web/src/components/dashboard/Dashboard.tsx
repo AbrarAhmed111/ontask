@@ -60,12 +60,7 @@ type Confirmation =
 export function Dashboard() {
   const router = useRouter()
   const { settings, ready: settingsReady, updateSettings } = useSettings()
-  const {
-    user,
-    ready: authReady,
-    passwordRecovery,
-    clearPasswordRecovery,
-  } = useAuth()
+  const { user, ready: authReady } = useAuth()
   const visitorWelcome = useVisitorWelcome({ authReady, user })
   const completionAlert = useCompletionAlert<Task>(settings.soundEnabled)
   const {
@@ -105,13 +100,6 @@ export function Dashboard() {
   // a render before or after closeModal() clears the state copy.
   const inviteRef = useRef<typeof inviteContext>(null)
   const redirectingRef = useRef(false)
-  // True from the moment Supabase reports a password-recovery link until its
-  // "choose a new password" dialog is closed. A ref (not just the state
-  // below) because the recovery event can land AFTER the session itself has
-  // already triggered the redirect lookup — the lookup checks this again
-  // when it finishes.
-  const resetActiveRef = useRef(false)
-  const resetFlowActive = modal === 'auth' && authStep === 'reset'
 
   const openAuth = (step: AuthStep = 'login', subtitle?: string) => {
     setAuthStep(step)
@@ -152,13 +140,6 @@ export function Dashboard() {
     openAuth('login', WORKSPACES_LOGIN_PROMPT)
   }, [authReady, user])
 
-  useEffect(() => {
-    if (!passwordRecovery) return
-    resetActiveRef.current = true
-    openAuth('reset')
-    clearPasswordRecovery()
-  }, [passwordRecovery, clearPasswordRecovery])
-
   // An emailed link that expired or was already used comes back as an error
   // instead of a session. Say so and reopen the forgot-password step, the one
   // thing the user can do next. Only the auth error params are removed.
@@ -180,17 +161,9 @@ export function Dashboard() {
   // they belong. An invitation they arrived through always wins (it must be
   // answered on /workspaces); otherwise the database decides — first login
   // without invitations opens the Personal Workspace (with its welcome),
-  // everyone else lands on their /workspaces hub. Held back while a password
-  // reset is still in progress (a recovery link signs the user in first).
+  // everyone else lands on their /workspaces hub.
   useEffect(() => {
-    if (
-      !authReady ||
-      !user ||
-      passwordRecovery ||
-      resetFlowActive ||
-      redirectingRef.current
-    )
-      return
+    if (!authReady || !user || redirectingRef.current) return
     redirectingRef.current = true
 
     const params = new URLSearchParams(window.location.search)
@@ -205,16 +178,10 @@ export function Dashboard() {
       router.replace(`/workspaces?${next.toString()}`)
       return
     }
-    void resolvePostLoginDestination().then(destination => {
-      if (resetActiveRef.current) {
-        // A password reset began while this lookup was in flight. Stay put;
-        // this effect runs again once the reset dialog closes.
-        redirectingRef.current = false
-        return
-      }
-      router.replace(destination)
-    })
-  }, [authReady, user, passwordRecovery, resetFlowActive, router])
+    void resolvePostLoginDestination().then(destination =>
+      router.replace(destination),
+    )
+  }, [authReady, user, router])
 
   const handleAuthenticated = () => {
     // Routing happens in the redirect effect above, which reacts to the
@@ -231,7 +198,6 @@ export function Dashboard() {
   }
 
   const closeModal = () => {
-    resetActiveRef.current = false
     setModal(null)
     setEditingId(null)
     setPendingParentId(null)
@@ -366,10 +332,8 @@ export function Dashboard() {
   }
 
   // Also blank while a signed-in user is being redirected away, so the guest
-  // page never flashes for someone who's already logged in. The one exception
-  // is the password-reset dialog: a recovery link signs the user in first, and
-  // the dialog lives on this page, so it must stay rendered until it closes.
-  if (!authReady || !ready || !settingsReady || (user && !resetFlowActive))
+  // page never flashes for someone who's already logged in.
+  if (!authReady || !ready || !settingsReady || user)
     return (
       <main className="min-h-screen bg-paper">
         <PageSkeleton label="Loading your tasks" />

@@ -50,7 +50,6 @@ function setup() {
   }
   const watcher = {
     onUser: vi.fn(),
-    onPasswordRecovery: vi.fn(),
     onServerChecked: vi.fn(),
   }
   const stop = watchAuthUser(
@@ -159,12 +158,11 @@ describe('watchAuthUser', () => {
     expect(reconcile).toHaveBeenLastCalledWith('user-b')
   })
 
-  it('reports a password-recovery session and still signs the user in', () => {
+  it('signs the user in when a password reset opened the session', () => {
     const { watcher, emit } = setup()
 
     emit('PASSWORD_RECOVERY', { user: alice })
 
-    expect(watcher.onPasswordRecovery).toHaveBeenCalledTimes(1)
     expect(watcher.onUser).toHaveBeenCalledWith(aliceAuthUser)
   })
 

@@ -1,25 +1,26 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import { ArrowLeft, Check, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { FcGoogle } from 'react-icons/fc'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
+import {
+  RequestResetForm,
+  SentNotice,
+  authInputClass as inputClass,
+} from '@/components/auth/RequestResetForm'
+import { newPasswordProblem } from '@/lib/auth/passwordReset'
 import { createClient } from '@/lib/supabase/client'
-import { showSuccessToast } from '@/lib/toast'
 
-export type AuthStep = 'login' | 'signup' | 'forgot' | 'reset'
+export type AuthStep = 'login' | 'signup' | 'forgot'
 
 const STEP_COPY: Record<AuthStep, { eyebrow: string; title: string }> = {
   login: { eyebrow: 'Welcome back', title: 'Sign in to OnTask' },
   signup: { eyebrow: 'Create your account', title: 'Join OnTask' },
   forgot: { eyebrow: 'Reset password', title: 'Forgot your password?' },
-  reset: { eyebrow: 'Almost done', title: 'Choose a new password' },
 }
-
-const inputClass =
-  'mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15'
 
 export function AuthModal({
   initialStep = 'login',
@@ -104,12 +105,9 @@ export function AuthModal({
   const handleSignup = async (event: FormEvent) => {
     event.preventDefault()
     setError('')
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.')
+    const problem = newPasswordProblem(password, confirmPassword)
+    if (problem) {
+      setError(problem)
       return
     }
     setLoading(true)
@@ -138,51 +136,6 @@ export function AuthModal({
       title: 'Check your inbox',
       message: `We sent a confirmation link to ${email}. Confirm your email to finish creating your account.`,
     })
-  }
-
-  const handleForgot = async (event: FormEvent) => {
-    event.preventDefault()
-    setError('')
-    setLoading(true)
-    const supabase = createClient()
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      email,
-      { redirectTo: `${window.location.origin}/` },
-    )
-    setLoading(false)
-    if (resetError) {
-      setError(resetError.message)
-      return
-    }
-    setSuccess({
-      title: 'Reset link sent',
-      message: `Check ${email} for a link to reset your password.`,
-    })
-  }
-
-  const handleReset = async (event: FormEvent) => {
-    event.preventDefault()
-    setError('')
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.')
-      return
-    }
-    setLoading(true)
-    const supabase = createClient()
-    const { error: updateError } = await supabase.auth.updateUser({
-      password,
-    })
-    setLoading(false)
-    if (updateError) {
-      setError(updateError.message)
-      return
-    }
-    showSuccessToast('Password updated. You are signed in.')
-    onAuthenticated()
   }
 
   const copy =
@@ -215,55 +168,7 @@ export function AuthModal({
       {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
 
       {success ? (
-        <div>
-          <div className="flex items-start gap-3 rounded-xl border border-sage/40 bg-sage/10 p-4">
-            <Check size={18} className="mt-0.5 shrink-0 text-forest" />
-            <div>
-              <p className="text-sm font-semibold text-forest">
-                {success.title}
-              </p>
-              <p className="mt-1 text-xs leading-5 text-muted">
-                {success.message}
-              </p>
-            </div>
-          </div>
-          <Button type="button" className="mt-5 w-full" onClick={onClose}>
-            Done
-          </Button>
-        </div>
-      ) : step === 'reset' ? (
-        <form onSubmit={handleReset} className="space-y-4">
-          <label className="block text-xs font-semibold text-muted">
-            New password
-            <input
-              required
-              autoFocus
-              type="password"
-              value={password}
-              onChange={event => setPassword(event.target.value)}
-              placeholder="At least 8 characters"
-              className={inputClass}
-            />
-          </label>
-          <label className="block text-xs font-semibold text-muted">
-            Confirm new password
-            <input
-              required
-              type="password"
-              value={confirmPassword}
-              onChange={event => setConfirmPassword(event.target.value)}
-              className={inputClass}
-            />
-          </label>
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? (
-              <Loader2 size={15} className="animate-spin" />
-            ) : (
-              <Check size={15} />
-            )}
-            Update password
-          </Button>
-        </form>
+        <SentNotice {...success} onDone={onClose} />
       ) : (
         <div className="space-y-4">
           {step !== 'forgot' && (
@@ -408,27 +313,7 @@ export function AuthModal({
           )}
 
           {step === 'forgot' && (
-            <form onSubmit={handleForgot} className="space-y-4">
-              <p className="text-xs leading-5 text-muted">
-                Enter your account email and we&apos;ll send you a link to reset
-                your password.
-              </p>
-              <label className="block text-xs font-semibold text-muted">
-                Email
-                <input
-                  required
-                  autoFocus
-                  type="email"
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  className={inputClass}
-                />
-              </label>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading && <Loader2 size={15} className="animate-spin" />}
-                Send reset link
-              </Button>
+            <RequestResetForm initialEmail={email} onDone={onClose}>
               <button
                 type="button"
                 onClick={() => switchStep('login')}
@@ -436,7 +321,7 @@ export function AuthModal({
               >
                 <ArrowLeft size={13} /> Back to sign in
               </button>
-            </form>
+            </RequestResetForm>
           )}
         </div>
       )}

@@ -24,7 +24,6 @@ import { reconcileCacheOwner } from '@/lib/cache/cacheStore'
 export type AuthWatcher = {
   // The signed-in user changed (or was established). `null` = signed out.
   onUser: (user: AuthUser | null) => void
-  onPasswordRecovery: () => void
   // The server has answered about the session (any answer but "unreachable").
   onServerChecked: () => void
 }
@@ -52,8 +51,6 @@ export function watchAuthUser(auth: AuthClient, watcher: AuthWatcher) {
     data: { subscription },
   } = auth.onAuthStateChange((event, session) => {
     if (!active) return
-    if (event === 'PASSWORD_RECOVERY') watcher.onPasswordRecovery()
-
     const user = toAuthUser(session?.user ?? null)
     // A null session is only proof of a sign-out for an actual SIGNED_OUT (here
     // or in another tab). INITIAL_SESSION is also null when the stored session

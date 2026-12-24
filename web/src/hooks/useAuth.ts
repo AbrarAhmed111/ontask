@@ -11,7 +11,6 @@ export type { AuthUser }
 export function useAuth() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [ready, setReady] = useState(false)
-  const [passwordRecovery, setPasswordRecovery] = useState(false)
 
   useEffect(() => {
     return watchAuthUser(createClient().auth, {
@@ -19,9 +18,8 @@ export function useAuth() {
         setUser(nextUser)
         setReady(true)
       },
-      onPasswordRecovery: () => setPasswordRecovery(true),
       onServerChecked: () => {
-        // Clean up OAuth/recovery params left in the URL after Supabase's
+        // Clean up sign-in params left in the URL after Supabase's
         // browser client auto-exchanges them for a session on load. Only the
         // auth handshake's own params are removed — anything else the page was
         // opened with (e.g. an invitation link's ?invite=&workspace=) must
@@ -38,10 +36,5 @@ export function useAuth() {
     })
   }, [])
 
-  return {
-    user,
-    ready,
-    passwordRecovery,
-    clearPasswordRecovery: () => setPasswordRecovery(false),
-  }
+  return { user, ready }
 }
