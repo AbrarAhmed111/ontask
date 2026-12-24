@@ -1,3 +1,4 @@
+import { ReactNode } from 'react'
 import { CircleCheck, CirclePlus, Clock3, ListTodo, Users } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -75,6 +76,8 @@ export function WorkspaceTasksSection({
   user,
   queueTasks,
   completedTasks,
+  filterBar,
+  hiddenByFilters = 0,
   getLiveSeconds,
   onAddTask,
   onStart,
@@ -111,6 +114,10 @@ export function WorkspaceTasksSection({
   user: AuthUser | null
   queueTasks: WorkspaceTask[]
   completedTasks: WorkspaceTask[]
+  // Search, filters, sort and saved views, above the queue.
+  filterBar?: ReactNode
+  // How many open tasks the filters are hiding.
+  hiddenByFilters?: number
   getLiveSeconds: (task: WorkspaceTask) => number
   onAddTask: () => void
   onStart: (id: string) => void
@@ -122,7 +129,8 @@ export function WorkspaceTasksSection({
   onDelete: (id: string) => void
   onClearCompleted?: () => void
   onReassign: (id: string, userId: string | string[] | null) => void
-  onReorder: (fromIndex: number, toIndex: number) => void
+  // Omitted while the list is filtered or sorted: dragging is off then.
+  onReorder?: (fromIndex: number, toIndex: number) => void
   onAddSubtask?: (parentId: string) => void
   onDeleteParent?: (task: WorkspaceTask) => void
   onMoveTo?: (taskId: string, parentId: string | null) => void
@@ -250,6 +258,8 @@ export function WorkspaceTasksSection({
             {ready && (
               <span className="font-mono text-xs font-normal text-muted">
                 {queueTasks.filter(task => !task.parentTaskId).length}
+                {hiddenByFilters > 0 &&
+                  ` of ${queueTasks.length + hiddenByFilters}`}
               </span>
             )}
           </h2>
@@ -257,6 +267,7 @@ export function WorkspaceTasksSection({
             <CirclePlus size={15} /> Add task
           </Button>
         </div>
+        {ready && filterBar}
         {!ready ? (
           <div className="space-y-3">
             <TaskRowSkeleton />
@@ -265,11 +276,13 @@ export function WorkspaceTasksSection({
           </div>
         ) : queueTasks.length === 0 ? (
           <EmptyState>
-            {tasks.length === 0
-              ? isPersonal
-                ? 'No tasks yet — add one to start planning your day.'
-                : 'No tasks yet — add one to start planning together.'
-              : 'No queued tasks right now.'}
+            {hiddenByFilters > 0
+              ? 'No queued tasks match these filters.'
+              : tasks.length === 0
+                ? isPersonal
+                  ? 'No tasks yet — add one to start planning your day.'
+                  : 'No tasks yet — add one to start planning together.'
+                : 'No queued tasks right now.'}
           </EmptyState>
         ) : (
           <div className="space-y-2 rounded-2xl border border-line bg-panel p-3">

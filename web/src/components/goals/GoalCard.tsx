@@ -33,6 +33,7 @@ import { GoalRepositoryControl } from '@/components/goals/GoalRepositoryControl'
 import { useOptionalDevelopmentData } from '@/components/development/DevelopmentDataContext'
 import { DependencyPicker } from '@/components/goals/DependencyPicker'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
+import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import { useGoalFocus } from '@/components/workspaces/FocusedGoalContext'
 import { useCompletionAlert } from '@/hooks/useCompletionAlert'
@@ -41,13 +42,14 @@ import { GoalFormValues } from '@/hooks/useWorkspaceGoals'
 import type { AuthUser } from '@/hooks/useAuth'
 import { Goal, Idea, WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import { TaskFormValues } from '@/types'
-
+import { fullListIndexes } from '@/lib/tasks/reorder'
 import {
   EMPTY_TASK_FORM,
   assigneeIdsOf,
   formToTaskUpdate,
   taskToForm,
 } from '@/lib/tasks/taskForm'
+
 const STATUS_STYLES: Record<Goal['status'], string> = {
   active: 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]',
   completed: 'bg-sage/15 text-forest',
@@ -211,6 +213,22 @@ export function GoalCard({
   const completedTasks = tasks.filter(isDone).length
   const visibleTasks = tasks.filter(task => task.completedClearedAt == null)
   const visibleCompletedTasks = visibleTasks.filter(isDone)
+  // The overview's filters cover every Goal's tasks too.
+  const planning = useTaskPlanning()
+  const shownTasks = planning ? planning.apply(visibleTasks) : visibleTasks
+  const matchCount = planning?.filtering
+    ? visibleTasks.filter(planning.matches).length
+    : null
+  const handleReorder = (from: number, to: number) => {
+    const isRoot = (task: WorkspaceTask) => task.parentTaskId === null
+    const indexes = fullListIndexes(
+      tasks.filter(isRoot),
+      shownTasks.filter(isRoot),
+      from,
+      to,
+    )
+    if (indexes) reorderTasks(...indexes)
+  }
   const focusedSeconds = Math.round(
     tasks.reduce((total, task) => total + getLiveSeconds(task), 0),
   )
@@ -387,6 +405,13 @@ export function GoalCard({
                   <StatusIcon size={10} /> {STATUS_LABEL[goal.status]}
                 </span>
               )}
+              {matchCount !== null && tasksReady && (
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${matchCount > 0 ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
+                >
+                  {matchCount} matching
+                </span>
+              )}
             </div>
             {!expanded && goal.description && (
               <p className="mt-1 line-clamp-1 text-xs text-muted">
@@ -482,16 +507,25 @@ export function GoalCard({
                   ? 'No tasks in this goal yet - add one to start breaking down the work.'
                   : 'No visible tasks in this goal.'}
               </EmptyState>
+            ) : shownTasks.length === 0 ? (
+              <EmptyState size="sm">
+                No tasks in this goal match these filters.
+              </EmptyState>
             ) : (
               <TaskBlockerActionsContext.Provider value={blockerActions}>
-                <div className="mb-3 flex justify-end">
-                  <ClearCompletedButton
-                    count={visibleCompletedTasks.length}
-                    onClear={() => clearCompletedTasks(goal.id)}
-                  />
-                </div>
+                {/* Clearing covers every finished task, so not while some
+                    are hidden. */}
+                {!planning?.filtering && (
+                  <div className="mb-3 flex justify-end">
+                    <ClearCompletedButton
+                      count={visibleCompletedTasks.length}
+                      onClear={() => clearCompletedTasks(goal.id)}
+                    />
+                  </div>
+                )}
                 <WorkspaceTaskList
-                  tasks={visibleTasks}
+                  tasks={shownTasks}
+                  allTasks={visibleTasks}
                   members={members}
                   user={user}
                   getWorkedSeconds={getLiveSeconds}
@@ -503,7 +537,11 @@ export function GoalCard({
                   onEdit={openEditTask}
                   onDelete={handleDeleteTask}
                   onReassign={reassignTask}
-                  onReorder={reorderTasks}
+                  onReorder={
+                    !planning || planning.reorderable
+                      ? handleReorder
+                      : undefined
+                  }
                   onAddSubtask={openAddSubtask}
                   onDeleteParent={handleDeleteParent}
                   onMoveTo={handleMoveTo}
@@ -555,6 +593,7 @@ export function GoalCard({
           )}
           <TaskPresenceLine viewers={edit.presence.viewers} />
           <WorkspaceTaskForm
+            taskId={editingTaskId ?? undefined}
             values={taskForm}
             setValues={setTaskForm}
             isPersonal={isPersonal}

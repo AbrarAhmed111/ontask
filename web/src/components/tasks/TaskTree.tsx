@@ -17,82 +17,66 @@ type TaskTreeNode = { id: string; name: string; parentTaskId: string | null }
 // list is always flat.
 export function TaskTree<T extends TaskTreeNode>({
   tasks,
+  allTasks = tasks,
   onReorder,
   renderTask,
   renderParent,
 }: {
   tasks: T[]
-  onReorder: (fromIndex: number, toIndex: number) => void
+  // The whole list, when `tasks` is a filtered part of it: a parent's totals and
+  // the places a task can move to don't depend on what is shown.
+  allTasks?: T[]
+  // Omit to turn dragging off (a filtered or sorted list).
+  onReorder?: (fromIndex: number, toIndex: number) => void
   renderTask: (
     task: T,
     context: {
       index: number
       moveOptions: TaskMoveOption[]
-      drag: TaskDragProps
+      drag?: TaskDragProps
     },
   ) => ReactNode
   renderParent: (
     parent: T,
     subtasks: T[],
     moveOptions: TaskMoveOption[],
-    context: { index: number; drag: TaskDragProps },
+    context: { index: number; allSubtasks: T[]; drag?: TaskDragProps },
   ) => ReactNode
 }) {
   const rootTasks = tasks.filter(task => !task.parentTaskId)
   const moveOptionsFor = (task: T): TaskMoveOption[] =>
-    rootTasks
-      .filter(root => root.id !== task.id)
+    allTasks
+      .filter(root => !root.parentTaskId && root.id !== task.id)
       .map(root => ({ id: root.id, name: root.name }))
+
+  const dragFor = (index: number): TaskDragProps | undefined =>
+    onReorder && {
+      onDragStart: event => {
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/task-index', String(index))
+      },
+      onDragOver: event => event.preventDefault(),
+      onDrop: event => {
+        event.preventDefault()
+        onReorder(Number(event.dataTransfer.getData('text/task-index')), index)
+      },
+    }
 
   return (
     <div className="space-y-3">
       {rootTasks.map((task, index) => {
         const subtasks = tasks.filter(t => t.parentTaskId === task.id)
         const moveOptions = moveOptionsFor(task)
+        const drag = dragFor(index)
         return (
           <Fragment key={task.id}>
             {subtasks.length > 0
               ? renderParent(task, subtasks, moveOptions, {
                   index,
-                  drag: {
-                    onDragStart: event => {
-                      event.dataTransfer.effectAllowed = 'move'
-                      event.dataTransfer.setData(
-                        'text/task-index',
-                        String(index),
-                      )
-                    },
-                    onDragOver: event => event.preventDefault(),
-                    onDrop: event => {
-                      event.preventDefault()
-                      const fromIndex = Number(
-                        event.dataTransfer.getData('text/task-index'),
-                      )
-                      onReorder(fromIndex, index)
-                    },
-                  },
+                  allSubtasks: allTasks.filter(t => t.parentTaskId === task.id),
+                  drag,
                 })
-              : renderTask(task, {
-                  index,
-                  moveOptions,
-                  drag: {
-                    onDragStart: event => {
-                      event.dataTransfer.effectAllowed = 'move'
-                      event.dataTransfer.setData(
-                        'text/task-index',
-                        String(index),
-                      )
-                    },
-                    onDragOver: event => event.preventDefault(),
-                    onDrop: event => {
-                      event.preventDefault()
-                      const fromIndex = Number(
-                        event.dataTransfer.getData('text/task-index'),
-                      )
-                      onReorder(fromIndex, index)
-                    },
-                  },
-                })}
+              : renderTask(task, { index, moveOptions, drag })}
           </Fragment>
         )
       })}

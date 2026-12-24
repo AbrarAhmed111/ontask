@@ -13,6 +13,7 @@ import type { AuthUser } from '@/hooks/useAuth'
 // Layout and drag-reorder are shared with the guest's list (TaskTree).
 export function WorkspaceTaskList({
   tasks,
+  allTasks,
   members,
   user,
   getWorkedSeconds,
@@ -32,6 +33,8 @@ export function WorkspaceTaskList({
   onManageDependencies,
 }: {
   tasks: WorkspaceTask[]
+  // The whole list, when `tasks` is a filtered part of it (see TaskTree).
+  allTasks?: WorkspaceTask[]
   members: WorkspaceMember[]
   user: AuthUser | null
   getWorkedSeconds: (task: WorkspaceTask) => number
@@ -43,7 +46,7 @@ export function WorkspaceTaskList({
   onEdit: (task: WorkspaceTask) => void
   onDelete: (id: string) => void
   onReassign: (id: string, userId: string | string[] | null) => void
-  onReorder: (fromIndex: number, toIndex: number) => void
+  onReorder?: (fromIndex: number, toIndex: number) => void
   onAddSubtask?: (parentId: string) => void
   onDeleteParent?: (task: WorkspaceTask) => void
   onMoveTo?: (taskId: string, parentId: string | null) => void
@@ -54,11 +57,13 @@ export function WorkspaceTaskList({
   return (
     <TaskTree
       tasks={tasks}
+      allTasks={allTasks}
       onReorder={onReorder}
-      renderParent={(parent, subtasks, moveOptions, { drag }) => (
+      renderParent={(parent, subtasks, moveOptions, { allSubtasks, drag }) => (
         <WorkspaceParentTaskCard
           parent={parent}
           subtasks={subtasks}
+          allSubtasks={allSubtasks}
           members={members}
           user={user}
           getWorkedSeconds={getWorkedSeconds}

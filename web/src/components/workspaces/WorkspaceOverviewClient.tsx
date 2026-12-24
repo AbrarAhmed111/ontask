@@ -18,6 +18,9 @@ import { GoalForm } from '@/components/goals/GoalForm'
 import { ResourcesModal } from '@/components/resources/ResourcesModal'
 import { Modal } from '@/components/ui/Modal'
 import { TourLayer } from '@/components/tour/TourLayer'
+import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
+import { TaskFilterBar } from '@/components/workspaces/TaskFilterBar'
+import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useCompletionAlert } from '@/hooks/useCompletionAlert'
 import { useSettings } from '@/hooks/useSettings'
@@ -31,15 +34,17 @@ import { formatTimeOfDay } from '@/lib/dailyReportWindow'
 import { describeUploadOutcome } from '@/lib/resourceUploads'
 import { WorkspaceTask } from '@/types/workspace'
 import { TaskFormValues } from '@/types'
-import { useTaskEditSession } from '@/hooks/useTaskEditSession'
-import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
-import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanner'
+import { NO_FILTERS } from '@/lib/tasks/taskFilters'
+import { fullListIndexes } from '@/lib/tasks/reorder'
 import {
   EMPTY_TASK_FORM,
   assigneeIdsOf,
   formToTaskUpdate,
   taskToForm,
 } from '@/lib/tasks/taskForm'
+import { useTaskEditSession } from '@/hooks/useTaskEditSession'
+import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
+import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanner'
 
 type GoalWorkingTask = {
   task: WorkspaceTask
@@ -157,6 +162,14 @@ export function WorkspaceOverviewClient() {
     Record<string, GoalWorkingTask[]>
   >({})
   const blockers = useOptionalWorkspaceBlockers()
+  const planning = useTaskPlanning()
+
+  // A notification that points at a task has to be able to show it.
+  const taskFocus = useAnyTaskFocus()
+  const setFilters = planning?.setFilters
+  useEffect(() => {
+    if (taskFocus) setFilters?.(NO_FILTERS)
+  }, [taskFocus, setFilters])
 
   useEffect(() => {
     if (tasksError) showErrorToast(tasksError)
@@ -175,8 +188,16 @@ export function WorkspaceOverviewClient() {
   // Goals — see supabase/migrations/0021_workspace_goals.sql), so the queue
   // and completed lists are a plain status split with no parent grouping.
   const visibleTasks = tasks.filter(task => task.completedClearedAt == null)
-  const queueTasks = visibleTasks.filter(task => !isDone(task))
-  const completedTasks = visibleTasks.filter(isDone)
+  const matchingTasks = planning ? planning.apply(visibleTasks) : visibleTasks
+  const queueTasks = matchingTasks.filter(task => !isDone(task))
+  const completedTasks = matchingTasks.filter(isDone)
+  const hiddenByFilters =
+    visibleTasks.filter(task => !isDone(task)).length - queueTasks.length
+  // The queue leaves out finished tasks, so its positions are not the list's.
+  const handleReorder = (from: number, to: number) => {
+    const indexes = fullListIndexes(tasks, queueTasks, from, to)
+    if (indexes) reorderTasks(...indexes)
+  }
   const workingGoalTasks = Object.values(goalWorkingTasks).flat()
   const handleWorkingTasksChange = useCallback(
     (goalId: string, workingTasks: WorkspaceTask[]) => {
@@ -343,9 +364,24 @@ export function WorkspaceOverviewClient() {
             onReopen={handleReopenTask}
             onEdit={openEditTask}
             onDelete={handleDeleteTask}
-            onClearCompleted={() => clearCompletedTasks(null)}
+            // Clearing covers every finished task, so not while some are hidden.
+            onClearCompleted={
+              planning?.filtering ? undefined : () => clearCompletedTasks(null)
+            }
             onReassign={reassignTask}
-            onReorder={reorderTasks}
+            onReorder={
+              !planning || planning.reorderable ? handleReorder : undefined
+            }
+            hiddenByFilters={hiddenByFilters}
+            filterBar={
+              (tasks.length > 0 || goals.length > 0) && (
+                <TaskFilterBar
+                  members={members}
+                  isPersonal={isPersonal}
+                  isOwner={isOwner}
+                />
+              )
+            }
           />
         </TaskBlockerActionsContext.Provider>
 
@@ -429,6 +465,7 @@ export function WorkspaceOverviewClient() {
             )}
             <TaskPresenceLine viewers={edit.presence.viewers} />
             <WorkspaceTaskForm
+              taskId={editingTaskId ?? undefined}
               values={taskForm}
               setValues={setTaskForm}
               isPersonal={isPersonal}

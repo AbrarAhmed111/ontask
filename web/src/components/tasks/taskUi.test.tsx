@@ -293,9 +293,26 @@ describe('TaskTree', () => {
     expect(ctx.moveOptions.map(o => o.id)).toEqual(['b'])
   })
 
+  it('takes totals and move targets from the whole list when filtered', () => {
+    const all = [task('a'), task('b'), task('c', 'b'), task('d', 'b')]
+    const renderParent = vi.fn<Props['renderParent']>(() => null)
+    TaskTree({
+      tasks: [all[1], all[2]],
+      allTasks: all,
+      renderTask: () => null,
+      renderParent,
+    })
+    const [, subtasks, moveOptions, ctx] = renderParent.mock.calls[0]
+    expect(subtasks.map(t => t.id)).toEqual(['c'])
+    expect(ctx.allSubtasks.map(t => t.id)).toEqual(['c', 'd'])
+    expect(moveOptions.map(o => o.id)).toEqual(['a'])
+    // No onReorder: nothing to drag.
+    expect(ctx.drag).toBeUndefined()
+  })
+
   it('reorders by dropping a dragged root card onto another', () => {
     const { renderTask, onReorder } = build([task('a'), task('b'), task('c')])
-    const dragOf = (i: number) => renderTask.mock.calls[i][1].drag
+    const dragOf = (i: number) => renderTask.mock.calls[i][1].drag!
 
     // Drag card 0 ...
     const store: Record<string, string> = {}
