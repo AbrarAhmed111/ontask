@@ -20,18 +20,26 @@ function getTransporter() {
   return transporter
 }
 
+// Checks the SMTP server once per process. A failure is not remembered: the
+// next call checks again, or one bad moment would stop every later email.
+export function verifyMailer(): Promise<unknown> {
+  smtpVerification ??= getTransporter()
+    .verify()
+    .catch((error: unknown) => {
+      smtpVerification = null
+      throw error
+    })
+  return smtpVerification
+}
+
 export async function sendMail(options: {
   to: string
   subject: string
   html: string
   text: string
 }) {
-  const currentTransporter = getTransporter()
-  if (!smtpVerification) {
-    smtpVerification = currentTransporter.verify()
-  }
-  await smtpVerification
-  await currentTransporter.sendMail({
+  await verifyMailer()
+  await getTransporter().sendMail({
     from: `"OnTask" <${process.env.SMTP_FROM_EMAIL}>`,
     // A real reply-to (rather than only ever sending from a bare "noreply"
     // identity) is one of the few things a transactional sender fully
