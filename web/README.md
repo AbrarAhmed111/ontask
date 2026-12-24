@@ -103,6 +103,8 @@ includes:
 | Where your data lives                                        |    Browser     |            Supabase            |        Supabase        |
 | Tasks with planned durations and a one-at-a-time focus timer |       ✓        |               ✓                |           ✓            |
 | Subtasks                                                     | Under any task |          Inside Goals          |      Inside Goals      |
+| Due dates, reminders, priority, labels and repeating tasks   |       —        |               ✓                |           ✓            |
+| Search, filters, sorting and saved views                     |       —        |               ✓                |     ✓ (shareable)      |
 | Daily focus target                                           |       ✓        |               —                |           —            |
 | Goals and task dependencies                                  |       —        |               ✓                |           ✓            |
 | Shared notes on tasks                                        |       —        |               ✓                |           ✓            |
@@ -232,6 +234,31 @@ includes:
   and moved; progress changes; Goals and dependencies; blockers; notes;
   resources; and invitations and membership changes.
 
+### Planning Tasks
+
+Every task in a Personal or Shared Workspace, inside a Goal or not, can carry a
+plan. It is set in the add/edit form and shown on the task's card.
+
+- **Due date**, with an optional time, in the workspace's timezone. A task due
+  by date is overdue the next day; one with a time is overdue once it passes.
+- **Reminders** — on the day or at the due time, 15 minutes, 1 hour, 1 or 2
+  days, or 1 week before (several allowed). One more follows if the task becomes
+  overdue. They go to everyone still working on the task, or to its creator when
+  nobody is assigned, and stop when it is finished. A `pg_cron` job in the
+  database sends them, so no tab has to be open.
+- **Priority** — Low, Medium, High or Urgent.
+- **Labels** — shared by the workspace, each with a colour. Anyone can add one;
+  only the owner can rename, recolour or delete them (Settings → Workspace).
+- **Repeats** — daily, every weekday, weekly or monthly. Finishing or skipping
+  the task creates the next one, always due in the future. Development Tasks
+  don't repeat: each is one branch and one Pull Request.
+- **Finding tasks** — a bar above the queue searches and filters by assignee,
+  priority, label and due date, and sorts by due date or priority. It covers the
+  queue, the finished tasks and every Goal. Dragging sets the order everyone
+  sees, so it is off while the list is filtered or sorted.
+- **Saved views** keep a set of filters under a name. A view is private unless
+  you share it with the workspace; "Me" in a shared view means whoever opens it.
+
 ### Task Blockers
 
 A blocker answers _why can't this task move forward?_ It is not a paused task
@@ -294,7 +321,8 @@ page it is about and is marked read when opened. They cover tasks assigned or
 reassigned, tasks completed or reopened, tasks unblocked, new notes, Goals
 completed, invitation responses, members joining or leaving, a Daily Report
 becoming ready, an owner stopping your timer, blocker mentions and resolutions,
-Development Task progress, and Event reminders, changes and cancellations.
+Development Task progress, tasks that are due or overdue, and Event reminders,
+changes and cancellations.
 
 **Your notification settings** (Settings → Notifications) are per person and the
 same in every workspace: each category can be switched off, and "Browser
@@ -493,6 +521,8 @@ month grid.
 - **Workspace details** — name, description (Shared Workspaces only), timezone,
   Daily Report time, and accent theme. Only the owner can edit them; members see
   them read-only. A Personal Workspace keeps its fixed name.
+- **Task labels** — add labels; the owner can also rename, recolour and delete
+  them.
 - **Daily Reports** — an On/Off switch for the workspace's automatic Daily
   Report. Only the owner can change it; it saves immediately.
 - **Modules** — switch the optional Development module on or off (Shared
@@ -515,7 +545,7 @@ month grid.
 OnTask is not intended to become a general productivity suite. It does not
 include:
 
-- Calendars or scheduling
+- A calendar view
 - Pomodoro sessions
 - Habit tracking or streaks
 - Productivity scores or analytics dashboards
@@ -679,6 +709,13 @@ Events need migrations `20260926210000_notification_preferences.sql` and
 `workspace-event-reminders` `pg_cron` job, which calls a database function
 directly — no URL or secret to configure. To check both, run
 `supabase/tests/20260926220000_workspace_events.sql` against a scratch project.
+
+Due dates, reminders, labels, repeating tasks and saved views need migration
+`20261224180000_task_planning.sql`. It also schedules the `task-due-alerts`
+`pg_cron` job, which calls a database function directly — no URL or secret to
+configure. Apply it before deploying the app: without it, labels and saved views
+stay hidden and saving a due date fails. To check it, run
+`supabase/tests/20261224180000_task_planning.sql` against a scratch project.
 
 Start the development server:
 
