@@ -195,7 +195,10 @@ includes:
 ### Accounts & Sign-in
 
 - Email/password accounts and Google Sign-In (One Tap), via Supabase Auth.
-- Password reset flow.
+- Password reset: "Forgot password?" emails a link to `/reset-password`. The
+  link works once, in any browser or device, and expires after an hour. The form
+  never tells whether an address has an account, and sends at most one email per
+  minute to the same one.
 - A Personal Workspace is created automatically for every account.
 - Guest → Personal Workspace: tasks created before signing in can be saved into
   the new account's Personal Workspace instead of being lost.
@@ -598,6 +601,7 @@ plus the scheduler env vars above).
 src/
 ├── app/
 │   ├── page.tsx                    # Guest dashboard (signed-in users are redirected away)
+│   ├── reset-password/             # Where the link in a password reset email leads
 │   ├── workspaces/                 # Workspace hub + per-workspace pages (shared and personal)
 │   │   └── [workspaceSlug]/        # Overview, plus members/ and settings/ routes
 │   └── api/
@@ -668,14 +672,20 @@ CRON_SECRET=
 
 The guest dashboard runs with none of these set. Supabase variables are required
 for sign-in and workspaces; the `SMTP_*` variables are required to send
-workspace invitation emails; `ONTASK_LLM_SERVICE_URL` should point at a running
-[`ontask-llm`](../llm) instance to enable the automatic Daily Report.
-`SUPABASE_SERVICE_ROLE_KEY` (from your Supabase project's API settings —
+workspace invitation and password reset emails; `ONTASK_LLM_SERVICE_URL` should
+point at a running [`ontask-llm`](../llm) instance to enable the automatic Daily
+Report. `SUPABASE_SERVICE_ROLE_KEY` (from your Supabase project's API settings —
 **server-only, never expose it to the browser**) and `CRON_SECRET` (any random
 string you generate) are required for the automatic scheduler
 (`/api/cron/daily-reports`); without them the Daily Report feature falls back to
 being unavailable rather than insecure. `SMTP_REPLY_TO` is optional: it sets the
-reply-to address on invitation emails and defaults to `SMTP_FROM_EMAIL`.
+reply-to address on those emails and defaults to `SMTP_FROM_EMAIL`.
+
+Password reset also needs `SUPABASE_SERVICE_ROLE_KEY`, and in production
+`NEXT_PUBLIC_BASE_URL`, which is the address its links point to. Sign-up
+confirmation emails are still sent by Supabase: its built-in sender only
+delivers to your own Supabase team, so set up custom SMTP in the project's Auth
+settings before other people sign up with an email address.
 
 Apply the SQL migrations in [`supabase/migrations`](supabase/migrations), in
 order, to your Supabase project before using auth, workspaces, or the Daily
