@@ -202,6 +202,14 @@ describe('notificationHref', () => {
     ).toBe('/workspaces/team-alpha?task=task-7')
   })
 
+  it('opens the conversation somebody wrote in', () => {
+    expect(
+      notificationHref(
+        notification({ entityType: 'conversation', entityId: 'c-7' }),
+      ),
+    ).toBe('/workspaces/team-alpha/messages?c=c-7')
+  })
+
   it('opens just the workspace when the notification is not about a task', () => {
     expect(
       notificationHref(

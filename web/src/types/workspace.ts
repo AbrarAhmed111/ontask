@@ -590,6 +590,8 @@ export type NotificationType =
   | 'project_update'
   | 'project_comment'
   | 'project_client_joined'
+  // Written in a conversation this person is in; one per conversation until read.
+  | 'message_received'
   | 'daily_report_ready'
   // The Owner or an Admin emergency-stopped this member's running task timer.
   | 'timer_stopped'
@@ -629,6 +631,7 @@ export type NotificationEntityType =
   | 'daily_update'
   | 'event'
   | 'project'
+  | 'conversation'
 
 export type WorkspaceNotification = {
   id: string

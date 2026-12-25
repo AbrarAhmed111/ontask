@@ -64,6 +64,8 @@ export function notificationHref(
     return notification.entityId
       ? `${base}/events?event=${encodeURIComponent(notification.entityId)}`
       : `${base}/events`
+  if (notification.entityType === 'conversation' && notification.entityId)
+    return `${base}/messages?c=${encodeURIComponent(notification.entityId)}`
   if (notification.entityType === 'project' && notification.entityId) {
     const project = `projects/${encodeURIComponent(notification.entityId)}`
     // A client has no way into the workspace; their page is their own.

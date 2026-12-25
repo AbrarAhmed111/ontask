@@ -19,6 +19,7 @@ export type NotificationPreferenceKey =
   | 'development_attention'
   | 'mentions'
   | 'blockers_resolved'
+  | 'messages'
   | 'goals'
   | 'projects'
   | 'members'
@@ -123,6 +124,12 @@ export const NOTIFICATION_PREFERENCE_GROUPS: {
   {
     title: 'Collaboration',
     items: [
+      {
+        key: 'messages',
+        title: 'Messages',
+        description:
+          'When someone writes to you or in a group you’re in. A single conversation can be muted instead.',
+      },
       {
         key: 'mentions',
         title: 'Mentions',

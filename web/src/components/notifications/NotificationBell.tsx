@@ -8,6 +8,7 @@ import {
   notificationHref,
   notificationScopeFor,
 } from '@/lib/workspaceNotifications'
+import { isBeingRead } from '@/lib/messages/openConversation'
 import { freshArrivals } from '@/lib/notificationGroups'
 import { showNotificationToast } from '@/lib/toast'
 import type { AuthUser } from '@/hooks/useAuth'
@@ -53,7 +54,9 @@ export function NotificationBell({
       seen.current = new Set(notifications.map(n => n.id))
       return
     }
-    const arrivals = freshArrivals(notifications, seen.current)
+    const arrivals = freshArrivals(notifications, seen.current).filter(
+      n => !isBeingRead(n.entityType, n.entityId),
+    )
     for (const n of notifications) seen.current.add(n.id)
     if (arrivals.length === 0) return
     setWiggle(true)
@@ -63,7 +66,8 @@ export function NotificationBell({
       // At most two at once; the rest wait in the panel.
       for (const n of arrivals.slice(0, 2)) {
         showNotificationToast({
-          id: n.id,
+          // The next message of a conversation takes the last one's place.
+          id: (n.entityType === 'conversation' && n.entityId) || n.id,
           title: n.title,
           body: n.body,
           href: notificationHref(n),

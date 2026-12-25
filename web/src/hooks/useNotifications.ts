@@ -11,6 +11,7 @@ import {
   isInScope,
   rowsToNotifications,
 } from '@/lib/workspaceNotifications'
+import { isBeingRead } from '@/lib/messages/openConversation'
 import { onResync } from '@/lib/realtime/onResync'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import {
@@ -142,7 +143,15 @@ export function useNotifications(
           // workspace, before this bell's own scope is applied: a personal
           // event's reminder matters wherever the user happens to be.
           // An event reminder also rings (lib/eventAlerts.ts).
-          if (payload.eventType === 'INSERT') {
+          // Not for a message in the conversation on screen.
+          const row = payload.new as {
+            entity_type?: string
+            entity_id?: string | null
+          }
+          if (
+            payload.eventType === 'INSERT' &&
+            !isBeingRead(row.entity_type, row.entity_id)
+          ) {
             showBrowserNotification(
               payload.new as Parameters<typeof showBrowserNotification>[0],
             )

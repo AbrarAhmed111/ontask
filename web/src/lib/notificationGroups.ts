@@ -71,6 +71,7 @@ const CATEGORY: Record<NotificationType, NotificationCategory> = {
   project_client_joined: 'people',
   project_update: 'report',
   project_comment: 'mention',
+  message_received: 'mention',
   daily_update_mention: 'mention',
   daily_report_ready: 'report',
   development_branch_detected: 'code',
