@@ -87,6 +87,7 @@ export function createFakeSupabase() {
       gte: () => builder,
       order: () => builder,
       limit: () => builder,
+      range: () => builder,
       maybeSingle: () => {
         single = true
         return builder

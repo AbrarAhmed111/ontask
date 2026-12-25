@@ -16,8 +16,10 @@ import {
   rowToTask,
 } from '@/lib/tasks/workspaceMappers'
 import {
+  TaskDependencyRow,
   blockingTasksFor,
   isTaskReady,
+  rowToDependency,
   tasksById as buildTasksById,
 } from '@/lib/goals/dependencies'
 import type { AuthUser } from '@/hooks/useAuth'
@@ -28,28 +30,6 @@ import {
 } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
-
-type TaskDependencyRow = {
-  id: string
-  workspace_id: string
-  goal_id: string
-  blocking_task_id: string
-  blocked_task_id: string
-  created_by: string
-  created_at: string
-}
-
-function rowToDependency(row: TaskDependencyRow): TaskDependency {
-  return {
-    id: row.id,
-    workspaceId: row.workspace_id,
-    goalId: row.goal_id,
-    blockingTaskId: row.blocking_task_id,
-    blockedTaskId: row.blocked_task_id,
-    createdBy: row.created_by,
-    createdAt: row.created_at,
-  }
-}
 
 const NO_TASKS: WorkspaceTask[] = []
 

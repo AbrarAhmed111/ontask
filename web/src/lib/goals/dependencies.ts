@@ -1,5 +1,27 @@
 import { TaskDependency, WorkspaceTask } from '@/types/workspace'
 
+export type TaskDependencyRow = {
+  id: string
+  workspace_id: string
+  goal_id: string
+  blocking_task_id: string
+  blocked_task_id: string
+  created_by: string
+  created_at: string
+}
+
+export function rowToDependency(row: TaskDependencyRow): TaskDependency {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    goalId: row.goal_id,
+    blockingTaskId: row.blocking_task_id,
+    blockedTaskId: row.blocked_task_id,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+  }
+}
+
 const DONE_STATUSES = new Set(['completed', 'skipped'])
 
 // A task is ready once every task that blocks it is completed or skipped.

@@ -24,14 +24,20 @@ function memberDisplayName(member?: WorkspaceMember) {
   return member?.fullName || member?.email || 'Someone'
 }
 
-// The timer RPCs reject a caller who isn't allowed with 42501 and a message
-// meant to be read ("only the member this task is assigned to..."); anything
-// else stays the generic fallback.
+// The timer RPCs say why they turned a request down, in words meant to be read:
+// 42501 for someone who isn't on the task, 55000 for a task in the wrong state
+// (blocked, or already finished in another tab). Anything else is a fault and
+// stays the generic fallback.
 function timerErrorMessage(
   error: { code?: string; message?: string },
   fallback: string,
 ) {
-  return error.code === '42501' && error.message ? error.message : fallback
+  if (error.code === '42501' && error.message) return error.message
+  if (error.code === '55000' && error.message) {
+    const reason = error.message.replace(' -- ', ': ')
+    return `${reason.charAt(0).toUpperCase()}${reason.slice(1)}`
+  }
+  return fallback
 }
 
 // Shared task-mutation logic for both the flat workspace task list
@@ -462,6 +468,27 @@ export function useWorkspaceTaskActions({
       })
   }
 
+  // Stops the caller's timer and puts their part back in the queue, keeping the
+  // time already worked.
+  const returnToQueue = (task: WorkspaceTask) => {
+    if (!userId || !canControlTimer(task, timerActor)) return
+    setTasks(current =>
+      current.map(t =>
+        t.id === task.id ? withMyPart(t, userId, 'queued', Date.now()) : t,
+      ),
+    )
+    const supabase = createClient()
+    void supabase
+      .rpc('return_workspace_task_to_queue', { p_task_id: task.id })
+      .then(({ error: rpcError }) => {
+        if (!rpcError) return
+        restoreTasks([task])
+        setError(
+          timerErrorMessage(rpcError, "Couldn't move the task back to To do."),
+        )
+      })
+  }
+
   const clearCompletedTasks = (goalId: string | null = null) => {
     if (!userId) return
     const completed = tasks.filter(
@@ -695,6 +722,7 @@ export function useWorkspaceTaskActions({
     emergencyStopTask,
     finishTask,
     reopenTask,
+    returnToQueue,
     clearCompletedTasks,
     deleteTask,
     moveTask,
