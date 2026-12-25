@@ -109,3 +109,12 @@ export function authoritativeView<T>(
     ? ({ data: state.data } as Authoritative<T>)
     : null
 }
+
+// The same confirmed data in another shape: what is derived from server data is
+// as good as the data itself.
+export function mapAuthoritative<T, U>(
+  view: Authoritative<T> | null,
+  map: (data: T) => U,
+): Authoritative<U> | null {
+  return view ? ({ data: map(view.data) } as Authoritative<U>) : null
+}

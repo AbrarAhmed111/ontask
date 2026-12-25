@@ -7,31 +7,13 @@ import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
 import { onResync } from '@/lib/realtime/onResync'
 import {
+  LabelRow,
   labelNameProblem,
   nextLabelColor,
+  rowToLabel,
   sortLabels,
 } from '@/lib/tasks/labels'
 import type { LabelColor, WorkspaceLabel } from '@/types/workspace'
-
-type LabelRow = {
-  id: string
-  workspace_id: string
-  name: string
-  color: LabelColor
-  created_by: string | null
-  created_at: string
-}
-
-function rowToLabel(row: LabelRow): WorkspaceLabel {
-  return {
-    id: row.id,
-    workspaceId: row.workspace_id,
-    name: row.name,
-    color: row.color,
-    createdBy: row.created_by,
-    createdAt: row.created_at,
-  }
-}
 
 export type LabelResult =
   { ok: true; label: WorkspaceLabel } | { ok: false; error: string }

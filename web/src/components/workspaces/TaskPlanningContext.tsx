@@ -18,12 +18,15 @@ import {
   isFiltering,
   matchesFilters,
 } from '@/lib/tasks/taskFilters'
-import type { WorkspaceTask } from '@/types/workspace'
+import type { WorkspaceLabel, WorkspaceTask } from '@/types/workspace'
 
 type TaskPlanningValue = {
   userId: string | undefined
   timeZone: string
   labels: ReturnType<typeof useWorkspaceLabels>
+  // The labels the listed tasks can be filtered by: the workspace's own, unless
+  // the list spans several workspaces.
+  labelsToFilter: WorkspaceLabel[]
   views: ReturnType<typeof useTaskViews>
   filters: TaskFilters
   setFilters: (filters: TaskFilters) => void
@@ -45,14 +48,17 @@ export function TaskPlanningProvider({
   workspaceId,
   userId,
   timeZone,
+  labelsToFilter,
   children,
 }: {
   workspaceId: string
   userId: string | undefined
   timeZone: string
+  labelsToFilter?: WorkspaceLabel[]
   children: ReactNode
 }) {
   const labels = useWorkspaceLabels(workspaceId, userId)
+  const filterable = labelsToFilter ?? labels.labels
   const views = useTaskViews(workspaceId, userId)
   // Kept with the workspace it was chosen in: its people and labels mean
   // nothing in another one.
@@ -64,8 +70,8 @@ export function TaskPlanningProvider({
     [workspaceId],
   )
   const labelIds = useMemo(
-    () => new Set(labels.labels.map(label => label.id)),
-    [labels.labels],
+    () => new Set(filterable.map(label => label.id)),
+    [filterable],
   )
   const context = () => ({ userId, timeZone, now: Date.now(), labelIds })
 
@@ -75,6 +81,7 @@ export function TaskPlanningProvider({
         userId,
         timeZone,
         labels,
+        labelsToFilter: filterable,
         views,
         filters,
         setFilters,

@@ -95,6 +95,10 @@ export function useWorkspaceTaskActions({
     restoreTasks,
   })
 
+  // My Work holds tasks of several workspaces in one list.
+  const workspaceOf = (taskId: string) =>
+    tasks.find(task => task.id === taskId)?.workspaceId ?? workspaceId
+
   const logEvent = (
     taskId: string,
     eventType: string,
@@ -105,7 +109,7 @@ export function useWorkspaceTaskActions({
     const supabase = createClient()
     void supabase.from('task_events').insert({
       task_id: taskId,
-      workspace_id: workspaceId,
+      workspace_id: workspaceOf(taskId),
       goal_id: goalId ?? null,
       actor_id: userId,
       event_type: eventType,
@@ -306,7 +310,7 @@ export function useWorkspaceTaskActions({
           void markIdeaPlannedFromExecution(
             supabase,
             update.ideaId,
-            workspaceId,
+            workspaceOf(id),
           )
         }
         const parentTitle = before?.parentTaskId
@@ -359,8 +363,9 @@ export function useWorkspaceTaskActions({
       return
     const isParent = tasks.some(task => task.parentTaskId === id)
     if (isParent) return
-    // Starting a task only ever ends the caller's OWN running timer in this
-    // workspace — never a teammate's task that happens to be in the same list.
+    // Starting a task only ever ends the caller's OWN running timer (they have
+    // one, whatever the workspace) — never a teammate's task that happens to be
+    // in the same list.
     const isMyRunningTimer = (task: WorkspaceTask) =>
       task.status === 'working' &&
       (task.collaborators?.length

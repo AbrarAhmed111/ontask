@@ -7,17 +7,19 @@ import {
   BarChart3,
   CalendarClock,
   ChevronDown,
+  CircleStop,
   ClipboardList,
   Clock,
-  CircleStop,
   LayoutDashboard,
   LayoutGrid,
   Lightbulb,
+  ListChecks,
   Lock,
   Pause,
   Play,
   Settings2,
   SquareKanban,
+  Sun,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -45,6 +47,8 @@ import {
 
 export type WorkspaceSection =
   | 'overview'
+  | 'today'
+  | 'my-work'
   | 'tasks'
   | 'daily-updates'
   | 'reports'
@@ -59,6 +63,8 @@ const NAV_ITEMS: {
   icon: typeof LayoutDashboard
   // A personal workspace has no members to list, so it has no Members page.
   sharedOnly?: boolean
+  // One person's own work across every workspace, so it has one place.
+  personalOnly?: boolean
   // Hidden in a shared workspace whose owner turned Events off.
   eventsModule?: boolean
   // What an onboarding tour points at for this entry. It is rendered twice —
@@ -71,6 +77,18 @@ const NAV_ITEMS: {
     label: 'Overview',
     icon: LayoutDashboard,
     tour: 'page-overview',
+  },
+  {
+    id: 'today',
+    label: 'Today',
+    icon: Sun,
+    personalOnly: true,
+  },
+  {
+    id: 'my-work',
+    label: 'My Work',
+    icon: ListChecks,
+    personalOnly: true,
   },
   // Every task, in and out of Goals, on a board.
   {
@@ -381,7 +399,8 @@ export function WorkspaceShell({
     !isPersonal && workspace?.type === 'shared' && !workspace.eventsEnabled
   const items = NAV_ITEMS.filter(
     item =>
-      (!item.sharedOnly || !isPersonal) && !(item.eventsModule && eventsOff),
+      !(isPersonal ? item.sharedOnly : item.personalOnly) &&
+      !(item.eventsModule && eventsOff),
   )
   const showMembers = !isPersonal && ready && members.length > 0
   const headerPreview = members.slice(0, HEADER_PREVIEW_COUNT)

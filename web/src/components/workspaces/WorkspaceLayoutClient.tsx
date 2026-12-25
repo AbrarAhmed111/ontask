@@ -47,6 +47,8 @@ import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
 
 // Every section route besides the overview, warmed up front (see below).
 const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
+  'today',
+  'my-work',
   'tasks',
   'daily-updates',
   'reports',
@@ -55,6 +57,11 @@ const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
   'members',
   'settings',
 ]
+
+// The pages only one kind of workspace has. Asking the other kind for one lands
+// on its overview.
+const SHARED_ONLY: WorkspaceSection[] = ['members', 'daily-updates']
+const PERSONAL_ONLY: WorkspaceSection[] = ['today', 'my-work']
 
 // The section of /workspaces/<slug>/<section>, or the overview for
 // /workspaces/<slug> -- derived from the URL (instead of component state) so the
@@ -195,16 +202,21 @@ export function WorkspaceLayout({
   )
 
   // A personal workspace has exactly one URL. Reaching it through its stored
-  // slug (an old link, a notification) or through the members or Daily Updates
-  // pages — which a personal workspace doesn't have — lands back on the
-  // canonical page.
+  // slug (an old link, a notification) or through a page only a shared
+  // workspace has lands back on the canonical page. A shared workspace has no
+  // Today or My Work either: those are in the Personal Workspace.
   useEffect(() => {
-    if (!workspace || workspace.type !== 'personal') return
-    if (workspaceSlug !== PERSONAL_WORKSPACE_SLUG) {
-      router.replace(`/workspaces/${PERSONAL_WORKSPACE_SLUG}`)
-    } else if (section === 'members' || section === 'daily-updates') {
-      router.replace(`/workspaces/${PERSONAL_WORKSPACE_SLUG}`)
+    if (!workspace) return
+    if (workspace.type !== 'personal') {
+      if (PERSONAL_ONLY.includes(section))
+        router.replace(`/workspaces/${workspace.slug}`)
+      return
     }
+    if (
+      workspaceSlug !== PERSONAL_WORKSPACE_SLUG ||
+      SHARED_ONLY.includes(section)
+    )
+      router.replace(`/workspaces/${PERSONAL_WORKSPACE_SLUG}`)
   }, [workspace, workspaceSlug, section, router])
 
   // The section a click asked for, shown at once while its route loads, so the
@@ -220,12 +232,14 @@ export function WorkspaceLayout({
   // Warm every section's route as soon as the real slug is known, so a click
   // doesn't wait on fetching (or, in `next dev`, compiling) the page first.
   const routeSlug = workspace?.slug
+  const missing = workspace?.type === 'personal' ? SHARED_ONLY : PERSONAL_ONLY
   useEffect(() => {
     if (!routeSlug) return
     const base = `/workspaces/${routeSlug}`
     router.prefetch(base)
-    for (const next of SECTION_ROUTES) router.prefetch(`${base}/${next}`)
-  }, [routeSlug, router])
+    for (const next of SECTION_ROUTES)
+      if (!missing.includes(next)) router.prefetch(`${base}/${next}`)
+  }, [routeSlug, missing, router])
 
   if (ready && (error || !workspace)) {
     return (

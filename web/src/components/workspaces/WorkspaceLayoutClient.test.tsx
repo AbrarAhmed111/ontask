@@ -140,6 +140,21 @@ describe('the workspace layout, before the workspace row has loaded', () => {
   })
 })
 
+describe('the pages in the menu', () => {
+  it('has Today and My Work only in the Personal Workspace', () => {
+    const personal = firstPaint({ slug: PERSONAL_WORKSPACE_SLUG })
+    const shared = firstPaint({})
+    for (const page of ['Today', 'My Work']) {
+      expect(personal).toContain(page)
+      expect(shared).not.toContain(page)
+    }
+    for (const page of ['Daily Updates', 'Members']) {
+      expect(shared).toContain(page)
+      expect(personal).not.toContain(page)
+    }
+  })
+})
+
 describe('sectionFromPathname', () => {
   it('reads the section from its place in the path', () => {
     expect(sectionFromPathname('/workspaces/design-team')).toBe('overview')

@@ -34,7 +34,7 @@ import {
 import { onResync } from '@/lib/realtime/onResync'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
-type WorkspaceMemberRow = {
+export type WorkspaceMemberRow = {
   id: string
   workspace_id: string
   user_id: string
@@ -55,7 +55,7 @@ type WorkspaceMemberRow = {
   } | null
 }
 
-function rowToMember(row: WorkspaceMemberRow): WorkspaceMember {
+export function rowToMember(row: WorkspaceMemberRow): WorkspaceMember {
   return {
     id: row.id,
     workspaceId: row.workspace_id,

@@ -152,14 +152,20 @@ export function TaskFilterBar({
   members,
   isPersonal,
   isOwner,
+  sortable = true,
+  children,
 }: {
   members: WorkspaceMember[]
   isPersonal: boolean
   isOwner: boolean
+  // False for a list that keeps its own order.
+  sortable?: boolean
+  // More controls, before the saved views.
+  children?: ReactNode
 }) {
   const planning = useTaskPlanning()
   if (!planning) return null
-  const { filters, setFilters, labels, views, userId } = planning
+  const { filters, setFilters, labelsToFilter, views, userId } = planning
   const set = (patch: Partial<TaskFilters>) =>
     setFilters({ ...filters, ...patch })
 
@@ -222,15 +228,15 @@ export function TaskFilterBar({
           },
         ]}
       />
-      {labels.labels.length > 0 && (
+      {labelsToFilter.length > 0 && (
         <ChoiceMenu
           label="Label"
           // A deleted label left in an open filter is not counted.
           selected={filters.labelIds.filter(id =>
-            labels.labels.some(label => label.id === id),
+            labelsToFilter.some(label => label.id === id),
           )}
           onChange={labelIds => set({ labelIds })}
-          options={labels.labels.map(label => ({
+          options={labelsToFilter.map(label => ({
             value: label.id,
             label: label.name,
             icon: (
@@ -253,17 +259,20 @@ export function TaskFilterBar({
         onChange={due => set({ due })}
         className="w-36"
       />
-      <SelectMenu<TaskSort>
-        label="Sort tasks"
-        size="sm"
-        value={filters.sort}
-        options={(Object.keys(SORT_LABELS) as TaskSort[]).map(sort => ({
-          value: sort,
-          label: `Sort: ${SORT_LABELS[sort]}`,
-        }))}
-        onChange={sort => set({ sort })}
-        className="w-36"
-      />
+      {sortable && (
+        <SelectMenu<TaskSort>
+          label="Sort tasks"
+          size="sm"
+          value={filters.sort}
+          options={(Object.keys(SORT_LABELS) as TaskSort[]).map(sort => ({
+            value: sort,
+            label: `Sort: ${SORT_LABELS[sort]}`,
+          }))}
+          onChange={sort => set({ sort })}
+          className="w-36"
+        />
+      )}
+      {children}
 
       {!sameFilters(filters, NO_FILTERS) && (
         <button

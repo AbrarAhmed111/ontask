@@ -54,6 +54,26 @@ const DOT: Record<LabelColor, string> = {
   pink: 'bg-pink-500',
 }
 
+export type LabelRow = {
+  id: string
+  workspace_id: string
+  name: string
+  color: LabelColor
+  created_by: string | null
+  created_at: string
+}
+
+export function rowToLabel(row: LabelRow): WorkspaceLabel {
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    name: row.name,
+    color: row.color,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+  }
+}
+
 // A colour this version doesn't know (from a newer one) is drawn gray.
 export function labelChipClass(color: string): string {
   return CHIP[color as LabelColor] ?? CHIP.gray
