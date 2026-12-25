@@ -1,40 +1,39 @@
 import { useEffect, useState } from 'react'
-import { WorkspaceMemberRow, rowToMember } from '@/hooks/useWorkspace'
+import { fetchWorkspaceMembers } from '@/hooks/useWorkspace'
 import { createClient } from '@/lib/supabase/client'
-import type { WorkspaceMember } from '@/types/workspace'
+import { WorkspaceRow, rowToWorkspace } from '@/lib/workspaces'
+import type { Workspace, WorkspaceMember } from '@/types/workspace'
 
-const NOBODY: WorkspaceMember[] = []
+export type WorkspacePeople = {
+  workspace: Workspace
+  members: WorkspaceMember[]
+}
 
-// The members of a workspace other than the open one, for a dialog about one of
-// its tasks. Read when the dialog opens; null until they are in.
+// The members of a workspace other than the open one, and its settings, for a
+// dialog about one of its tasks. Read when the dialog opens; null until then.
 export function useWorkspacePeople(
   workspaceId: string | null,
-): WorkspaceMember[] | null {
-  const [loaded, setLoaded] = useState<{
-    workspaceId: string
-    members: WorkspaceMember[]
-  } | null>(null)
+): WorkspacePeople | null {
+  const [loaded, setLoaded] = useState<WorkspacePeople | null>(null)
 
   useEffect(() => {
     if (!workspaceId) return
     let cancelled = false
-    void createClient()
-      .from('workspace_members')
-      .select('*, profiles(full_name, email, avatar_url)')
-      .eq('workspace_id', workspaceId)
-      .order('joined_at', { ascending: true })
-      .then(({ data, error }) => {
-        if (cancelled || error || !data) return
-        setLoaded({
-          workspaceId,
-          members: (data as WorkspaceMemberRow[]).map(rowToMember),
-        })
-      })
+    void Promise.all([
+      createClient()
+        .from('workspaces')
+        .select('*')
+        .eq('id', workspaceId)
+        .single(),
+      fetchWorkspaceMembers(workspaceId),
+    ]).then(([{ data }, members]) => {
+      if (cancelled || !data || !members) return
+      setLoaded({ workspace: rowToWorkspace(data as WorkspaceRow), members })
+    })
     return () => {
       cancelled = true
     }
   }, [workspaceId])
 
-  if (!workspaceId) return NOBODY
-  return loaded?.workspaceId === workspaceId ? loaded.members : null
+  return loaded?.workspace.id === workspaceId ? loaded : null
 }

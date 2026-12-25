@@ -7,8 +7,10 @@ import type {
   MemberAvailabilityPatch,
   Workspace,
   WorkspaceMember,
+  WorkspacePermission,
   WorkspaceRole,
 } from '@/types/workspace'
+import { ACCESS_LOST, accessErrorMessage } from '@/lib/access'
 import { useAppDispatch } from '@/lib/redux/hooks'
 import {
   toCachedWorkspaceIdentity,
@@ -25,6 +27,7 @@ import {
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
+import { useTeamAccess } from '@/hooks/useTeamAccess'
 import { SNAPSHOTS, WorkspaceDetail } from '@/lib/cache/workspaceSnapshots'
 import {
   clearWorkspaceCache,
@@ -39,6 +42,8 @@ export type WorkspaceMemberRow = {
   workspace_id: string
   user_id: string
   role: WorkspaceRole
+  // Absent until the team access migration is applied.
+  job_title?: string | null
   joined_at: string
   working_hours_start: string | null
   working_hours_end: string | null
@@ -55,12 +60,27 @@ export type WorkspaceMemberRow = {
   } | null
 }
 
-export function rowToMember(row: WorkspaceMemberRow): WorkspaceMember {
+type ExceptionRow = {
+  user_id: string
+  permission: WorkspacePermission
+  allowed: boolean
+}
+
+function rowToMember(
+  row: WorkspaceMemberRow,
+  exceptions: ExceptionRow[],
+): WorkspaceMember {
   return {
     id: row.id,
     workspaceId: row.workspace_id,
     userId: row.user_id,
     role: row.role,
+    jobTitle: row.job_title ?? null,
+    exceptions: Object.fromEntries(
+      exceptions
+        .filter(exception => exception.user_id === row.user_id)
+        .map(exception => [exception.permission, exception.allowed]),
+    ),
     joinedAt: row.joined_at,
     fullName: row.profiles?.full_name ?? null,
     email: row.profiles?.email ?? null,
@@ -76,6 +96,36 @@ export function rowToMember(row: WorkspaceMemberRow): WorkspaceMember {
   }
 }
 
+function isMissingTable(error: { code?: string }): boolean {
+  return error.code === 'PGRST205' || error.code === '42P01'
+}
+
+// The members of a workspace and how each differs from the team's settings.
+// Null when that could not be read (offline, server error).
+export async function fetchWorkspaceMembers(
+  workspaceId: string,
+): Promise<WorkspaceMember[] | null> {
+  const supabase = createClient()
+  const [list, exceptions] = await Promise.all([
+    supabase
+      .from('workspace_members')
+      .select('*, profiles(full_name, email, avatar_url)')
+      .eq('workspace_id', workspaceId)
+      .order('joined_at', { ascending: true }),
+    // Row-level security leaves out what is not the caller's to see.
+    supabase
+      .from('workspace_member_permissions')
+      .select('user_id, permission, allowed')
+      .eq('workspace_id', workspaceId),
+  ])
+  if (list.error || !list.data) return null
+  // No table is the database before the team access migration. Any other
+  // failure leaves what this person may do unknown.
+  if (exceptions.error && !isMissingTable(exceptions.error)) return null
+  const rows = (exceptions.data ?? []) as ExceptionRow[]
+  return (list.data as WorkspaceMemberRow[]).map(row => rowToMember(row, rows))
+}
+
 const NO_DETAIL: WorkspaceDetail = { workspace: null, members: [] }
 const LOAD_MESSAGE =
   "Couldn't load this workspace — it may not exist, or you may not be a member."
@@ -88,6 +138,15 @@ const REFRESH_MESSAGE =
 // about access, so it must never remove what is cached.
 function isNoAccess(error: { code?: string } | null): boolean {
   return error?.code === 'PGRST116' || error?.code === '42501'
+}
+
+// A change that row-level security leaves out is not an error, just no rows.
+function whyNotSaved(
+  error: { code?: string; message: string } | null,
+  rows: unknown[] | null,
+): string | null {
+  if (error) return accessErrorMessage(error, error.message)
+  return rows?.length ? null : ACCESS_LOST
 }
 
 // Single-workspace detail: the workspace row, its member list (with profile
@@ -219,22 +278,11 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
       confirm(NO_DETAIL)
     }
 
-    // null when the member list could not be read (offline, server error).
-    const readMembers = async (workspaceId: string) => {
-      const { data, error } = await supabase
-        .from('workspace_members')
-        .select('*, profiles(full_name, email, avatar_url)')
-        .eq('workspace_id', workspaceId)
-        .order('joined_at', { ascending: true })
-      if (error || !data) return null
-      return (data as WorkspaceMemberRow[]).map(rowToMember)
-    }
-
     // Realtime payloads carry only the raw row (no embedded profiles
     // join), so a member-joined/removed event just triggers a fresh
     // fetch of the full list rather than trying to merge a partial row.
     const refreshMembers = async (workspaceId: string) => {
-      const list = await readMembers(workspaceId)
+      const list = await fetchWorkspaceMembers(workspaceId)
       if (cancelled || !list) return
       // Once removed, row-level security hides the list from the caller: a
       // confirmed list that no longer includes them means access is gone.
@@ -279,7 +327,7 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
       setDetail(current => ({ ...current, workspace: loaded }))
       cacheIdentity(loaded)
 
-      const list = await readMembers(loaded.id)
+      const list = await fetchWorkspaceMembers(loaded.id)
       if (cancelled) return
       if (list) setMembersConfirmedKey(fetchKey)
       // A member list that could not be read keeps what was shown (cached, or
@@ -308,8 +356,19 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
         if (!cancelled) void refreshMembers(loaded.id)
       }, REALTIME_COALESCE_MS)
 
-      // The workspace row itself: a rename, timezone or accent change made by
-      // someone else lands here without a reload.
+      const showRow = (row: WorkspaceRow) => {
+        if (cancelled) return
+        const updated = rowToWorkspace(row)
+        setDetail(current =>
+          current.workspace?.id === updated.id
+            ? { ...current, workspace: updated }
+            : current,
+        )
+        cacheIdentity(updated)
+      }
+
+      // The workspace row itself: a rename, a change to its accent or to what
+      // Members may do, made by someone else, lands here without a reload.
       rowChannel = supabase
         .channel(`workspace-row-${loaded.id}`)
         .on(
@@ -320,20 +379,21 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
             table: 'workspaces',
             filter: `id=eq.${loaded.id}`,
           },
-          payload => {
-            if (cancelled) return
-            const updated = rowToWorkspace(payload.new as WorkspaceRow)
-            setDetail(current =>
-              current.workspace?.id === updated.id
-                ? { ...current, workspace: updated }
-                : current,
-            )
-            cacheIdentity(updated)
-          },
+          payload => showRow(payload.new as WorkspaceRow),
         )
         .subscribe(trackChannelStatus(`workspace-row-${loaded.id}`))
 
-      stopResync = onResync(() => void refreshMembers(loaded.id))
+      stopResync = onResync(() => {
+        void refreshMembers(loaded.id)
+        void supabase
+          .from('workspaces')
+          .select('*')
+          .eq('id', loaded.id)
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data) showRow(data as WorkspaceRow)
+          })
+      })
     })
 
     return () => {
@@ -374,13 +434,13 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
   const updateWorkspace = async (patch: WorkspacePatch) => {
     if (!workspace) return { success: false as const, error: 'Not loaded.' }
     const supabase = createClient()
-    const { error: updateError } = await supabase
+    const { data, error: updateError } = await supabase
       .from('workspaces')
       .update(workspacePatchToRow(patch))
       .eq('id', workspace.id)
-    if (updateError) {
-      return { success: false as const, error: updateError.message }
-    }
+      .select('id')
+    const problem = whyNotSaved(updateError, data)
+    if (problem) return { success: false as const, error: problem }
     const updated = { ...workspace, ...patch }
     setDetail(current => ({ ...current, workspace: updated }))
     cacheIdentity(updated)
@@ -390,14 +450,14 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
   const removeMember = async (memberUserId: string) => {
     if (!workspace) return { success: false as const, error: 'Not loaded.' }
     const supabase = createClient()
-    const { error: deleteError } = await supabase
+    const { data, error: deleteError } = await supabase
       .from('workspace_members')
       .delete()
       .eq('workspace_id', workspace.id)
       .eq('user_id', memberUserId)
-    if (deleteError) {
-      return { success: false as const, error: deleteError.message }
-    }
+      .select('id')
+    const problem = whyNotSaved(deleteError, data)
+    if (problem) return { success: false as const, error: problem }
     setDetail(current => ({
       ...current,
       members: current.members.filter(m => m.userId !== memberUserId),
@@ -405,29 +465,21 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     return { success: true as const }
   }
 
-  const updateMemberAvailability = async (
+  const updateMember = async (
     memberId: string,
-    patch: MemberAvailabilityPatch,
+    patch: Partial<WorkspaceMember>,
+    row: Record<string, unknown>,
   ) => {
     if (!workspace) return { success: false as const, error: 'Not loaded.' }
     const supabase = createClient()
-    const { error: updateError } = await supabase
+    const { data, error: updateError } = await supabase
       .from('workspace_members')
-      .update({
-        working_hours_start: patch.workingHoursStart,
-        working_hours_end: patch.workingHoursEnd,
-        working_timezone: patch.workingTimezone,
-        working_days: patch.workingDays,
-        standup_availability_start: patch.standupAvailabilityStart,
-        standup_availability_end: patch.standupAvailabilityEnd,
-        standup_availability_days: patch.standupAvailabilityDays,
-        minimum_working_minutes: patch.minimumWorkingMinutes,
-      })
+      .update(row)
       .eq('workspace_id', workspace.id)
       .eq('id', memberId)
-    if (updateError) {
-      return { success: false as const, error: updateError.message }
-    }
+      .select('id')
+    const problem = whyNotSaved(updateError, data)
+    if (problem) return { success: false as const, error: problem }
     setDetail(current => ({
       ...current,
       members: current.members.map(member =>
@@ -436,6 +488,28 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     }))
     return { success: true as const }
   }
+
+  const updateMemberAvailability = (
+    memberId: string,
+    patch: MemberAvailabilityPatch,
+  ) =>
+    updateMember(memberId, patch, {
+      working_hours_start: patch.workingHoursStart,
+      working_hours_end: patch.workingHoursEnd,
+      working_timezone: patch.workingTimezone,
+      working_days: patch.workingDays,
+      standup_availability_start: patch.standupAvailabilityStart,
+      standup_availability_end: patch.standupAvailabilityEnd,
+      standup_availability_days: patch.standupAvailabilityDays,
+      minimum_working_minutes: patch.minimumWorkingMinutes,
+    })
+
+  const updateJobTitle = (memberId: string, title: string) => {
+    const jobTitle = title.trim() || null
+    return updateMember(memberId, { jobTitle }, { job_title: jobTitle })
+  }
+
+  const teamAccess = useTeamAccess({ workspace, setDetail })
 
   return {
     workspace,
@@ -447,5 +521,7 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     updateWorkspace,
     removeMember,
     updateMemberAvailability,
+    updateJobTitle,
+    ...teamAccess,
   }
 }

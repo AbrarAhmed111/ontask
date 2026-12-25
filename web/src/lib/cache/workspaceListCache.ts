@@ -44,6 +44,10 @@ export function isWorkspace(value: unknown): value is Workspace {
     (value.eventsFeaturedEventId === undefined ||
       value.eventsFeaturedEventId === null ||
       typeof value.eventsFeaturedEventId === 'string') &&
+    // Optional: cached before team access existed.
+    (value.memberPermissions === undefined ||
+      value.memberPermissions === null ||
+      Array.isArray(value.memberPermissions)) &&
     typeof value.accent === 'string' &&
     typeof value.createdAt === 'string' &&
     typeof value.updatedAt === 'string'

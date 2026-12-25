@@ -45,7 +45,7 @@ const workspaceRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-const memberRow = (userId: string, role: 'owner' | 'member') => ({
+const memberRow = (userId: string, role: 'owner' | 'admin' | 'member') => ({
   id: `member-${userId}`,
   workspace_id: 'ws-1',
   user_id: userId,
@@ -387,5 +387,157 @@ describe('useWorkspace: account isolation', () => {
     release()
     await settle()
     expect(theirs.result.current.workspace?.name).toBe('THEIR-WORKSPACE')
+  })
+})
+
+describe('useWorkspace: who may do what', () => {
+  const person = (visit: ReturnType<typeof mountAs>, userId: string) =>
+    visit.result.current.members.find(m => m.userId === userId)
+
+  it('reads what Members may do and who differs from it', async () => {
+    seedServer()
+    fakeSupabase.setRows('workspaces', [
+      workspaceRow({ member_permissions: ['manage_goals'] }),
+    ])
+    fakeSupabase.setRows('workspace_member_permissions', [
+      {
+        workspace_id: 'ws-1',
+        user_id: OTHER,
+        permission: 'assign_others',
+        allowed: true,
+      },
+    ])
+    const visit = mountAs(ME)
+    await settle()
+    expect(visit.result.current.workspace?.memberPermissions).toEqual([
+      'manage_goals',
+    ])
+    expect(person(visit, OTHER)?.exceptions).toEqual({ assign_others: true })
+    expect(person(visit, ME)?.exceptions).toEqual({})
+  })
+
+  it('knows a database without the migration from one with nothing allowed', async () => {
+    seedServer()
+    const visit = mountAs(ME)
+    await settle()
+    expect(visit.result.current.workspace?.memberPermissions).toBeNull()
+  })
+
+  it('leaves the role unknown while the exceptions cannot be read', async () => {
+    seedServer()
+    fakeSupabase.failReads('workspace_member_permissions', true)
+    const visit = mountAs(ME)
+    await settle()
+    expect(visit.result.current.workspace?.name).toBe('Team')
+    expect(visit.result.current.role).toBeNull()
+  })
+
+  it('gives somebody a role and exceptions, and shows it at once', async () => {
+    seedServer()
+    const visit = mountAs(ME)
+    await settle()
+    await act(async () => {
+      await visit.result.current.setMemberAccess(OTHER, {
+        exceptions: { manage_goals: false },
+      })
+    })
+    expect(fakeSupabase.rpcCalls.at(-1)).toEqual({
+      name: 'set_workspace_member_access',
+      args: {
+        p_workspace_id: 'ws-1',
+        p_user_id: OTHER,
+        p_role: null,
+        p_exceptions: { manage_goals: false },
+      },
+    })
+    expect(person(visit, OTHER)).toMatchObject({
+      role: 'member',
+      exceptions: { manage_goals: false },
+    })
+
+    // An Admin may do everything: nothing is left of the exceptions.
+    await act(async () => {
+      await visit.result.current.setMemberAccess(OTHER, {
+        role: 'admin',
+        exceptions: { manage_goals: false },
+      })
+    })
+    expect(person(visit, OTHER)).toMatchObject({
+      role: 'admin',
+      exceptions: {},
+    })
+  })
+
+  it('saves what Members may do, team events included', async () => {
+    seedServer()
+    const visit = mountAs(ME)
+    await settle()
+    await act(async () => {
+      await visit.result.current.setMemberPermissions([
+        'manage_goals',
+        'create_events',
+      ])
+    })
+    expect(fakeSupabase.rpcCalls.at(-1)?.args.p_permissions).toEqual([
+      'manage_goals',
+      'create_events',
+    ])
+    expect(visit.result.current.workspace).toMatchObject({
+      memberPermissions: ['manage_goals'],
+      eventsMembersCanCreate: true,
+    })
+  })
+
+  it('hands the workspace over: the new Owner in, the old one an Admin', async () => {
+    seedServer()
+    const visit = mountAs(ME)
+    await settle()
+    await act(async () => {
+      await visit.result.current.transferOwnership(OTHER)
+    })
+    expect(visit.result.current.workspace?.ownerId).toBe(OTHER)
+    expect(person(visit, OTHER)?.role).toBe('owner')
+    expect(person(visit, ME)?.role).toBe('admin')
+    expect(visit.result.current.role).toBe('admin')
+  })
+
+  it('changes nothing on screen when the database refuses', async () => {
+    seedServer()
+    fakeSupabase.onRpc('transfer_workspace_ownership', () => ({
+      error: { code: '42501', message: 'not allowed' },
+    }))
+    const visit = mountAs(ME)
+    await settle()
+    let answer: unknown
+    await act(async () => {
+      answer = await visit.result.current.transferOwnership(OTHER)
+    })
+    expect(answer).toEqual({
+      success: false,
+      error: 'You no longer have permission to do this.',
+    })
+    expect(person(visit, ME)?.role).toBe('owner')
+  })
+
+  it('takes an update that changed no row for a refusal', async () => {
+    seedServer()
+    const visit = mountAs(ME)
+    await settle()
+    let answer: unknown
+    await act(async () => {
+      answer = await visit.result.current.updateJobTitle(
+        `member-${OTHER}`,
+        '  Designer ',
+      )
+    })
+    expect(answer).toEqual({ success: true })
+    expect(person(visit, OTHER)?.jobTitle).toBe('Designer')
+
+    fakeSupabase.setRows('workspace_members', [])
+    await act(async () => {
+      answer = await visit.result.current.updateJobTitle(`member-${OTHER}`, 'X')
+    })
+    expect(answer).toMatchObject({ success: false })
+    expect(person(visit, OTHER)?.jobTitle).toBe('Designer')
   })
 })

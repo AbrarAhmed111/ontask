@@ -1,6 +1,18 @@
 import type { SlackNotificationSettings } from '@/lib/integrations/slack/slackEventCategories'
 
-export type WorkspaceRole = 'owner' | 'member'
+// One Owner, any number of Admins, and Members. What each may do is decided in
+// lib/access.ts, and by the database
+// (supabase/migrations/20261226130000_team_access.sql).
+export type WorkspaceRole = 'owner' | 'admin' | 'member'
+
+export type WorkspacePermission =
+  | 'invite_members'
+  | 'manage_goals'
+  | 'assign_others'
+  | 'edit_others_tasks'
+  | 'delete_others_work'
+  | 'manage_library'
+  | 'create_events'
 
 // A `personal` workspace is the single, private, owner-only workspace every
 // registered user gets automatically; `shared` workspaces are the
@@ -20,7 +32,7 @@ export type Workspace = {
   ownerId: string
   timezone: string
   // The workspace-local time of day (e.g. "12:00:00") the automatic Daily
-  // Report is generated at -- owner-configurable, defaults to noon.
+  // Report is generated at -- set by the Owner or an Admin, noon at first.
   reportTime: string
   // Whether the automatic Daily Report runs for this workspace at all. Owner-
   // configurable; off by default for a personal workspace, on for a shared one
@@ -36,8 +48,8 @@ export type Workspace = {
   // page and stops every reminder in the workspace; the Overview pair decide
   // whether the next event (and its live countdown) is shown there;
   // `eventsNotificationsEnabled` stops workspace-event reminders and change
-  // notices (personal events keep reminding); `eventsMembersCanCreate` off
-  // leaves creating workspace events to the owner.
+  // notices (personal events keep reminding); `eventsMembersCanCreate` is the
+  // Members' "create team events" permission, kept in its older column.
   eventsEnabled: boolean
   eventsOverviewEnabled: boolean
   eventsCountdownEnabled: boolean
@@ -47,16 +59,26 @@ export type Workspace = {
   // null for the next one (supabase/migrations/20260927130000). Only ever a
   // workspace event of this workspace; see pickOverviewEvent in lib/events.ts.
   eventsFeaturedEventId?: string | null
+  // What Members may do, apart from creating events (above). Null until the
+  // team access migration is applied: then there is nothing to set.
+  memberPermissions?: WorkspacePermission[] | null
   accent: string
   createdAt: string
   updatedAt: string
 }
+
+export type PermissionExceptions = Partial<Record<WorkspacePermission, boolean>>
 
 export type WorkspaceMember = {
   id: string
   workspaceId: string
   userId: string
   role: WorkspaceRole
+  // What they do here, in their own words ("Software Engineer").
+  jobTitle?: string | null
+  // Where this Member differs from the team's settings. Only the Owner, Admins
+  // and the person themselves can read it; for anyone else it stays empty.
+  exceptions?: PermissionExceptions
   joinedAt: string
   fullName: string | null
   email: string | null
@@ -111,6 +133,8 @@ export type WorkspaceInvitation = {
   inviterName: string | null
   invitedEmail: string
   invitedUserId: string | null
+  // What they become when they accept. Absent until the team access migration.
+  role?: 'admin' | 'member'
   message: string | null
   status: InvitationStatus
   rejectionReason: string | null

@@ -1,4 +1,8 @@
-import { Workspace, WorkspaceType } from '@/types/workspace'
+import {
+  Workspace,
+  WorkspacePermission,
+  WorkspaceType,
+} from '@/types/workspace'
 
 // Every user's Personal Workspace lives at the same URL:
 // /workspaces/personal-workspace. It's an alias, not the row's stored slug
@@ -31,6 +35,8 @@ export type WorkspaceRow = {
   events_members_can_create?: boolean
   // Absent until migration 20260927130000 is applied.
   events_featured_event_id?: string | null
+  // Absent until the team access migration is applied.
+  member_permissions?: WorkspacePermission[]
   accent: string
   created_at: string
   updated_at: string
@@ -58,13 +64,14 @@ export function rowToWorkspace(row: WorkspaceRow): Workspace {
     eventsNotificationsEnabled: row.events_notifications_enabled ?? true,
     eventsMembersCanCreate: row.events_members_can_create ?? true,
     eventsFeaturedEventId: row.events_featured_event_id ?? null,
+    memberPermissions: row.member_permissions ?? null,
     accent: row.accent,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
 }
 
-// The fields of a workspace its owner can change after creation.
+// The fields of a workspace the Owner and Admins can change after creation.
 export type WorkspacePatch = Partial<
   Pick<
     Workspace,

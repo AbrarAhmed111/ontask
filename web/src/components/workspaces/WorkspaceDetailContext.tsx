@@ -5,6 +5,7 @@ import type { AuthUser } from '@/hooks/useAuth'
 import type { useWorkspace } from '@/hooks/useWorkspace'
 import type { useWorkspaceInvitations } from '@/hooks/useWorkspaceInvitations'
 import type { useWorkspaceSlack } from '@/hooks/useWorkspaceSlack'
+import type { Can } from '@/lib/access'
 import type { SlackChannel } from '@/lib/integrations/slack/slackClient'
 import type {
   SlackStatusData,
@@ -25,6 +26,11 @@ export type WorkspaceDetailContextValue = {
   members: WorkspaceMember[]
   role: WorkspaceRole | null
   isOwner: boolean
+  // The Owner or an Admin: settings, integrations, other people's access.
+  isAdmin: boolean
+  // What this person may do here (lib/access.ts). Ask this, not the role, for
+  // anything in the permissions list.
+  can: Can
   // True for the user's Personal Workspace: private, owner-only, no members
   // or invitations, no assigning tasks to anyone else. Components that only
   // make sense with collaborators check this instead of guessing from the
@@ -37,6 +43,10 @@ export type WorkspaceDetailContextValue = {
   updateMemberAvailability: ReturnType<
     typeof useWorkspace
   >['updateMemberAvailability']
+  updateJobTitle: ReturnType<typeof useWorkspace>['updateJobTitle']
+  setMemberAccess: ReturnType<typeof useWorkspace>['setMemberAccess']
+  setMemberPermissions: ReturnType<typeof useWorkspace>['setMemberPermissions']
+  transferOwnership: ReturnType<typeof useWorkspace>['transferOwnership']
   onlineUserIds: Set<string>
   workSessionsByUserId: Map<string, WorkSession>
   activeTasksByUserId: Map<string, WorkspaceTask>
@@ -84,6 +94,14 @@ export const WorkspaceDetailContext =
 // outside one — returns null instead of throwing.
 export function useOptionalWorkspaceDetail() {
   return useContext(WorkspaceDetailContext)
+}
+
+const ANYTHING: Can = () => true
+
+// `can` for a component that may also render outside a workspace layout, where
+// nothing is known to hide.
+export function useCan(): Can {
+  return useContext(WorkspaceDetailContext)?.can ?? ANYTHING
 }
 
 export function useWorkspaceDetail() {

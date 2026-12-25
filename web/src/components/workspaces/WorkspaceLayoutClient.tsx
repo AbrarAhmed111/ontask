@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useState,
   useTransition,
 } from 'react'
@@ -32,6 +33,7 @@ import {
   WorkspaceDetailContextValue,
 } from '@/components/workspaces/WorkspaceDetailContext'
 import type { AuthUser } from '@/hooks/useAuth'
+import { Can, isAdminRole, whatIMay } from '@/lib/access'
 import { useAppSelector } from '@/lib/redux/hooks'
 import {
   CachedWorkspaceIdentity,
@@ -127,6 +129,10 @@ export function WorkspaceLayout({
     updateWorkspace,
     removeMember,
     updateMemberAvailability,
+    updateJobTitle,
+    setMemberAccess,
+    setMemberPermissions,
+    transferOwnership,
   } = useWorkspace(workspaceSlug, user)
   // A failed refresh leaves the last copy on screen (it never replaces the page,
   // unlike `error`); say so once, so an out-of-date view isn't mistaken for a
@@ -165,6 +171,12 @@ export function WorkspaceLayout({
   const isPersonal = workspace
     ? workspace.type === 'personal'
     : workspaceSlug === PERSONAL_WORKSPACE_SLUG
+  // In a Personal Workspace there is nobody to ask.
+  const me = members.find(member => member.userId === user.id)
+  const can = useMemo<Can>(
+    () => (isPersonal ? () => true : whatIMay(workspace, me, role)),
+    [isPersonal, workspace, me, role],
+  )
   // A personal workspace has no invitations and only ever one member (you),
   // so its invitation list and presence channel are never even opened.
   const collaborationWorkspaceId = isPersonal ? '' : workspaceId
@@ -280,12 +292,18 @@ export function WorkspaceLayout({
     members,
     role,
     isOwner,
+    isAdmin: isAdminRole(role),
+    can,
     isPersonal,
     ready,
     error,
     updateWorkspace,
     removeMember,
     updateMemberAvailability,
+    updateJobTitle,
+    setMemberAccess,
+    setMemberPermissions,
+    transferOwnership,
     onlineUserIds,
     workSessionsByUserId: workSessions.byUserId,
     activeTasksByUserId,
@@ -344,7 +362,9 @@ export function WorkspaceLayout({
             onSectionChange={handleSectionChange}
             isPersonal={isPersonal}
             onInvite={
-              isOwner && !isPersonal ? () => setInviting(true) : undefined
+              can('invite_members') && !isPersonal
+                ? () => setInviting(true)
+                : undefined
             }
             onLogout={onLogout}
           >
