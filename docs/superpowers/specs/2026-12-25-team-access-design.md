@@ -1,6 +1,6 @@
 # Team access: design
 
-Status: waiting for approval. Part 4 of the nine-part plan to make OnTask work
+Status: approved 2026-12-25. Part 4 of the nine-part plan to make OnTask work
 for both personal and team use. Projects and clients (Part 5) and messaging
 (Part 7) build on it.
 
@@ -59,15 +59,15 @@ cannot lock each other out. The Owner cannot leave without handing over first.
 
 ## Permissions
 
-| Permission                                | For Members at first        | When it is off                                                                                                                                                           |
-| ----------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Invite people                             | Off                         | Cannot send or cancel invitations. When on, they can invite Members, not Admins                                                                                          |
-| Create and edit Goals                     | On                          | Can open Goals and add tasks to them, but not change or delete any, their own included                                                                                   |
-| Assign work to other people               | On                          | Can put themselves on a task, or take themselves off                                                                                                                     |
-| Edit other people's tasks                 | On                          | Can edit, and link as blockers, only tasks they created, are on, or that nobody is on. Reordering the list and "Clear completed" are hidden: both touch everyone's tasks |
-| Delete other people's work                | Off                         | As today: only tasks they created or are assigned to, and their own Goals, ideas and files                                                                               |
-| Manage labels, templates and shared views | Off                         | Can add them, and change their own templates and views                                                                                                                   |
-| Create team events                        | As the workspace has it now | Personal events only                                                                                                                                                     |
+| Permission                                | For Members at first        | When it is off                                                                                                                                                                                    |
+| ----------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Invite people                             | Off                         | Cannot send or cancel invitations. When on, they can invite Members, not Admins                                                                                                                   |
+| Create and edit Goals                     | On                          | Can open Goals and add tasks to them, but not change or delete any, their own included                                                                                                            |
+| Assign work to other people               | On                          | Can put themselves on a task they may edit, or take themselves off                                                                                                                                |
+| Edit other people's tasks                 | On                          | Can edit only tasks they created, are on, or that nobody is on. The same goes for saying what a task waits for. Reordering the list and "Clear completed" are hidden: both touch everyone's tasks |
+| Delete other people's work                | Off                         | As today: only tasks they created or are assigned to, and their own Goals, ideas and files                                                                                                        |
+| Manage labels, templates and shared views | Off                         | Can add them, and change their own templates and views                                                                                                                                            |
+| Create team events                        | As the workspace has it now | Personal events only                                                                                                                                                                              |
 
 The first column matches today's behaviour. The Events switch in Settings moves
 to this list and keeps its value.
