@@ -20,6 +20,8 @@ type GoalRow = {
   status: GoalStatus
   created_by: string
   target_date: string | null
+  // Absent until the projects migration is applied.
+  project_id?: string | null
   position: number
   created_at: string
   updated_at: string
@@ -54,6 +56,7 @@ function rowToGoal(row: GoalRow): Goal {
     status: row.status,
     createdBy: row.created_by,
     targetDate: row.target_date,
+    projectId: row.project_id ?? null,
     position: row.position,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -67,6 +70,7 @@ export type GoalFormValues = {
   description: string
   targetDate: string
   ideaId?: string
+  projectId?: string
 }
 
 const NO_GOALS: Goal[] = []
@@ -212,6 +216,7 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
     const description = form.description.trim() || null
     const targetDate = form.targetDate || null
     const ideaId = form.ideaId || null
+    const projectId = form.projectId || null
 
     setGoals(current => [
       ...current,
@@ -224,6 +229,7 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
         status: 'active',
         createdBy: userId,
         targetDate,
+        projectId,
         position: (current[current.length - 1]?.position ?? 0) + 1000,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -243,6 +249,7 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
         description,
         created_by: userId,
         target_date: targetDate,
+        ...(projectId && { project_id: projectId }),
       })
       .then(({ error: insertError }) => {
         if (insertError) {
@@ -259,7 +266,15 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
   const updateGoal = (
     id: string,
     update: Partial<
-      Pick<Goal, 'name' | 'description' | 'targetDate' | 'status' | 'ideaId'>
+      Pick<
+        Goal,
+        | 'name'
+        | 'description'
+        | 'targetDate'
+        | 'status'
+        | 'ideaId'
+        | 'projectId'
+      >
     >,
   ) => {
     if (!userId) return
@@ -273,6 +288,7 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
     if (update.targetDate !== undefined) row.target_date = update.targetDate
     if (update.status !== undefined) row.status = update.status
     if (update.ideaId !== undefined) row.idea_id = update.ideaId
+    if (update.projectId !== undefined) row.project_id = update.projectId
     if (Object.keys(row).length === 0) return
     const supabase = createClient()
     void supabase

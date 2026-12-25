@@ -288,7 +288,7 @@ describe('Access for one person', () => {
   it('starts from the team settings and what was changed for them', () => {
     const view = open()
     expect(view.on('Invite people')).toBe(true)
-    expect(view.on('Create and edit Goals')).toBe(true)
+    expect(view.on('Create and edit Projects and Goals')).toBe(true)
     expect(view.on('Assign work to other people')).toBe(false)
     expect(view.on('Delete other people’s work')).toBe(false)
     expect(view.page().match(/Changed for Sam/g)).toHaveLength(2)
@@ -297,7 +297,7 @@ describe('Access for one person', () => {
   it('saves only what differs from the team, and only on Save', async () => {
     const view = open()
     view.set('Assign work to other people', true)
-    view.set('Create and edit Goals', false)
+    view.set('Create and edit Projects and Goals', false)
     expect(onSave).not.toHaveBeenCalled()
     await view.submit()
     saved({ invite_members: true, manage_goals: false })

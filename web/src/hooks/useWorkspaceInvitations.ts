@@ -1,9 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AuthUser } from '@/hooks/useAuth'
-import { InvitationStatus, WorkspaceInvitation } from '@/types/workspace'
+import {
+  ClientAccess,
+  InvitationStatus,
+  WorkspaceInvitation,
+} from '@/types/workspace'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 import { onResync } from '@/lib/realtime/onResync'
@@ -17,7 +21,10 @@ type InvitationRow = {
   invited_email: string
   invited_user_id: string | null
   // Absent until the team access migration is applied.
-  role?: 'admin' | 'member'
+  role?: 'admin' | 'member' | 'client'
+  // Absent until the projects migration is applied.
+  project_id?: string | null
+  client_access?: ClientAccess[] | null
   message: string | null
   status: InvitationStatus
   rejection_reason: string | null
@@ -36,6 +43,8 @@ function rowToInvitation(row: InvitationRow): WorkspaceInvitation {
     invitedEmail: row.invited_email,
     invitedUserId: row.invited_user_id,
     role: row.role ?? 'member',
+    projectId: row.project_id ?? null,
+    clientAccess: row.client_access ?? [],
     message: row.message,
     status: row.status,
     rejectionReason: row.rejection_reason,
@@ -46,14 +55,22 @@ function rowToInvitation(row: InvitationRow): WorkspaceInvitation {
 }
 
 // Invitations sent FOR a given workspace: who's been invited, and what became
-// of it. Row-level security shows a Member who may not invite people only the
+// of it. `invitations` are those to the workspace itself; `clientInvitations`
+// are to one project only. Row-level security shows a Member who may not invite people only the
 // pending ones.
 export function useWorkspaceInvitations(
   workspaceId: string,
   user: AuthUser | null,
 ) {
   const userId = user?.id
-  const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([])
+  const [sent, setInvitations] = useState<WorkspaceInvitation[]>([])
+  const [invitations, clientInvitations] = useMemo(
+    () => [
+      sent.filter(invitation => invitation.role !== 'client'),
+      sent.filter(invitation => invitation.role === 'client'),
+    ],
+    [sent],
+  )
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -125,17 +142,20 @@ export function useWorkspaceInvitations(
     }
   }, [userId, workspaceId])
 
+  // `client` makes it an invitation to that project instead of the workspace.
   const inviteByEmail = async (
     email: string,
     message: string,
     role: 'admin' | 'member' = 'member',
+    client?: { projectId: string; access: ClientAccess[] },
   ) => {
     if (!userId) return { success: false as const, error: 'Not signed in.' }
     const normalized = email.trim().toLowerCase()
     if (
-      invitations.some(
+      sent.some(
         inv =>
           inv.status === 'pending' &&
+          (inv.projectId ?? null) === (client?.projectId ?? null) &&
           inv.invitedEmail.toLowerCase() === normalized,
       )
     ) {
@@ -153,6 +173,11 @@ export function useWorkspaceInvitations(
         invited_email: normalized,
         message: message.trim() || null,
         ...(role === 'admin' && { role }),
+        ...(client && {
+          role: 'client',
+          project_id: client.projectId,
+          client_access: client.access,
+        }),
       })
       .select('*')
       .single()
@@ -221,6 +246,7 @@ export function useWorkspaceInvitations(
 
   return {
     invitations,
+    clientInvitations,
     ready,
     error,
     inviteByEmail,

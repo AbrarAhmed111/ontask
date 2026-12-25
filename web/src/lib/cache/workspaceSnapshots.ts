@@ -1,11 +1,15 @@
 import { field, isArrayOf, isShape } from '@/lib/cache/validate'
 import { isWorkspace } from '@/lib/cache/workspaceListCache'
 import type { TaskView } from '@/lib/tasks/taskFilters'
+import type { ProjectList } from '@/lib/projects/projects'
 import type { ActivityEvent } from '@/hooks/useWorkspaceActivity'
 import type {
   GithubAccount,
   GithubConnection,
   Goal,
+  GoalProgress,
+  Project,
+  ProjectMember,
   TaskDevelopment,
   NotificationWithWorkspace,
   SlackStatusData,
@@ -109,8 +113,61 @@ const isGoal = isShape<Goal>({
   updatedAt: field.string,
   completedAt: field.nullableString,
   archivedAt: field.nullableString,
+  projectId: { kind: 'string', optional: true, nullable: true },
   repository: { kind: 'object', optional: true, nullable: true },
 })
+
+const isProjectList = (value: unknown): value is ProjectList =>
+  isShape<{ projects: unknown; members: unknown; progress: unknown }>({
+    projects: field.array,
+    members: field.array,
+    progress: field.array,
+  })(value) &&
+  isArrayOf(
+    isShape<Project>({
+      id: field.string,
+      workspaceId: field.string,
+      name: field.string,
+      description: field.nullableString,
+      clientName: field.nullableString,
+      status: field.oneOf(
+        'planned',
+        'active',
+        'on_hold',
+        'completed',
+        'archived',
+      ),
+      health: {
+        ...field.oneOf('on_track', 'at_risk', 'off_track'),
+        nullable: true,
+      },
+      startOn: field.nullableString,
+      dueOn: field.nullableString,
+      isPrivate: field.boolean,
+      createdBy: field.nullableString,
+      createdAt: field.string,
+      completedAt: field.nullableString,
+    }),
+  )(value.projects) &&
+  isArrayOf(
+    isShape<ProjectMember>({
+      projectId: field.string,
+      userId: field.string,
+      role: field.nullableString,
+      isLead: field.boolean,
+    }),
+  )(value.members) &&
+  isArrayOf(
+    isShape<GoalProgress>({
+      goalId: field.string,
+      projectId: field.string,
+      total: field.number,
+      done: field.number,
+      overdue: field.number,
+      blocked: field.number,
+      workedSeconds: field.number,
+    }),
+  )(value.progress)
 
 const isLabel = isShape<WorkspaceLabel>({
   id: field.string,
@@ -257,6 +314,7 @@ const isResource = isShape<WorkspaceResource>({
   id: field.string,
   workspaceId: field.string,
   goalId: field.nullableString,
+  projectId: { kind: 'string', optional: true, nullable: true },
   uploadedBy: field.string,
   fileName: field.string,
   fileType: field.string,
@@ -394,6 +452,7 @@ export const SNAPSHOTS = {
   workspaceDetail: descriptor('workspace-detail', isWorkspaceDetail),
   tasks: descriptor('tasks', isArrayOf(isTask)),
   goals: descriptor('goals', isArrayOf(isGoal)),
+  projects: descriptor('projects', isProjectList),
   labels: descriptor('labels', isArrayOf(isLabel)),
   taskViews: descriptor('task-views', isArrayOf(isTaskView)),
   ideas: descriptor('ideas', isArrayOf(isIdea)),

@@ -26,12 +26,12 @@ export const PERMISSIONS: {
   {
     key: 'invite_members',
     label: 'Invite people',
-    hint: 'Send and cancel invitations for new Members.',
+    hint: 'Send and cancel invitations for new Members, and for clients of a project.',
   },
   {
     key: 'manage_goals',
-    label: 'Create and edit Goals',
-    hint: 'Without it they can still open Goals and add tasks to them.',
+    label: 'Create and edit Projects and Goals',
+    hint: 'Without it they can still open them and add tasks. A project’s lead can always change that project.',
   },
   {
     key: 'assign_others',

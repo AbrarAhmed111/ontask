@@ -113,3 +113,31 @@ it('drops one that was turned down, which a Member hears of only from the activi
   await settle()
   expect(hook.current.invitations).toHaveLength(0)
 })
+
+it('keeps clients of a project apart from those who join the workspace', async () => {
+  fakeSupabase.setRows('workspace_invitations', [
+    row(),
+    row({
+      id: 'i2',
+      role: 'client',
+      project_id: 'p1',
+      client_access: ['tasks'],
+    }),
+  ])
+  const hook = await mount()
+  expect(hook.current.invitations.map(i => i.id)).toEqual(['i1'])
+  expect(hook.current.clientInvitations).toMatchObject([
+    { id: 'i2', projectId: 'p1', clientAccess: ['tasks'] },
+  ])
+  await during(() =>
+    hook.current.inviteByEmail('c@x.co', '', 'member', {
+      projectId: 'p1',
+      access: ['comment'],
+    }),
+  )
+  expect(fakeSupabase.writes.at(-1)?.value).toMatchObject({
+    role: 'client',
+    project_id: 'p1',
+    client_access: ['comment'],
+  })
+})

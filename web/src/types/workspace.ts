@@ -134,7 +134,11 @@ export type WorkspaceInvitation = {
   invitedEmail: string
   invitedUserId: string | null
   // What they become when they accept. Absent until the team access migration.
-  role?: 'admin' | 'member'
+  role?: 'admin' | 'member' | 'client'
+  // For a client: the one project they are invited to, and what they get to see.
+  projectId?: string | null
+  projectName?: string | null
+  clientAccess?: ClientAccess[]
   message: string | null
   status: InvitationStatus
   rejectionReason: string | null
@@ -352,6 +356,8 @@ export type Goal = {
   status: GoalStatus
   createdBy: string
   targetDate: string | null
+  // The project it is part of, if any.
+  projectId?: string | null
   position: number
   createdAt: string
   updatedAt: string
@@ -359,6 +365,76 @@ export type Goal = {
   archivedAt: string | null
   // Undefined until the goal's repository has been read; null: none.
   repository?: GoalRepository | null
+}
+
+// ── Projects ────────────────────────────────────────────────────────────────
+// Goals grouped, with people, clients, updates and files. See
+// supabase/migrations/20261227120000_projects.sql.
+export type ProjectStatus =
+  'planned' | 'active' | 'on_hold' | 'completed' | 'archived'
+
+export type ProjectHealth = 'on_track' | 'at_risk' | 'off_track'
+
+export type Project = {
+  id: string
+  workspaceId: string
+  name: string
+  description: string | null
+  // Who it is for, as the team writes it ("Acme Ltd").
+  clientName: string | null
+  status: ProjectStatus
+  health: ProjectHealth | null
+  startOn: string | null
+  dueOn: string | null
+  // Only its people, the Owner and Admins see it.
+  isPrivate: boolean
+  createdBy: string | null
+  createdAt: string
+  completedAt: string | null
+}
+
+export type ProjectMember = {
+  projectId: string
+  userId: string
+  // Their part in this project ("Design lead").
+  role: string | null
+  isLead: boolean
+}
+
+// What a client may be given beyond the project itself and its Goals.
+export type ClientAccess = 'tasks' | 'team' | 'files' | 'comment'
+
+export type ProjectClient = {
+  userId: string
+  fullName: string | null
+  email: string | null
+  avatarUrl: string | null
+  access: ClientAccess[]
+}
+
+export type ProjectPost = {
+  id: string
+  projectId: string
+  kind: 'update' | 'comment'
+  body: string
+  health: ProjectHealth | null
+  // Only the team sees it.
+  internal: boolean
+  authorId: string | null
+  authorName: string
+  byClient: boolean
+  createdAt: string
+}
+
+// How far one Goal of a project is.
+export type GoalProgress = {
+  goalId: string
+  projectId: string
+  total: number
+  done: number
+  overdue: number
+  blocked: number
+  workedSeconds: number
 }
 
 export type IdeaType =
@@ -509,6 +585,11 @@ export type NotificationType =
   | 'role_changed'
   | 'access_changed'
   | 'ownership_received'
+  // Put on a project; something was posted on one; a client came on board.
+  | 'project_added'
+  | 'project_update'
+  | 'project_comment'
+  | 'project_client_joined'
   | 'daily_report_ready'
   // The Owner or an Admin emergency-stopped this member's running task timer.
   | 'timer_stopped'
@@ -540,7 +621,14 @@ export type NotificationType =
   | 'task_overdue'
 
 export type NotificationEntityType =
-  'task' | 'goal' | 'resource' | 'note' | 'workspace' | 'daily_update' | 'event'
+  | 'task'
+  | 'goal'
+  | 'resource'
+  | 'note'
+  | 'workspace'
+  | 'daily_update'
+  | 'event'
+  | 'project'
 
 export type WorkspaceNotification = {
   id: string
@@ -576,6 +664,8 @@ export type WorkspaceResource = {
   id: string
   workspaceId: string
   goalId: string | null
+  // The project it was added to, if any: that project's clients may see it.
+  projectId?: string | null
   uploadedBy: string
   fileName: string
   fileType: string

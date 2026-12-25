@@ -25,6 +25,10 @@ type InvitationRow = {
   created_at: string
   responded_at: string | null
   expires_at: string
+  // Absent until the projects migration is applied.
+  role?: 'admin' | 'member' | 'client'
+  project_id?: string | null
+  project_name?: string | null
 }
 
 function rowToInvitation(row: InvitationRow): WorkspaceInvitation {
@@ -42,6 +46,9 @@ function rowToInvitation(row: InvitationRow): WorkspaceInvitation {
     createdAt: row.created_at,
     respondedAt: row.responded_at,
     expiresAt: row.expires_at,
+    role: row.role ?? 'member',
+    projectId: row.project_id ?? null,
+    projectName: row.project_name ?? null,
   }
 }
 

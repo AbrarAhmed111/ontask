@@ -24,6 +24,8 @@ type WorkspaceResourceRow = {
   id: string
   workspace_id: string
   goal_id: string | null
+  // Absent until the projects migration is applied.
+  project_id?: string | null
   uploaded_by: string
   file_name: string
   file_type: string
@@ -39,6 +41,7 @@ function rowToResource(row: WorkspaceResourceRow): WorkspaceResource {
     id: row.id,
     workspaceId: row.workspace_id,
     goalId: row.goal_id,
+    projectId: row.project_id ?? null,
     uploadedBy: row.uploaded_by,
     fileName: row.file_name,
     fileType: row.file_type,
@@ -178,7 +181,12 @@ export function useWorkspaceResources(
 
   // Uploads one file: storage object, then its metadata row. Never throws --
   // the outcome goes to the queue -- so it is safe to run several at once.
-  const uploadOne = async (id: string, file: File, goalId: string | null) => {
+  const uploadOne = async (
+    id: string,
+    file: File,
+    goalId: string | null,
+    projectId: string | null,
+  ) => {
     const supabase = createClient()
     const storagePath = buildStoragePath(workspaceId, id, file.name)
     try {
@@ -199,6 +207,7 @@ export function useWorkspaceResources(
         .insert({
           workspace_id: workspaceId,
           goal_id: goalId,
+          ...(projectId && { project_id: projectId }),
           uploaded_by: userId,
           file_name: file.name,
           file_type: file.type || 'application/octet-stream',
@@ -227,7 +236,11 @@ export function useWorkspaceResources(
     }
   }
 
-  const uploadMany = async (files: File[], goalId: string | null = null) => {
+  const uploadMany = async (
+    files: File[],
+    goalId: string | null = null,
+    projectId: string | null = null,
+  ) => {
     if (!userId || files.length === 0) return { succeeded: 0, failed: 0 }
     const jobs = files.map(file => ({ id: crypto.randomUUID(), file }))
     dispatchUploads({
@@ -241,7 +254,7 @@ export function useWorkspaceResources(
     })
     let succeeded = 0
     await runWithConcurrency(jobs, UPLOAD_CONCURRENCY, async ({ id, file }) => {
-      if (await uploadOne(id, file, goalId)) succeeded++
+      if (await uploadOne(id, file, goalId, projectId)) succeeded++
     })
     return { succeeded, failed: jobs.length - succeeded }
   }
