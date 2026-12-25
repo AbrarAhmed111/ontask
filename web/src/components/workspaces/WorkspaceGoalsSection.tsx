@@ -43,7 +43,15 @@ export function WorkspaceGoalsSection({
   updateGoal: (
     id: string,
     update: Partial<
-      Pick<Goal, 'name' | 'description' | 'targetDate' | 'status' | 'ideaId'>
+      Pick<
+        Goal,
+        | 'name'
+        | 'description'
+        | 'targetDate'
+        | 'status'
+        | 'ideaId'
+        | 'projectId'
+      >
     >,
   ) => void
   setGoalStatus: (id: string, status: Goal['status']) => void

@@ -4,6 +4,7 @@ import { FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { GoalFormValues } from '@/hooks/useWorkspaceGoals'
 import { IdeaSelect } from '@/components/ideas/IdeaSelect'
+import { ProjectSelect } from '@/components/projects/ProjectSelect'
 import type { Idea } from '@/types/workspace'
 
 export function GoalForm({
@@ -55,6 +56,10 @@ export function GoalForm({
           className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
       </label>
+      <ProjectSelect
+        value={values.projectId ?? ''}
+        onChange={projectId => update('projectId', projectId)}
+      />
       {ideas && (
         <IdeaSelect
           ideas={ideas}

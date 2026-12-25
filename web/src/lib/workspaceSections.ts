@@ -2,6 +2,7 @@ import {
   BarChart3,
   CalendarClock,
   ClipboardList,
+  FolderKanban,
   LayoutDashboard,
   Lightbulb,
   ListChecks,
@@ -17,6 +18,7 @@ export type WorkspaceSection =
   | 'today'
   | 'my-work'
   | 'tasks'
+  | 'projects'
   | 'daily-updates'
   | 'reports'
   | 'events'
@@ -64,6 +66,14 @@ const SECTIONS: Section[] = [
     id: 'tasks',
     label: 'Tasks',
     icon: SquareKanban,
+  },
+  // Goals grouped, with people, clients, updates and files. One person's own
+  // work needs no roles or clients, so a personal workspace has Goals only.
+  {
+    id: 'projects',
+    label: 'Projects',
+    icon: FolderKanban,
+    sharedOnly: true,
   },
   // What each member reports before standup. A personal workspace has nobody to
   // report to, so it has no such page.

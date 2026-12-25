@@ -41,6 +41,13 @@ describe('resolveRouteRedirect', () => {
       expect(redirect('/workspaces/acme/members', '', true)).toBeNull()
     })
 
+    it('asks for a sign-in before a shared project too', () => {
+      expect(redirect('/projects/p1', '', false)).toBe(
+        '/?authIntent=workspaces',
+      )
+      expect(redirect('/projects/p1', '', true)).toBeNull()
+    })
+
     it('bounces guests to the sign-in prompt on /', () => {
       expect(redirect('/workspaces', '', false)).toBe('/?authIntent=workspaces')
       expect(redirect('/workspaces/personal-workspace', '', false)).toBe(

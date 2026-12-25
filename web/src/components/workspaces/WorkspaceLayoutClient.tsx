@@ -50,6 +50,7 @@ const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
   'today',
   'my-work',
   'tasks',
+  'projects',
   'daily-updates',
   'reports',
   'events',
@@ -60,7 +61,7 @@ const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
 
 // The pages only one kind of workspace has. Asking the other kind for one lands
 // on its overview.
-const SHARED_ONLY: WorkspaceSection[] = ['members', 'daily-updates']
+const SHARED_ONLY: WorkspaceSection[] = ['members', 'daily-updates', 'projects']
 const PERSONAL_ONLY: WorkspaceSection[] = ['today', 'my-work']
 
 // The section of /workspaces/<slug>/<section>, or the overview for
@@ -182,6 +183,7 @@ export function WorkspaceLayout({
   const collaborationWorkspaceId = isPersonal ? '' : workspaceId
   const {
     invitations,
+    clientInvitations,
     ready: invitationsReady,
     inviteByEmail,
     cancelInvitation,
@@ -312,6 +314,7 @@ export function WorkspaceLayout({
     resumeWork: workSessions.resumeWork,
     endWork: workSessions.endWork,
     invitations,
+    clientInvitations,
     invitationsReady,
     inviteByEmail,
     cancelInvitation,

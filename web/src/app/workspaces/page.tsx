@@ -1,21 +1,29 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { AlertTriangle, CirclePlus, Mail, Users, X } from 'lucide-react'
 import { WorkspacePageShell } from '@/components/layout/WorkspacePageShell'
 import { WorkspaceCard } from '@/components/workspaces/WorkspaceCard'
 import { PersonalWorkspaceCard } from '@/components/workspaces/PersonalWorkspaceCard'
 import { CreateWorkspaceModal } from '@/components/workspaces/CreateWorkspaceModal'
 import { RejectInvitationModal } from '@/components/workspaces/RejectInvitationModal'
+import { ClientProjectCard } from '@/components/projects/ClientProjectCard'
 import { GuestWorkPrompt } from '@/components/auth/GuestWorkPrompt'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaces } from '@/hooks/useWorkspaces'
+import { useClientProjects } from '@/hooks/useClientProjects'
 import { useMyInvitations } from '@/hooks/useMyInvitations'
 import { clientSignout } from '@/lib/auth/signout'
 import { showSuccessToast } from '@/lib/toast'
 import type { AuthUser } from '@/hooks/useAuth'
 import { WorkspaceInvitation } from '@/types/workspace'
+
+// What an invitation is to: a workspace, or one project of it.
+const invitedTo = (invitation: WorkspaceInvitation) =>
+  (invitation.role === 'client' && invitation.projectName) ||
+  invitation.workspaceName
 
 function WorkspaceCardSkeleton() {
   return (
@@ -52,6 +60,8 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
     ready: invitationsReady,
     respond,
   } = useMyInvitations(user)
+  const { projects: sharedProjects } = useClientProjects(user)
+  const router = useRouter()
   const [creating, setCreating] = useState(false)
   const [rejecting, setRejecting] = useState<WorkspaceInvitation | null>(null)
   const [respondingId, setRespondingId] = useState<string | null>(null)
@@ -126,13 +136,18 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
   // Accepting joins the shared workspace through the existing membership
   // system (accept_workspace_invitation) and leaves the user right here, with
   // the new workspace now in the list below. Nothing is ever accepted
-  // implicitly — only this explicit click gets here.
+  // implicitly — only this explicit click gets here. An invitation to one
+  // project leads to that project: there is no workspace to list.
   const handleAccept = async (invitation: WorkspaceInvitation) => {
     setRespondingId(invitation.id)
     const result = await respond(invitation.id, 'accept')
     setRespondingId(null)
     if (!result.success) {
       setNotice(result.error || 'Failed to accept invitation.')
+      return
+    }
+    if (invitation.role === 'client' && invitation.projectId) {
+      router.push(`/projects/${invitation.projectId}`)
       return
     }
     showSuccessToast(
@@ -145,9 +160,7 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
     if (!rejecting) return { success: false, error: 'Nothing to reject.' }
     const result = await respond(rejecting.id, 'reject', reason)
     if (result.success) {
-      showSuccessToast(
-        `Declined the invitation to "${rejecting.workspaceName}".`,
-      )
+      showSuccessToast(`Declined the invitation to "${invitedTo(rejecting)}".`)
     }
     return result
   }
@@ -226,8 +239,14 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
               >
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-ink">
-                    {invitation.workspaceName || 'A workspace'}
+                    {invitedTo(invitation) || 'A workspace'}
                   </p>
+                  {invitation.role === 'client' && (
+                    <p className="mt-0.5 text-xs text-muted">
+                      A project by {invitation.workspaceName}. You will see this
+                      project and nothing else of theirs.
+                    </p>
+                  )}
                   <p className="mt-0.5 text-xs text-muted">
                     Invited by{' '}
                     <span className="font-semibold text-ink">
@@ -264,6 +283,22 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
       <section aria-label="Personal Workspace" className="mb-10">
         <PersonalWorkspaceCard />
       </section>
+
+      {sharedProjects.length > 0 && (
+        <section aria-label="Projects shared with you" className="mb-10">
+          <h2 className="mb-5 text-lg font-bold tracking-tight text-ink">
+            Projects shared with you{' '}
+            <span className="font-mono text-sm font-normal text-muted">
+              {sharedProjects.length}
+            </span>
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {sharedProjects.map(project => (
+              <ClientProjectCard key={project.id} project={project} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section aria-label="Shared Workspaces">
         <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -332,7 +367,7 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
       )}
       {rejecting && (
         <RejectInvitationModal
-          workspaceName={rejecting.workspaceName || 'this workspace'}
+          workspaceName={invitedTo(rejecting) || 'this workspace'}
           onReject={handleReject}
           onClose={() => setRejecting(null)}
         />

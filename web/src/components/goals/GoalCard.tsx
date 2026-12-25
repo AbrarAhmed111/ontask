@@ -97,7 +97,15 @@ export function GoalCard({
   updateGoal: (
     id: string,
     update: Partial<
-      Pick<Goal, 'name' | 'description' | 'targetDate' | 'status' | 'ideaId'>
+      Pick<
+        Goal,
+        | 'name'
+        | 'description'
+        | 'targetDate'
+        | 'status'
+        | 'ideaId'
+        | 'projectId'
+      >
     >,
   ) => void
   setGoalStatus: (id: string, status: Goal['status']) => void
@@ -352,6 +360,7 @@ export function GoalCard({
       description: goal.description ?? '',
       targetDate: goal.targetDate ?? '',
       ideaId: goal.ideaId ?? '',
+      projectId: goal.projectId ?? '',
     })
     setEditingGoal(true)
   }
@@ -363,6 +372,10 @@ export function GoalCard({
       description: goalForm.description.trim() || null,
       targetDate: goalForm.targetDate || null,
       ideaId: goalForm.ideaId || null,
+      // Only when changed: before the projects migration there is no column.
+      ...((goalForm.projectId || null) !== (goal.projectId ?? null) && {
+        projectId: goalForm.projectId || null,
+      }),
     })
     setEditingGoal(false)
     showSuccessToast('Goal updated.')

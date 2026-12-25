@@ -31,14 +31,20 @@ export function NewGoalModal({
   createGoal,
   updateGoal,
   ideas,
+  projectId = '',
   onClose,
 }: Pick<ReturnType<typeof useWorkspaceGoals>, 'createGoal' | 'updateGoal'> & {
   ideas?: Idea[]
+  // The project it is made from, to start with.
+  projectId?: string
   onClose: () => void
 }) {
   const planning = useTaskPlanning()
   const today = workspaceToday(planning?.timeZone ?? 'UTC', new Date())
-  const [form, setForm] = useState(EMPTY_FORM)
+  const [form, setForm] = useState<GoalFormValues>({
+    ...EMPTY_FORM,
+    projectId,
+  })
   const [template, setTemplate] = useState<Extract<
     TaskTemplate,
     { kind: 'goal' }

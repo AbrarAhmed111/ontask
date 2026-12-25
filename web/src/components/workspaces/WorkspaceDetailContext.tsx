@@ -63,6 +63,10 @@ export type WorkspaceDetailContextValue = {
     { success: true; session: WorkSession } | { success: false; error: string }
   >
   invitations: ReturnType<typeof useWorkspaceInvitations>['invitations']
+  // Those to one project only; its page lists them.
+  clientInvitations: ReturnType<
+    typeof useWorkspaceInvitations
+  >['clientInvitations']
   invitationsReady: boolean
   inviteByEmail: ReturnType<typeof useWorkspaceInvitations>['inviteByEmail']
   cancelInvitation: ReturnType<

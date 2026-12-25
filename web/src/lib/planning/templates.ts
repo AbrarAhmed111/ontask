@@ -130,6 +130,7 @@ export function goalChanges(
   description?: string | null
   targetDate?: string | null
   ideaId?: string
+  projectId?: string
 } {
   const made = goalFormFrom(template, form, today)
   const description = form.description.trim()
@@ -141,6 +142,7 @@ export function goalChanges(
       targetDate: form.targetDate || null,
     }),
     ...(form.ideaId && { ideaId: form.ideaId }),
+    ...(form.projectId && { projectId: form.projectId }),
   }
 }
 

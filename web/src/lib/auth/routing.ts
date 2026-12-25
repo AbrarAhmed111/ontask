@@ -5,6 +5,8 @@ import { PERSONAL_WORKSPACE_PATH } from '@/lib/workspaces'
 // (post-sign-in redirect).
 
 export const WORKSPACES_PATH = '/workspaces'
+// A project as its client sees it. A client is in no workspace.
+const SHARED_PROJECT_PREFIX = '/projects/'
 
 // Query params that mean "an auth handshake is in flight on this URL" —
 // Supabase's browser client is about to exchange them for a session, so
@@ -27,6 +29,7 @@ export type RouteRedirectInput = {
 //                                    skipped past on the way to personal)
 //   /workspaces/**     signed out -> / with an auth prompt, params preserved
 //                                    (invitation links keep their context)
+//   /projects/<id>     signed out -> the same; the hub lists their projects
 export function resolveRouteRedirect({
   pathname,
   search,
@@ -43,7 +46,9 @@ export function resolveRouteRedirect({
 
   if (
     !isAuthenticated &&
-    (pathname === WORKSPACES_PATH || pathname.startsWith(`${WORKSPACES_PATH}/`))
+    (pathname === WORKSPACES_PATH ||
+      pathname.startsWith(`${WORKSPACES_PATH}/`) ||
+      pathname.startsWith(SHARED_PROJECT_PREFIX))
   ) {
     const params = new URLSearchParams(search)
     params.set('authIntent', 'workspaces')
