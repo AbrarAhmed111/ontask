@@ -14,6 +14,7 @@ import {
   ArrowLeftRight,
   CalendarClock,
   CirclePlus,
+  FolderKanban,
   LayoutGrid,
   Lightbulb,
   ListTodo,
@@ -38,6 +39,7 @@ const ICONS = {
   goal: Target,
   event: CalendarClock,
   idea: Lightbulb,
+  project: FolderKanban,
   workspace: LayoutGrid,
   add: CirclePlus,
   switch: ArrowLeftRight,
@@ -48,6 +50,7 @@ const KIND_NAMES: Partial<Record<PaletteEntry['kind'], string>> = {
   goal: 'Goal',
   event: 'Event',
   idea: 'Idea',
+  project: 'Project',
   page: 'Page',
   workspace: 'Workspace',
 }

@@ -64,6 +64,11 @@ export function notificationHref(
     return notification.entityId
       ? `${base}/events?event=${encodeURIComponent(notification.entityId)}`
       : `${base}/events`
+  if (notification.entityType === 'project' && notification.entityId) {
+    const project = `projects/${encodeURIComponent(notification.entityId)}`
+    // A client has no way into the workspace; their page is their own.
+    return notification.workspaceSlug ? `${base}/${project}` : `/${project}`
+  }
   if (
     notification.notificationType &&
     ACCESS_TYPES.includes(notification.notificationType)
@@ -80,34 +85,47 @@ export function notificationHref(
     : base
 }
 
+const fromRow = (row: NotificationRow) => ({
+  id: row.id,
+  userId: row.user_id,
+  workspaceId: row.workspace_id,
+  eventId: row.event_id,
+  goalId: row.goal_id,
+  notificationType: row.notification_type,
+  entityType: row.entity_type,
+  entityId: row.entity_id,
+  title: row.title,
+  body: row.body,
+  actorId: row.actor_id,
+  readAt: row.read_at,
+  createdAt: row.created_at,
+  metadata: row.metadata ?? null,
+})
+
 // null when the embed didn't resolve. The notifications policy requires
 // current membership of the workspace (0034), and so does the workspaces
 // policy the embed goes through -- so an unresolved workspace means the user
 // isn't authorised to see it. Failing closed beats rendering a notification
-// that can't say where it came from.
+// that can't say where it came from. The one exception is a client of a project,
+// who is in no workspace: what they get is about their project only.
 export function rowToNotification(
   row: NotificationRow,
 ): NotificationWithWorkspace | null {
   const workspace = Array.isArray(row.workspaces)
     ? row.workspaces[0]
     : row.workspaces
-  if (!workspace) return null
+  if (!workspace && row.entity_type !== 'project') return null
+  if (!workspace)
+    return {
+      ...fromRow(row),
+      workspaceSlug: '',
+      workspaceName: 'Shared with you',
+      workspaceType: 'shared',
+      workspaceAccent: 'forest',
+    }
   const personal = workspace.type === 'personal'
   return {
-    id: row.id,
-    userId: row.user_id,
-    workspaceId: row.workspace_id,
-    eventId: row.event_id,
-    goalId: row.goal_id,
-    notificationType: row.notification_type,
-    entityType: row.entity_type,
-    entityId: row.entity_id,
-    title: row.title,
-    body: row.body,
-    actorId: row.actor_id,
-    readAt: row.read_at,
-    createdAt: row.created_at,
-    metadata: row.metadata ?? null,
+    ...fromRow(row),
     workspaceSlug: personal ? PERSONAL_WORKSPACE_SLUG : workspace.slug,
     workspaceName: personal ? PERSONAL_WORKSPACE_NAME : workspace.name,
     workspaceType: workspace.type,

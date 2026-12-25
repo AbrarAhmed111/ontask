@@ -20,6 +20,7 @@ export type NotificationPreferenceKey =
   | 'mentions'
   | 'blockers_resolved'
   | 'goals'
+  | 'projects'
   | 'members'
   | 'daily_reports'
   | 'browser'
@@ -137,6 +138,12 @@ export const NOTIFICATION_PREFERENCE_GROUPS: {
         key: 'goals',
         title: 'Goal completed',
         description: 'When a Goal you’re part of is completed.',
+      },
+      {
+        key: 'projects',
+        title: 'Projects',
+        description:
+          'When you’re put on a project, and about updates, comments and new clients on yours.',
       },
       {
         key: 'members',

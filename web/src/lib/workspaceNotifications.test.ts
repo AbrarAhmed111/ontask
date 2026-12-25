@@ -176,6 +176,23 @@ describe('rowToNotification', () => {
   })
 })
 
+describe('a project', () => {
+  const about = { entity_type: 'project' as const, entity_id: 'p 1' }
+
+  it('opens inside the workspace for the team', () => {
+    const told = rowToNotification(row(about))
+    expect(told && notificationHref(told)).toBe(
+      '/workspaces/team-alpha/projects/p%201',
+    )
+  })
+
+  it('reaches a client, who is in no workspace, and opens their own page', () => {
+    const told = rowToNotification(row({ ...about, workspaces: null }))
+    expect(told?.workspaceName).toBe('Shared with you')
+    expect(told && notificationHref(told)).toBe('/projects/p%201')
+  })
+})
+
 describe('notificationHref', () => {
   it('opens the workspace and the task a task notification is about', () => {
     expect(

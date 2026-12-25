@@ -17,7 +17,7 @@ export type PaletteWorkspace = Pick<
 >
 
 export type FoundRow = {
-  kind: 'task' | 'goal' | 'event' | 'idea'
+  kind: 'task' | 'goal' | 'event' | 'idea' | 'project'
   id: string
   title: string
   status: string
@@ -198,6 +198,8 @@ const OVER: Record<string, string> = {
   'goal-completed': 'Completed',
   'goal-archived': 'Archived',
   'idea-completed': 'Completed',
+  'project-completed': 'Completed',
+  'project-archived': 'Archived',
 }
 
 export function foundEntry(row: FoundRow): PaletteEntry {
@@ -211,6 +213,7 @@ export function foundEntry(row: FoundRow): PaletteEntry {
     goal: `${base}?goal=${row.id}`,
     event: eventHref(slug, row.id),
     idea: `${base}/ideas?idea=${row.id}`,
+    project: `${base}/projects/${row.id}`,
   }
   return {
     key: `${row.kind}-${row.id}`,

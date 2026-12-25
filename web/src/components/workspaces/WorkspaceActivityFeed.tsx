@@ -105,6 +105,16 @@ function describeEvent(event: ActivityEvent, actorName: string): string {
       return `${actorName} marked the goal "${event.metadata.name}" complete`
     case 'goal_archived':
       return `${actorName} archived the goal "${event.metadata.name}"`
+    case 'project_created':
+      return `${actorName} created the project "${event.metadata.name}"`
+    case 'project_completed':
+      return `${actorName} marked the project "${event.metadata.name}" complete`
+    case 'project_deleted':
+      return `${actorName} deleted the project "${event.metadata.name}"`
+    case 'project_update_posted':
+      return `${actorName} posted an update on the project "${event.metadata.name}"`
+    case 'project_client_joined':
+      return `${event.metadata.display_name || 'A client'} joined the project "${event.metadata.name}" as a client`
     case 'goal_task_created':
       return `${actorName} added "${title}" to ${event.metadata.goal_name ? `the goal "${event.metadata.goal_name}"` : 'a goal'}`
     case 'goal_subtask_created':
