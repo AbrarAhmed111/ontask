@@ -17,6 +17,7 @@ import {
   Pause,
   Play,
   Settings2,
+  SquareKanban,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -44,6 +45,7 @@ import {
 
 export type WorkspaceSection =
   | 'overview'
+  | 'tasks'
   | 'daily-updates'
   | 'reports'
   | 'events'
@@ -69,6 +71,12 @@ const NAV_ITEMS: {
     label: 'Overview',
     icon: LayoutDashboard,
     tour: 'page-overview',
+  },
+  // Every task, in and out of Goals, on a board.
+  {
+    id: 'tasks',
+    label: 'Tasks',
+    icon: SquareKanban,
   },
   // What each member reports before standup. A personal workspace has nobody to
   // report to, so it has no such page.

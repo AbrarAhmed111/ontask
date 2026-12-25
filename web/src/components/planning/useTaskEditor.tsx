@@ -1,0 +1,159 @@
+'use client'
+
+import { FormEvent, ReactNode, useState } from 'react'
+import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanner'
+import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
+import { Modal } from '@/components/ui/Modal'
+import { SelectMenu } from '@/components/ui/SelectMenu'
+import { WorkspaceTaskForm } from '@/components/workspaces/WorkspaceTaskForm'
+import type { AuthUser } from '@/hooks/useAuth'
+import { useTaskEditSession } from '@/hooks/useTaskEditSession'
+import type { useWorkspaceTaskActions } from '@/hooks/useWorkspaceTaskActions'
+import {
+  EMPTY_TASK_FORM,
+  assigneeIdsOf,
+  formToTaskUpdate,
+  taskToForm,
+} from '@/lib/tasks/taskForm'
+import { showSuccessToast } from '@/lib/toast'
+import type { TaskFormValues } from '@/types'
+import type { Goal, WorkspaceMember, WorkspaceTask } from '@/types/workspace'
+
+type TaskActions = Pick<
+  ReturnType<typeof useWorkspaceTaskActions>,
+  'addTask' | 'updateTask' | 'reassignTask'
+>
+
+// The "add a task" and "edit this task" dialogs of the planning pages, where
+// one list holds the tasks of every Goal. Render `dialog` once; `openAdd` and
+// `openEdit` show it.
+export function useTaskEditor({
+  tasks,
+  actions,
+  user,
+  members,
+  isPersonal,
+  goals,
+}: {
+  tasks: WorkspaceTask[]
+  actions: TaskActions
+  user: AuthUser | null
+  members: WorkspaceMember[]
+  isPersonal: boolean
+  // The Goals a new task can go in.
+  goals: Pick<Goal, 'id' | 'name' | 'ideaId'>[]
+}): {
+  openAdd: (prefill?: Partial<TaskFormValues>) => void
+  openEdit: (task: WorkspaceTask) => void
+  dialog: ReactNode
+} {
+  const [mode, setMode] = useState<'add' | 'edit' | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [form, setForm] = useState<TaskFormValues>(EMPTY_TASK_FORM)
+  const [assignees, setAssignees] = useState<string[]>([])
+  const [goalId, setGoalId] = useState('')
+  const session = useTaskEditSession({
+    open: mode === 'edit',
+    taskId: editingId,
+    tasks,
+    form,
+    assignees,
+    user,
+  })
+
+  const close = () => {
+    setMode(null)
+    setEditingId(null)
+  }
+  const openAdd = (prefill: Partial<TaskFormValues> = {}) => {
+    setForm({ ...EMPTY_TASK_FORM, ...prefill })
+    setAssignees([])
+    setGoalId('')
+    setMode('add')
+  }
+  const openEdit = (task: WorkspaceTask) => {
+    const values = taskToForm(task)
+    const people = assigneeIdsOf(task)
+    setEditingId(task.id)
+    setForm(values)
+    setAssignees(people)
+    session.begin(task, values, people)
+    setMode('edit')
+  }
+
+  const add = (event: FormEvent) => {
+    const goal = goals.find(g => g.id === goalId)
+    if (
+      actions.addTask(
+        event,
+        form,
+        null,
+        assignees,
+        goal?.id ?? null,
+        goal?.ideaId ?? null,
+      )
+    ) {
+      close()
+      showSuccessToast('Task added.')
+    }
+  }
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    if (!editingId || !form.name.trim()) return
+    const task = tasks.find(t => t.id === editingId)
+    actions.updateTask(editingId, formToTaskUpdate(form, task))
+    if (assignees.join('|') !== assigneeIdsOf(task).join('|'))
+      actions.reassignTask(editingId, assignees)
+    close()
+    showSuccessToast('Task updated.')
+  }
+
+  const shared = {
+    values: form,
+    setValues: setForm,
+    isPersonal,
+    members,
+    assignedTo: assignees,
+    setAssignedTo: setAssignees,
+    onCancel: close,
+  }
+  const dialog =
+    mode === 'add' ? (
+      <Modal eyebrow="New task" title="Add a task" onClose={close} fill>
+        {goals.length > 0 && (
+          <div className="mb-4 shrink-0 text-xs font-semibold text-muted">
+            Goal <span className="font-normal text-muted/80">(optional)</span>
+            <SelectMenu
+              label="Goal"
+              value={goalId}
+              options={[
+                { value: '', label: 'No Goal' },
+                ...goals.map(goal => ({ value: goal.id, label: goal.name })),
+              ]}
+              onChange={setGoalId}
+              className="mt-2"
+            />
+          </div>
+        )}
+        <WorkspaceTaskForm {...shared} submitLabel="Add task" onSubmit={add} />
+      </Modal>
+    ) : mode === 'edit' ? (
+      <Modal eyebrow="Edit task" title="Refine this task" onClose={close} fill>
+        {session.remoteChanged && (
+          <TaskEditConflictBanner
+            onLoadTheirVersion={() => session.task && openEdit(session.task)}
+            onKeepMine={session.keepMine}
+          />
+        )}
+        <TaskPresenceLine viewers={session.presence.viewers} />
+        <WorkspaceTaskForm
+          {...shared}
+          taskId={editingId ?? undefined}
+          submitLabel="Save changes"
+          onSubmit={save}
+        />
+      </Modal>
+    ) : null
+
+  return { openAdd, openEdit, dialog }
+}

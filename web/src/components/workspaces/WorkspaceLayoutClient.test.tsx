@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Provider } from 'react-redux'
-import { WorkspaceLayout } from '@/components/workspaces/WorkspaceLayoutClient'
+import {
+  WorkspaceLayout,
+  sectionFromPathname,
+} from '@/components/workspaces/WorkspaceLayoutClient'
 import { makeStore } from '@/lib/redux/store'
 import {
   CachedWorkspaceIdentity,
@@ -134,5 +137,19 @@ describe('the workspace layout, before the workspace row has loaded', () => {
 
     expect(html.startsWith(`<div style="${BERRY}`)).toBe(true)
     expect(html.split('--ws-accent:')).toHaveLength(2)
+  })
+})
+
+describe('sectionFromPathname', () => {
+  it('reads the section from its place in the path', () => {
+    expect(sectionFromPathname('/workspaces/design-team')).toBe('overview')
+    expect(sectionFromPathname('/workspaces/design-team/tasks')).toBe('tasks')
+    expect(sectionFromPathname('/workspaces/design-team/nonsense')).toBe(
+      'overview',
+    )
+  })
+  it('is not fooled by a workspace whose own address is a page name', () => {
+    expect(sectionFromPathname('/workspaces/tasks')).toBe('overview')
+    expect(sectionFromPathname('/workspaces/events/reports')).toBe('reports')
   })
 })

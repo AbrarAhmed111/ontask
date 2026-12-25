@@ -45,22 +45,9 @@ import { showErrorToast } from '@/lib/toast'
 import type { TourId, TourOutcome } from '@/lib/tour/types'
 import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
 
-// The section a pathname like /workspaces/[slug], /workspaces/[slug]/members,
-// /workspaces/[slug]/daily-updates or /workspaces/[slug]/settings maps to — derived from the URL (instead of
-// component state) so the sidebar, the URL bar, and a page refresh all agree
-// on which page is open.
-function sectionFromPathname(pathname: string): WorkspaceSection {
-  if (pathname.endsWith('/members')) return 'members'
-  if (pathname.endsWith('/daily-updates')) return 'daily-updates'
-  if (pathname.endsWith('/reports')) return 'reports'
-  if (pathname.endsWith('/events')) return 'events'
-  if (pathname.endsWith('/ideas')) return 'ideas'
-  if (pathname.endsWith('/settings')) return 'settings'
-  return 'overview'
-}
-
 // Every section route besides the overview, warmed up front (see below).
-const PREFETCH_SECTIONS: WorkspaceSection[] = [
+const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
+  'tasks',
   'daily-updates',
   'reports',
   'events',
@@ -68,6 +55,15 @@ const PREFETCH_SECTIONS: WorkspaceSection[] = [
   'members',
   'settings',
 ]
+
+// The section of /workspaces/<slug>/<section>, or the overview for
+// /workspaces/<slug> -- derived from the URL (instead of component state) so the
+// sidebar, the URL bar, and a page refresh all agree on which page is open.
+// Read from its place in the path: a workspace's own slug can be "tasks".
+export function sectionFromPathname(pathname: string): WorkspaceSection {
+  const segment = pathname.split('/')[3]
+  return SECTION_ROUTES.find(section => section === segment) ?? 'overview'
+}
 
 export function WorkspaceLayoutClient({
   workspaceSlug,
@@ -228,7 +224,7 @@ export function WorkspaceLayout({
     if (!routeSlug) return
     const base = `/workspaces/${routeSlug}`
     router.prefetch(base)
-    for (const next of PREFETCH_SECTIONS) router.prefetch(`${base}/${next}`)
+    for (const next of SECTION_ROUTES) router.prefetch(`${base}/${next}`)
   }, [routeSlug, router])
 
   if (ready && (error || !workspace)) {
