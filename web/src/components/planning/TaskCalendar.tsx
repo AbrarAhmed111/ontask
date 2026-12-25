@@ -24,6 +24,7 @@ import {
   Plus,
   Repeat,
 } from 'lucide-react'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import {
   keepInView,
   planningPlugins,
@@ -354,27 +355,13 @@ export function TaskCalendar({
             date
           </p>
         )}
-        <div
-          role="group"
-          aria-label="Show"
-          className="ml-auto inline-flex rounded-lg border border-line bg-surface p-0.5"
-        >
-          {SPANS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={span === id}
-              onClick={() => setSpan(id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                span === id
-                  ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Show"
+          options={SPANS}
+          value={span}
+          onChange={setSpan}
+          className="ml-auto"
+        />
       </div>
 
       <DragDropProvider

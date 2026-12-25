@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { CalendarDays, CirclePlus, SquareKanban } from 'lucide-react'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
 import { DevelopmentDataProvider } from '@/components/development/DevelopmentDataContext'
@@ -15,6 +14,7 @@ import { ClearCompletedButton } from '@/components/tasks/ClearCompletedButton'
 import { CompletionModal } from '@/components/tasks/CompletionModal'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import { TaskFilterBar } from '@/components/workspaces/TaskFilterBar'
@@ -25,6 +25,7 @@ import { WorkspaceTaskCard } from '@/components/workspaces/WorkspaceTaskCard'
 import { useBoardTasks } from '@/hooks/useBoardTasks'
 import { useCompletionAlert } from '@/hooks/useCompletionAlert'
 import { useSettings } from '@/hooks/useSettings'
+import { useUrlChoice } from '@/hooks/useUrlChoice'
 import { useWorkspaceEvents } from '@/hooks/useWorkspaceEvents'
 import { useWorkspaceGoals } from '@/hooks/useWorkspaceGoals'
 import {
@@ -46,25 +47,11 @@ const MINUTE = 60_000
 const isOver = (task: WorkspaceTask) =>
   task.status === 'completed' || task.status === 'skipped'
 
-type View = 'board' | 'calendar'
 const VIEWS = [
   { id: 'board', label: 'Board', icon: SquareKanban },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
 ] as const
-
-// Which of the two is open lives in the URL, so a refresh, a bookmark and a
-// shared link all keep it.
-function useView(): [View, (view: View) => void] {
-  const view =
-    useSearchParams().get('view') === 'calendar' ? 'calendar' : 'board'
-  const setView = (next: View) =>
-    window.history.replaceState(
-      null,
-      '',
-      next === 'calendar' ? '?view=calendar' : window.location.pathname,
-    )
-  return [view, setView]
-}
+type View = (typeof VIEWS)[number]['id']
 
 // Every task of the workspace, in and out of Goals, on one page. Reads the URL,
 // so it needs a Suspense boundary above it.
@@ -79,7 +66,7 @@ export function TasksPageClient() {
 function TasksPage() {
   const { workspaceId, workspace, user, members, isOwner, isPersonal, ready } =
     useWorkspaceDetail()
-  const [view, setView] = useView()
+  const [view, setView] = useUrlChoice<View>('view', ['board', 'calendar'])
   const { settings } = useSettings()
   const completionAlert = useCompletionAlert<WorkspaceTask>(
     settings.soundEnabled,
@@ -249,27 +236,12 @@ function TasksPage() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <h2 className="text-lg font-bold tracking-tight text-ink">Tasks</h2>
-          <div
-            role="group"
-            aria-label="View"
-            className="inline-flex rounded-lg border border-line bg-surface p-0.5"
-          >
-            {VIEWS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={view === id}
-                onClick={() => setView(id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  view === id
-                    ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                <Icon size={13} /> {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="View"
+            options={VIEWS}
+            value={view}
+            onChange={setView}
+          />
         </div>
         <Button onClick={() => editor.openAdd()}>
           <CirclePlus size={14} /> Add task
