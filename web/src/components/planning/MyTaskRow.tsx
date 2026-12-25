@@ -1,8 +1,9 @@
 'use client'
 
-import { ReactNode } from 'react'
+import { ReactNode, Ref } from 'react'
 import Link from 'next/link'
 import { Check, Link2, ListTree, Pause, Pencil, Play } from 'lucide-react'
+import { NO_DRAG } from '@/components/planning/dragAndDrop'
 import { contextOf } from '@/components/planning/useMyTasks'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { moveFor, nameList, timerButton } from '@/lib/planning/board'
@@ -28,7 +29,7 @@ export function WorkspaceName({
   )
 }
 
-const ICON_BUTTON =
+export const ICON_BUTTON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg transition hover:bg-slate-100'
 
 // One of the person's own tasks, from any workspace: where it is, how pressing
@@ -40,6 +41,8 @@ export function MyTaskRow({
   liveSeconds,
   showWorkspace = true,
   actions,
+  dragRef,
+  dragging = false,
   onToggleTimer,
   onFinish,
   onEdit,
@@ -52,6 +55,9 @@ export function MyTaskRow({
   showWorkspace?: boolean
   // More buttons, before the usual ones.
   actions?: ReactNode
+  // Set where a row can be dragged, by anything but its buttons.
+  dragRef?: Ref<HTMLLIElement>
+  dragging?: boolean
   onToggleTimer: (task: WorkspaceTask, to: 'start' | 'pause') => void
   onFinish: (item: MyTask) => void
   onEdit: (item: MyTask) => void
@@ -67,12 +73,14 @@ export function MyTaskRow({
 
   return (
     <li
+      ref={dragRef}
       className={`flex items-start gap-2.5 rounded-xl border bg-panel p-3 shadow-sm ${
         liveSeconds !== null ? 'border-sage' : 'border-line'
-      }`}
+      } ${dragRef ? 'cursor-grab' : ''} ${dragging ? 'opacity-40' : ''}`}
     >
       <button
         type="button"
+        {...NO_DRAG}
         onClick={() => onFinish(item)}
         aria-disabled={refused !== undefined || undefined}
         aria-label={`Finish ${task.name}`}
@@ -98,6 +106,8 @@ export function MyTaskRow({
       <div className="min-w-0 flex-1">
         <Link
           href={`/workspaces/${workspace.slug}/tasks?task=${task.id}`}
+          // The browser would drag the address instead of the row.
+          draggable={false}
           className="break-words text-sm font-bold leading-snug text-ink underline-offset-2 hover:underline"
         >
           {task.name}
@@ -141,7 +151,10 @@ export function MyTaskRow({
         </div>
       </div>
 
-      <div className="-my-1 -mr-1 flex shrink-0 items-center">
+      <div
+        {...NO_DRAG}
+        className="-my-1 -mr-1 flex shrink-0 cursor-auto items-center"
+      >
         {seconds !== null && (
           <span className="mr-1 hidden font-mono text-[11px] tabular-nums text-muted sm:inline">
             {formatTime(seconds, liveSeconds === null)}

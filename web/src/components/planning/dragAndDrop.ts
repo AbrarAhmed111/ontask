@@ -1,5 +1,6 @@
 import {
   Accessibility,
+  AutoScroller,
   KeyboardSensor,
   PointerActivationConstraints,
   PointerSensor,
@@ -18,32 +19,43 @@ import type {
 // scrolls; with the keyboard, Space or Enter on the handle, then the arrow
 // keys, and Escape to give up.
 
-const HOLD_MS = 250
+export const HOLD_MS = 250
 
 // Put on a control inside a draggable that must not start a drag.
 export const NO_DRAG = { 'data-no-drag': '' } as const
 
-// `step` is how far one arrow key moves: the distance to the next column, day
-// or slot.
+const pointerSensor = PointerSensor.configure({
+  activationConstraints: event =>
+    event.pointerType === 'mouse'
+      ? [new PointerActivationConstraints.Distance({ value: 5 })]
+      : [
+          new PointerActivationConstraints.Delay({
+            value: HOLD_MS,
+            tolerance: 5,
+          }),
+        ],
+  activatorElements: source => [source.element, source.handle],
+  preventActivation: event =>
+    event.target instanceof Element &&
+    event.target.closest('[data-no-drag]') !== null,
+})
+
+// `step` is how far one arrow key moves: the distance to the next column or
+// day.
 export function planningSensors(step: { x: number; y: number }) {
-  return [
-    PointerSensor.configure({
-      activationConstraints: event =>
-        event.pointerType === 'mouse'
-          ? [new PointerActivationConstraints.Distance({ value: 5 })]
-          : [
-              new PointerActivationConstraints.Delay({
-                value: HOLD_MS,
-                tolerance: 5,
-              }),
-            ],
-      activatorElements: source => [source.element, source.handle],
-      preventActivation: event =>
-        event.target instanceof Element &&
-        event.target.closest('[data-no-drag]') !== null,
-    }),
-    KeyboardSensor.configure({ offset: step }),
-  ]
+  return [pointerSensor, KeyboardSensor.configure({ offset: step })]
+}
+
+// For dragging that has a button beside it doing the same, so the keyboard
+// needs no drag of its own and the row stays a plain list item.
+export const pointerOnly = {
+  sensors: [pointerSensor],
+  plugins: [
+    ...defaultPreset.plugins.filter(plugin => plugin !== Accessibility),
+    // Scrolls only right at the edge: the default fifth of a tall list would
+    // run away from whoever aims at something near its top.
+    AutoScroller.configure({ threshold: { x: 0, y: 0.06 } }),
+  ],
 }
 
 // Dragging with the keyboard can go past the edge of the screen, where unlike a
