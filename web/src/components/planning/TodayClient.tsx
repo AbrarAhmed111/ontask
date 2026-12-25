@@ -9,6 +9,7 @@ import {
   PlacedEvent,
   TimelineHandle,
 } from '@/components/planning/DayTimeline'
+import { PrivateNotes } from '@/components/planning/PrivateNotes'
 import { pointerOnly } from '@/components/planning/dragAndDrop'
 import { ICON_BUTTON, MyTaskRow } from '@/components/planning/MyTaskRow'
 import {
@@ -288,6 +289,7 @@ function Today() {
               {list('overdue', 'Overdue', lists.overdue)}
               {list('due', 'Due today', lists.today)}
               {list('unplanned', 'Not planned yet', lists.unplanned)}
+              <PrivateNotes userId={userId} />
             </div>
             <div className="lg:sticky lg:top-24 lg:self-start">
               <DayTimeline
