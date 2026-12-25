@@ -119,7 +119,7 @@ begin
     select pg_temp.tid('ws'), pg_temp.tid('nog'), k, false
     from unnest(array['manage_goals', 'assign_others', 'edit_others_tasks']) k;
   insert into t_ids select n, gen_random_uuid()
-    from unnest(array['open', 'secret', 'g1', 'g2', 'gx', 't1', 't2', 't3', 'f1', 'f2', 'f3', 'inv', 'inv2', 'p1', 'p2', 'p3', 'p4']) n;
+    from unnest(array['open', 'secret', 'g1', 'g2', 'gx', 't1', 't2', 't3', 'f1', 'f2', 'f3', 'inv', 'inv2', 'inv3', 'inv4', 'inv5', 'p1', 'p2', 'p3', 'p4', 'p8', 'p9']) n;
 end;
 $$;
 
@@ -257,6 +257,26 @@ select public.accept_workspace_invitation(pg_temp.tid('inv2'));
 reset role;
 select pg_temp.check((select count(*) = 0 from public.workspace_members where user_id in (pg_temp.tid('cli'), pg_temp.tid('cli2')) and workspace_id = pg_temp.tid('ws')), 'I10 neither became a member');
 select pg_temp.check((select count(*) = 0 from public.task_events where event_type in ('member_joined', 'invitation_accepted')), 'I11 nor is said to have');
+-- Asked, taken back, declined: no word of it to the whole workspace.
+select pg_temp.act('owner');
+insert into public.workspace_invitations (id, workspace_id, invited_by, invited_email, role, project_id, client_access) values
+  (pg_temp.tid('inv3'), pg_temp.tid('ws'), pg_temp.tid('owner'), 'pj.out@example.com', 'client', pg_temp.tid('secret'), '{}'),
+  (pg_temp.tid('inv4'), pg_temp.tid('ws'), pg_temp.tid('owner'), 'c@example.com', 'client', pg_temp.tid('secret'), '{}');
+insert into public.workspace_invitations (id, workspace_id, invited_by, invited_email, role) values
+  (pg_temp.tid('inv5'), pg_temp.tid('ws'), pg_temp.tid('owner'), 'pj.out@example.com', 'member');
+update public.workspace_invitations set status = 'cancelled' where id = pg_temp.tid('inv4');
+reset role;
+select pg_temp.act('out');
+select public.reject_workspace_invitation(pg_temp.tid('inv3'));
+reset role;
+select pg_temp.check((select count(*) = 0 from public.task_events where event_type in ('invitation_cancelled', 'invitation_rejected')
+  or (event_type = 'member_invited' and metadata->>'invited_email' in ('pj.cli@example.com', 'pj.cli2@example.com', 'c@example.com'))), 'I14 the activity does not name clients who are asked');
+select pg_temp.check((select count(*) = 1 from public.task_events where event_type = 'member_invited' and metadata->>'invited_email' = 'pj.out@example.com'), 'I15 but still says who is invited to the workspace');
+select pg_temp.act('out');
+select public.reject_workspace_invitation(pg_temp.tid('inv5'));
+reset role;
+select pg_temp.check((select count(*) = 1 from public.task_events where event_type = 'invitation_rejected'), 'I16 and who declined that');
+delete from public.workspace_invitations where id in (pg_temp.tid('inv3'), pg_temp.tid('inv4'), pg_temp.tid('inv5'));
 select pg_temp.act('owner');
 select pg_temp.check((select count(*) = 2 from public.list_project_clients(pg_temp.tid('open'))), 'I12 the team sees them by name');
 select pg_temp.check(not pg_temp.may('insert into public.project_clients (project_id, workspace_id, user_id) values ({open}, {ws}, {out})'), 'I13 nobody is made a client without being asked');
@@ -367,6 +387,24 @@ select pg_temp.check((select by_client and author_name = 'Cli' and workspace_id 
 select pg_temp.check(not pg_temp.may('insert into public.project_posts (project_id, workspace_id, kind, body, author_id) values ({open}, {ws}, ''update'', ''x'', {cli})', true), 'P10 but post no update');
 select pg_temp.check(not pg_temp.may('insert into public.project_posts (project_id, workspace_id, kind, body, internal, author_id) values ({open}, {ws}, ''comment'', ''x'', true, {cli})', true), 'P11 nor one for the team');
 select pg_temp.check(not pg_temp.may('delete from public.project_posts where id = {p1}', true), 'P12 nor delete the team''s');
+-- Somebody without a name: the team's address is not a client's to know.
+reset role;
+update public.profiles set full_name = null where id in (pg_temp.tid('sam'), pg_temp.tid('cli'));
+select pg_temp.act('sam');
+insert into public.project_posts (id, project_id, workspace_id, kind, body, author_id)
+  values (pg_temp.tid('p8'), pg_temp.tid('open'), pg_temp.tid('ws'), 'comment', 'Noted', pg_temp.tid('sam'));
+reset role;
+select pg_temp.act('cli');
+insert into public.project_posts (id, project_id, workspace_id, kind, body, author_id)
+  values (pg_temp.tid('p9'), pg_temp.tid('open'), pg_temp.tid('ws'), 'comment', 'Good', pg_temp.tid('cli'));
+select pg_temp.check((select author_name = 'Someone' from public.project_posts where id = pg_temp.tid('p8')), 'P12a a nameless teammate stays nameless');
+select pg_temp.check((select author_name like '%@%' from public.project_posts where id = pg_temp.tid('p9')), 'P12b a nameless client is known by their address');
+reset role;
+update public.profiles set full_name = 'Sam' where id = pg_temp.tid('sam');
+update public.profiles set full_name = 'Cli' where id = pg_temp.tid('cli');
+delete from public.project_posts where id in (pg_temp.tid('p8'), pg_temp.tid('p9'));
+delete from public.notifications where body in ('Noted', 'Good');
+select pg_temp.act('cli');
 select pg_temp.check(pg_temp.may('delete from public.project_posts where id = {p3}'), 'P13 their own they may');
 reset role;
 select pg_temp.act('cli2');
@@ -404,6 +442,17 @@ select pg_temp.check((select total = 2 and done = 1 and overdue = 1 and blocked 
 select pg_temp.check((select count(*) = 2 from public.list_project_goal_progress(pg_temp.tid('ws'))), 'G2 an empty Goal is there too');
 select pg_temp.check((select count(*) = 1 from public.search_my_workspaces('web') where kind = 'project'), 'G3 Ctrl+K finds it');
 select pg_temp.check((select count(*) = 0 from public.search_my_workspaces('merger')), 'G4 not a private one');
+reset role;
+select pg_temp.act('owner');
+update public.goals set status = 'archived' where id = pg_temp.tid('g1');
+reset role;
+select pg_temp.act('nog');
+select pg_temp.check((select count(*) = 1 from public.list_project_goal_progress(pg_temp.tid('ws'))), 'G4a an archived Goal no longer counts');
+reset role;
+select pg_temp.act('owner');
+update public.goals set status = 'active' where id = pg_temp.tid('g1');
+reset role;
+select pg_temp.act('nog');
 reset role;
 select pg_temp.act('cli');
 select pg_temp.check((select count(*) = 0 from public.list_project_goal_progress(pg_temp.tid('ws'))), 'G5 nothing for a client this way');

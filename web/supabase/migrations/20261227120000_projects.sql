@@ -575,6 +575,86 @@ create trigger trg_workspace_invitations_guard_client
   for each row execute function public.guard_client_invitation();
 revoke all on function public.guard_client_invitation() from public, anon, authenticated;
 
+-- The activity is read by the whole workspace and goes on to Slack. Who is asked
+-- to follow a project is said on the project, to those who may see it.
+create or replace function public.log_invitation_sent()
+returns trigger language plpgsql security definer set search_path = public
+as $$
+begin
+  if new.role = 'client' then
+    return new;
+  end if;
+  insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
+    values (null, new.workspace_id, new.invited_by, 'member_invited',
+      jsonb_build_object('invited_email', new.invited_email));
+  return new;
+end;
+$$;
+
+create or replace function public.log_invitation_cancelled()
+returns trigger language plpgsql security definer set search_path = public
+as $$
+begin
+  if new.role <> 'client'
+     and new.status = 'cancelled' and old.status is distinct from 'cancelled' then
+    insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
+      values (null, new.workspace_id, auth.uid(), 'invitation_cancelled',
+        jsonb_build_object('invited_email', new.invited_email));
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.reject_workspace_invitation(
+  p_invitation_id uuid, p_reason text default null
+)
+returns public.workspace_invitations
+language plpgsql security definer set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_invitation public.workspace_invitations%rowtype;
+begin
+  if v_user_id is null then
+    raise exception 'not authenticated';
+  end if;
+
+  select * into v_invitation from public.workspace_invitations
+    where id = p_invitation_id
+    for update;
+
+  if not found then
+    raise exception 'invitation not found';
+  end if;
+
+  if v_invitation.invited_user_id is distinct from v_user_id
+     and lower(v_invitation.invited_email) is distinct from v_email then
+    raise exception 'this invitation is not addressed to you';
+  end if;
+
+  if v_invitation.status <> 'pending' then
+    raise exception 'this invitation is no longer pending';
+  end if;
+
+  update public.workspace_invitations
+    set status = 'rejected',
+        responded_at = now(),
+        rejection_reason = nullif(p_reason, ''),
+        invited_user_id = v_user_id
+    where id = p_invitation_id
+    returning * into v_invitation;
+
+  if v_invitation.role <> 'client' then
+    insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
+      values (null, v_invitation.workspace_id, v_user_id, 'invitation_rejected',
+        jsonb_build_object('invited_email', v_invitation.invited_email));
+  end if;
+
+  return v_invitation;
+end;
+$$;
+
 -- As before, and a client becomes a client of the project instead of a member.
 create or replace function public.accept_workspace_invitation(p_invitation_id uuid)
 returns public.workspace_invitations
@@ -757,7 +837,9 @@ begin
   new.body := btrim(new.body);
   new.created_at := now();
   new.by_client := not public.is_workspace_member(new.workspace_id, new.author_id);
-  select coalesce(nullif(btrim(full_name), ''), email, 'Someone') into new.author_name
+  -- A client never learns the address of somebody on the team.
+  select coalesce(nullif(btrim(full_name), ''), case when new.by_client then email end, 'Someone')
+    into new.author_name
     from public.profiles where id = new.author_id;
   return new;
 end;
@@ -858,7 +940,7 @@ as $$
   from public.goals g
   join public.workspaces w on w.id = g.workspace_id
   left join public.workspace_tasks t on t.goal_id = g.id
-  where g.workspace_id = p_workspace_id and g.project_id is not null
+  where g.workspace_id = p_workspace_id and g.project_id is not null and g.status <> 'archived'
   group by g.id;
 $$;
 revoke all on function public.list_project_goal_progress(uuid) from public, anon;
@@ -1179,16 +1261,30 @@ alter table public.project_clients replica identity full;
 alter table public.project_posts replica identity full;
 
 do $$
-declare
-  v_table text;
 begin
-  foreach v_table in array array['projects', 'project_members', 'project_clients', 'project_posts'] loop
-    if not exists (
-      select 1 from pg_publication_tables
-      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = v_table
-    ) then
-      execute format('alter publication supabase_realtime add table public.%I', v_table);
-    end if;
-  end loop;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'projects'
+  ) then
+    alter publication supabase_realtime add table public.projects;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'project_members'
+  ) then
+    alter publication supabase_realtime add table public.project_members;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'project_clients'
+  ) then
+    alter publication supabase_realtime add table public.project_clients;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'project_posts'
+  ) then
+    alter publication supabase_realtime add table public.project_posts;
+  end if;
 end;
 $$;
