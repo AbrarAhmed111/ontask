@@ -258,8 +258,12 @@ grant execute on function pg_temp.my_titles() to public;
 select pg_temp.act('amy');
 select pg_temp.check(pg_temp.my_titles() = 'Amy writes the 100% plan, Deploy, Home page, Two on this, Write pages', 'M1 amy''s open tasks: not the finished one, the unassigned one or the archived Goal''s; got ' || pg_temp.my_titles());
 select pg_temp.check((select waiting_on -> 0 ->> 'title' = 'Choose hosting' and goal_name = 'Launch site' and workspace_name = 'Acme' and workspace_timezone = 'Asia/Karachi' from public.list_my_work() where (task).title = 'Deploy'), 'M2 what it waits on, and where it is');
-select pg_temp.check((select has_subtasks from public.list_my_work() where (task).title = 'Write pages'), 'M3 a task with subtasks says so');
-select pg_temp.check((select parent_title = 'Write pages' and not has_subtasks from public.list_my_work() where (task).title = 'Home page'), 'M4 a subtask names its parent');
+select pg_temp.check((select subtasks = 1 and open_subtasks = 1 from public.list_my_work() where (task).title = 'Write pages'), 'M3 a task counts its subtasks');
+savepoint before_child_done;
+select public.complete_workspace_task(pg_temp.tid('child'));
+select pg_temp.check((select subtasks = 1 and open_subtasks = 0 from public.list_my_work() where (task).title = 'Write pages'), 'M3 and which of them are open');
+rollback to before_child_done;
+select pg_temp.check((select parent_title = 'Write pages' and subtasks = 0 from public.list_my_work() where (task).title = 'Home page'), 'M4 a subtask names its parent');
 select pg_temp.check((select jsonb_array_length(people) = 2 and people @> jsonb_build_array(jsonb_build_object('email', 'p3.ben@example.com', 'participation_status', 'completed')) from public.list_my_work() where (task).title = 'Two on this'), 'M5 each person''s state');
 select pg_temp.act('ben');
 select pg_temp.check(pg_temp.my_titles() = 'Choose hosting', 'M6 a task whose part he finished is not waiting for ben');
@@ -315,6 +319,47 @@ select pg_temp.act('former');
 select pg_temp.check(pg_temp.found('launch') is null, 'S12 nor does a former member');
 select pg_temp.act('');
 select pg_temp.refused($q$select * from public.search_my_workspaces('launch')$q$, 'S13 a signed-out visitor');
+
+-- ── E: my events ────────────────────────────────────────────────────────────
+create or replace function pg_temp.my_events() returns text language sql as $$
+  select string_agg(title, ', ' order by title) from public.list_my_events() $$;
+grant execute on function pg_temp.my_events() to public;
+create or replace function pg_temp.add_event(p_key text, p_title text, p_selected text[]) returns void
+language sql as $$
+  insert into t_ids select p_key, public.create_workspace_event(
+    p_workspace_id => pg_temp.tid('ws'), p_scope => 'workspace', p_title => p_title,
+    p_description => null, p_starts_on => current_date + 2, p_start_time => '09:00',
+    p_timezone => 'UTC', p_duration_minutes => 30, p_recurrence => 'none', p_reminder_offsets => '{}',
+    p_audience => case when p_selected is null then 'everyone' else 'selected' end,
+    p_audience_user_ids => array(select pg_temp.tid(u) from unnest(p_selected) u),
+    p_daily_update_prompt => false) $$;
+grant execute on function pg_temp.add_event(text, text, text[]) to public;
+select pg_temp.act('owner');
+select pg_temp.add_event('kickoff', 'Kickoff', null);
+select pg_temp.add_event('review', 'Review', '{ben}');
+select pg_temp.act('amy');
+select public.ensure_personal_workspace();
+select pg_temp.check(pg_temp.my_events() = 'Kickoff, Launch dentist', 'E1 the ones for everyone and her own, once each; got ' || pg_temp.my_events());
+select pg_temp.check((select workspace_name = 'Acme' and duration_minutes = 30 and starts_on = current_date + 2 from public.list_my_events() where title = 'Kickoff'), 'E2 where and when');
+select pg_temp.act('ben');
+select pg_temp.check(pg_temp.my_events() = 'Kickoff, Review', 'E3 the ones he is invited to, not amy''s own');
+select pg_temp.act('out');
+select pg_temp.check(pg_temp.my_events() is null, 'E4 none for an outsider');
+select pg_temp.act('former');
+select pg_temp.check(pg_temp.my_events() is null, 'E5 nor for a former member');
+select pg_temp.act('');
+select pg_temp.refused('select * from public.list_my_events()', 'E6 a signed-out visitor');
+savepoint before_events_off;
+select pg_temp.act('owner');
+select public.cancel_workspace_event(pg_temp.tid('kickoff'));
+select pg_temp.act('ben');
+select pg_temp.check(pg_temp.my_events() = 'Review', 'E7 not a cancelled one');
+select pg_temp.act('owner');
+update public.workspaces set events_enabled = false where id = pg_temp.tid('ws');
+select pg_temp.act('ben');
+select pg_temp.check(pg_temp.my_events() is null, 'E8 none of a workspace that turned Events off');
+select pg_temp.act('owner');
+rollback to before_events_off;
 select pg_temp.act('owner');
 do $$ begin
   for i in 1..25 loop
@@ -407,7 +452,7 @@ select pg_temp.check((select count(*) = 0 from pg_proc p join pg_namespace n on 
     'free_time_blocks_of_finished_part', 'free_time_blocks_of_finished_task', 'remove_planning_of_former_member')
   and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'X1 helpers are not exposed');
 select pg_temp.check((select count(*) = 0 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public' and p.proname in ('return_workspace_task_to_queue', 'list_my_work', 'search_my_workspaces',
+  where n.nspname = 'public' and p.proname in ('return_workspace_task_to_queue', 'list_my_work', 'list_my_events', 'search_my_workspaces',
     'save_as_template', 'create_goal_from_template', 'can_manage_task_template')
   and has_function_privilege('anon', p.oid, 'execute')), 'X2 nothing for signed-out visitors');
 

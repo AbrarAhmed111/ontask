@@ -272,7 +272,8 @@ returns table (
   workspace_owner_id uuid,
   goal_name text,
   parent_title text,
-  has_subtasks boolean,
+  subtasks integer,
+  open_subtasks integer,
   waiting_on jsonb,
   people jsonb,
   labels jsonb
@@ -298,7 +299,7 @@ as $$
   select
     t, w.name, w.slug, w.type, w.accent, w.timezone, w.owner_id,
     g.name, parent.title,
-    exists (select 1 from public.workspace_tasks c where c.parent_task_id = t.id),
+    child.total, child.open,
     coalesce((
       select jsonb_agg(jsonb_build_object('id', b.id, 'title', b.title) order by b.title)
       from public.task_dependencies d
@@ -324,6 +325,12 @@ as $$
   join public.workspaces w on w.id = t.workspace_id
   left join public.goals g on g.id = t.goal_id
   left join public.workspace_tasks parent on parent.id = t.parent_task_id
+  cross join lateral (
+    select count(*)::integer as total,
+      (count(*) filter (where c.status not in ('completed', 'skipped')))::integer as open
+    from public.workspace_tasks c
+    where c.parent_task_id = t.id
+  ) child
   where t.status not in ('completed', 'skipped')
     and (g.id is null or g.status = 'active')
   order by t.due_on nulls last, t.due_time nulls last, t.created_at;
@@ -331,6 +338,56 @@ $$;
 
 revoke all on function public.list_my_work() from public, anon;
 grant execute on function public.list_my_work() to authenticated;
+
+-- The scheduled events meant for the caller, in every workspace they belong to:
+-- their own personal ones, and the workspace events they are invited to. The
+-- same columns as list_workspace_events, which it reads them with.
+create or replace function public.list_my_events()
+returns table (
+  id uuid,
+  workspace_id uuid,
+  workspace_name text,
+  workspace_slug text,
+  workspace_type text,
+  scope text,
+  created_by uuid,
+  title text,
+  description text,
+  starts_on date,
+  start_time time,
+  timezone text,
+  duration_minutes integer,
+  recurrence text,
+  reminder_offsets integer[],
+  audience text,
+  audience_user_ids uuid[],
+  daily_update_prompt boolean,
+  status text,
+  cancelled_at timestamptz,
+  upcoming_occurrences timestamptz[],
+  last_occurrence_at timestamptz,
+  created_at timestamptz,
+  updated_at timestamptz
+)
+language sql stable security invoker set search_path = public
+as $$
+  -- A personal event made in a shared workspace is in that workspace's list and
+  -- in the Personal Workspace's.
+  select distinct on (e.id) e.*
+  from public.workspace_members m
+  join public.workspaces w on w.id = m.workspace_id
+  cross join lateral public.list_workspace_events(w.id) e
+  where m.user_id = (select auth.uid())
+    and (w.type = 'personal' or w.events_enabled)
+    and e.status = 'scheduled'
+    and (
+      e.scope = 'personal' or e.audience = 'everyone'
+      or (select auth.uid()) = any (e.audience_user_ids)
+    )
+  order by e.id;
+$$;
+revoke all on function public.list_my_events() from public, anon;
+grant execute on function public.list_my_events() to authenticated;
 
 -- ── search ──────────────────────────────────────────────────────────────────
 -- Finds tasks, Goals, events and ideas by name in every workspace the caller
