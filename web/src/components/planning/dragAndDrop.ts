@@ -5,7 +5,13 @@ import {
   PointerSensor,
   defaultPreset,
 } from '@dnd-kit/dom'
-import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/dom'
+import type {
+  DragDropManager,
+  DragEndEvent,
+  DragMoveEvent,
+  DragOverEvent,
+  DragStartEvent,
+} from '@dnd-kit/dom'
 
 // How dragging works on every planning page: with a mouse, move a few pixels
 // (a click still opens the task); on a phone, hold first, so a swipe still
@@ -38,6 +44,38 @@ export function planningSensors(step: { x: number; y: number }) {
     }),
     KeyboardSensor.configure({ offset: step }),
   ]
+}
+
+// Dragging with the keyboard can go past the edge of the screen, where unlike a
+// pointer held at the edge nothing scrolls, and a place that is off the screen
+// can't be dropped on. Call from `onDragMove`: it brings the place the item is
+// about to be over into view, and moves the item along with it.
+export function keepInView(event: DragMoveEvent, manager: DragDropManager) {
+  const { activatorEvent, position } = event.operation
+  if (!event.by || !(activatorEvent instanceof KeyboardEvent)) return
+  const x = position.current.x + event.by.x
+  const y = position.current.y + event.by.y
+  for (const { element } of manager.registry.droppables) {
+    if (!element) continue
+    const before = element.getBoundingClientRect()
+    if (x < before.left || x >= before.right) continue
+    if (y < before.top || y >= before.bottom) continue
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const after = element.getBoundingClientRect()
+    const scrolled = { x: after.x - before.x, y: after.y - before.y }
+    if (!scrolled.x && !scrolled.y) return
+    // What is under the item is looked up as it moves, by measurements that
+    // would otherwise still be from before the scrolling.
+    for (const droppable of manager.registry.droppables)
+      droppable.refreshShape()
+    // One move for both: a second one in the same moment replaces the first.
+    event.preventDefault()
+    manager.actions.move({
+      to: { x: x + scrolled.x, y: y + scrolled.y },
+      propagate: false,
+    })
+    return
+  }
 }
 
 type Labelled = { data?: Record<string, unknown> } | null | undefined

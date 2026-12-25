@@ -15,6 +15,7 @@ import {
   BoardCardPreview,
 } from '@/components/planning/BoardCard'
 import {
+  keepInView,
   planningPlugins,
   planningSensors,
 } from '@/components/planning/dragAndDrop'
@@ -206,6 +207,7 @@ export function TaskBoard({
       onDragStart={({ operation }) =>
         setDraggedId(operation.source ? String(operation.source.id) : null)
       }
+      onDragMove={keepInView}
       onDragOver={({ operation }) =>
         setOverColumn((operation.target?.id as BoardColumn | undefined) ?? null)
       }
