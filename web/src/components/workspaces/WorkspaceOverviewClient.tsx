@@ -14,7 +14,7 @@ import { WorkspaceSummarySection } from '@/components/workspaces/WorkspaceSummar
 import { UpcomingEventCard } from '@/components/events/UpcomingEventCard'
 import { WorkspaceTaskForm } from '@/components/workspaces/WorkspaceTaskForm'
 import { CompletionModal } from '@/components/tasks/CompletionModal'
-import { GoalForm } from '@/components/goals/GoalForm'
+import { NewGoalModal } from '@/components/goals/NewGoalModal'
 import { ResourcesModal } from '@/components/resources/ResourcesModal'
 import { Modal } from '@/components/ui/Modal'
 import { TourLayer } from '@/components/tour/TourLayer'
@@ -26,7 +26,7 @@ import { useCompletionAlert } from '@/hooks/useCompletionAlert'
 import { useSettings } from '@/hooks/useSettings'
 import { useWorkspaceTour } from '@/hooks/useWorkspaceTour'
 import { useWorkspaceTasks } from '@/hooks/useWorkspaceTasks'
-import { useWorkspaceGoals, GoalFormValues } from '@/hooks/useWorkspaceGoals'
+import { useWorkspaceGoals } from '@/hooks/useWorkspaceGoals'
 import { useWorkspaceIdeas } from '@/hooks/useWorkspaceIdeas'
 import { useWorkspaceResources } from '@/hooks/useWorkspaceResources'
 import { useWorkspaceSummary } from '@/hooks/useWorkspaceSummary'
@@ -49,12 +49,6 @@ import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanne
 type GoalWorkingTask = {
   task: WorkspaceTask
   goalName: string
-}
-
-const emptyGoalForm: GoalFormValues = {
-  name: '',
-  description: '',
-  targetDate: '',
 }
 
 export function WorkspaceOverviewClient() {
@@ -154,7 +148,6 @@ export function WorkspaceOverviewClient() {
   })
   const [goalModalOpen, setGoalModalOpen] = useState(false)
   const [resourcesModalOpen, setResourcesModalOpen] = useState(false)
-  const [goalForm, setGoalForm] = useState<GoalFormValues>(emptyGoalForm)
   const [goalWorkingTasks, setGoalWorkingTasks] = useState<
     Record<string, GoalWorkingTask[]>
   >({})
@@ -310,17 +303,6 @@ export function WorkspaceOverviewClient() {
     showSuccessToast('Task removed.')
   }
 
-  const openAddGoal = () => {
-    setGoalForm({ ...emptyGoalForm })
-    setGoalModalOpen(true)
-  }
-  const handleAddGoal = (event: FormEvent) => {
-    if (createGoal(event, goalForm)) {
-      setGoalModalOpen(false)
-      showSuccessToast('Goal created.')
-    }
-  }
-
   const handleUploadResources = async (files: File[]) => {
     const outcome = describeUploadOutcome(await uploadResources(files))
     if (!outcome) return
@@ -399,7 +381,7 @@ export function WorkspaceOverviewClient() {
           deleteGoal={deleteGoal}
           onWorkingTasksChange={handleWorkingTasksChange}
           onBlockedTasksChange={handleBlockedTasksChange}
-          onAddGoal={openAddGoal}
+          onAddGoal={() => setGoalModalOpen(true)}
           ideas={linkableIdeas}
         />
 
@@ -483,20 +465,12 @@ export function WorkspaceOverviewClient() {
           </Modal>
         )}
         {goalModalOpen && (
-          <Modal
-            eyebrow="New goal"
-            title="Create a goal"
+          <NewGoalModal
+            createGoal={createGoal}
+            updateGoal={updateGoal}
+            ideas={linkableIdeas}
             onClose={() => setGoalModalOpen(false)}
-          >
-            <GoalForm
-              values={goalForm}
-              setValues={setGoalForm}
-              submitLabel="Create goal"
-              onSubmit={handleAddGoal}
-              onCancel={() => setGoalModalOpen(false)}
-              ideas={linkableIdeas}
-            />
-          </Modal>
+          />
         )}
         {completionAlert.task && (
           <CompletionModal

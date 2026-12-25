@@ -166,6 +166,7 @@ export function TaskForm({
   submitLabel,
   onSubmit,
   onCancel,
+  top,
   assignment,
   planning,
   ideas,
@@ -177,6 +178,8 @@ export function TaskForm({
   submitLabel: string
   onSubmit: (event: FormEvent) => void
   onCancel: () => void
+  // Before the name: something to start from.
+  top?: ReactNode
   // Present only where a task can be given to someone else (a shared
   // workspace). Omit it for the guest dashboard and a personal workspace.
   assignment?: {
@@ -197,6 +200,7 @@ export function TaskForm({
   return (
     <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+        {top}
         <label className="block text-xs font-semibold text-muted">
           Task name
           <input

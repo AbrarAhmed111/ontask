@@ -3,10 +3,13 @@
 import { FormEvent } from 'react'
 import { TaskFormValues } from '@/types'
 import { Idea, WorkspaceMember } from '@/types/workspace'
+import { TemplatePicker } from '@/components/planning/TemplatePicker'
 import { TaskForm } from '@/components/tasks/TaskForm'
 import { TaskPlanningFields } from '@/components/tasks/TaskPlanningFields'
 import { useTaskDevelopment } from '@/components/development/DevelopmentDataContext'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
+import { workspaceToday } from '@/lib/dailyUpdates'
+import { taskFormFrom } from '@/lib/planning/templates'
 
 // The workspace flavour of TaskForm: workspace wording, plus the "Assign to"
 // picker — except in a personal workspace, where there's nobody else to
@@ -40,7 +43,8 @@ export function WorkspaceTaskForm({
   ideas?: Idea[]
   showReferenceIdea?: boolean
 }) {
-  const labels = useTaskPlanning()?.labels
+  const planning = useTaskPlanning()
+  const labels = planning?.labels
   // A Development Task is one branch and one Pull Request, so it never repeats.
   const isDevelopmentTask = useTaskDevelopment(taskId) !== null
   return (
@@ -53,6 +57,26 @@ export function WorkspaceTaskForm({
       targetLabel="Planned time"
       namePlaceholder="e.g. Design the homepage"
       ideas={showReferenceIdea ? ideas : undefined}
+      top={
+        !taskId &&
+        planning && (
+          <TemplatePicker
+            kind="task"
+            onPick={template =>
+              setValues(
+                taskFormFrom(
+                  template,
+                  values,
+                  workspaceToday(planning.timeZone, new Date()),
+                  labels?.available
+                    ? new Set(labels.labels.map(label => label.id))
+                    : undefined,
+                ),
+              )
+            }
+          />
+        )
+      }
       planning={
         <TaskPlanningFields
           values={values}

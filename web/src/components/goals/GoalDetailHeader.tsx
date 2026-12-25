@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react'
+import { SaveTemplateButton } from '@/components/planning/SaveTemplateButton'
 import { Button } from '@/components/ui/Button'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { formatTime } from '@/lib/time'
@@ -61,6 +62,7 @@ export function GoalDetailHeader({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
+          <SaveTemplateButton name={goal.name} source={{ goalId: goal.id }} />
           <button
             type="button"
             aria-label="Edit goal"

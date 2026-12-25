@@ -60,6 +60,7 @@ export function TaskCardShell({
   progressPercentage,
   drag,
   className = '',
+  headerActions,
   onEdit,
   onDelete,
   confirmDelete = false,
@@ -90,6 +91,8 @@ export function TaskCardShell({
   progressPercentage?: number
   drag?: TaskDragProps
   className?: string
+  // Beside the edit button.
+  headerActions?: ReactNode
   onEdit: () => void
   onDelete: () => void
   // Delete only on a second click (see ArmedDeleteButton). For cards whose
@@ -153,14 +156,17 @@ export function TaskCardShell({
           {statusLabel}
         </span>
         {badge}
-        <button
-          type="button"
-          aria-label={`Edit ${title}`}
-          onClick={onEdit}
-          className="ml-auto shrink-0 rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
-        >
-          <Pencil size={15} />
-        </button>
+        <div className="ml-auto flex shrink-0 items-center">
+          {headerActions}
+          <button
+            type="button"
+            aria-label={`Edit ${title}`}
+            onClick={onEdit}
+            className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
+          >
+            <Pencil size={15} />
+          </button>
+        </div>
       </div>
 
       <div className="space-y-4 px-4 pb-5 sm:px-5 sm:pl-[68px]">

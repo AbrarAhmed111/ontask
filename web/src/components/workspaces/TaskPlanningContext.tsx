@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { useTaskTemplates } from '@/hooks/useTaskTemplates'
 import { useTaskViews } from '@/hooks/useTaskViews'
 import { useWorkspaceLabels } from '@/hooks/useWorkspaceLabels'
 import {
@@ -28,6 +29,7 @@ type TaskPlanningValue = {
   // the list spans several workspaces.
   labelsToFilter: WorkspaceLabel[]
   views: ReturnType<typeof useTaskViews>
+  templates: ReturnType<typeof useTaskTemplates>
   filters: TaskFilters
   setFilters: (filters: TaskFilters) => void
   // Some tasks may be hidden.
@@ -60,6 +62,7 @@ export function TaskPlanningProvider({
   const labels = useWorkspaceLabels(workspaceId, userId)
   const filterable = labelsToFilter ?? labels.labels
   const views = useTaskViews(workspaceId, userId)
+  const templates = useTaskTemplates(workspaceId, userId)
   // Kept with the workspace it was chosen in: its people and labels mean
   // nothing in another one.
   const [chosen, setChosen] = useState({ workspaceId, filters: NO_FILTERS })
@@ -83,6 +86,7 @@ export function TaskPlanningProvider({
         labels,
         labelsToFilter: filterable,
         views,
+        templates,
         filters,
         setFilters,
         filtering: isFiltering(filters),

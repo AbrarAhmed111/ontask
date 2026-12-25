@@ -47,6 +47,7 @@ import {
   TaskMoveSelect,
 } from '@/components/tasks/TaskMoveSelect'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
+import { SaveTemplateButton } from '@/components/planning/SaveTemplateButton'
 import { TaskNotesPanel } from '@/components/tasks/TaskNotesPanel'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useTaskNoteCount } from '@/components/workspaces/TaskNoteCountsContext'
@@ -294,6 +295,9 @@ export function WorkspaceTaskCard({
       progressLabel={task.progressLabel}
       progressPercentage={task.progressPercentage}
       drag={drag}
+      headerActions={
+        <SaveTemplateButton name={task.name} source={{ taskId: task.id }} />
+      }
       onEdit={onEdit}
       onDelete={onDelete}
       // No dialog follows: the task (and its focused-time history) is gone.
