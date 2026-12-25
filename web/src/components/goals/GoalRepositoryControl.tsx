@@ -18,12 +18,16 @@ export function GoalRepositoryControl({
   goal,
   repositories,
   connectUrl,
+  canEdit = true,
 }: {
   goal: Goal
   // The workspace's tracked, connected repositories.
   repositories: GithubRepository[]
-  // Where to connect GitHub when nothing is tracked yet.
-  connectUrl: string
+  // Where to connect GitHub when nothing is tracked yet. Null for somebody who
+  // may not do that.
+  connectUrl: string | null
+  // Changing a Goal's repository is changing the Goal.
+  canEdit?: boolean
 }) {
   const [selectedId, setSelectedId] = useState('')
   const [editing, setEditing] = useState(false)
@@ -33,6 +37,7 @@ export function GoalRepositoryControl({
   // Not loaded yet.
   if (goal.repository === undefined) return null
   const current = goal.repository
+  if (!canEdit && !current) return null
 
   const run = async (
     call: 'set_goal_repository' | 'clear_goal_repository',
@@ -75,8 +80,12 @@ export function GoalRepositoryControl({
   )
   const picker = (
     <div className="flex flex-wrap items-center gap-2">
-      {repositories.length === 0 ? (
-        <a href={connectUrl} className={LINK_CLASS}>
+      {repositories.length === 0 && !connectUrl ? (
+        <p className="text-[11px] text-muted">
+          The Owner or an Admin can connect GitHub in Settings.
+        </p>
+      ) : repositories.length === 0 ? (
+        <a href={connectUrl ?? undefined} className={LINK_CLASS}>
           <Plus size={12} /> Connect GitHub to choose a repository
         </a>
       ) : (
@@ -149,22 +158,26 @@ export function GoalRepositoryControl({
           <span className="text-muted">
             Development Tasks in this goal are tracked here.
           </span>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className={LINK_CLASS}
-            disabled={busy}
-          >
-            Change
-          </button>
-          <button
-            type="button"
-            onClick={() => void disconnect()}
-            disabled={busy}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-red-600 disabled:opacity-50"
-          >
-            <X size={12} /> Disconnect
-          </button>
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className={LINK_CLASS}
+                disabled={busy}
+              >
+                Change
+              </button>
+              <button
+                type="button"
+                onClick={() => void disconnect()}
+                disabled={busy}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-red-600 disabled:opacity-50"
+              >
+                <X size={12} /> Disconnect
+              </button>
+            </>
+          )}
         </div>
       ) : current ? (
         picker

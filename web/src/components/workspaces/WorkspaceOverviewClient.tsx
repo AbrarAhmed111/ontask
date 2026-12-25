@@ -52,7 +52,7 @@ type GoalWorkingTask = {
 }
 
 export function WorkspaceOverviewClient() {
-  const { workspaceId, user, workspace, members, isOwner, isPersonal, ready } =
+  const { workspaceId, user, workspace, members, can, isPersonal, ready } =
     useWorkspaceDetail()
   // The completion-sound preference is per person and device (localStorage),
   // not per workspace, so the same setting governs a guest's tasks, a
@@ -319,7 +319,7 @@ export function WorkspaceOverviewClient() {
   return (
     <DevelopmentDataProvider>
       <div className="space-y-8">
-        {/* The next event and its countdown; renders nothing when the owner
+        {/* The next event and its countdown; renders nothing when Settings
           has it off (or, in the Personal Workspace, when nothing is coming). */}
         <UpcomingEventCard key={`event-${workspaceId}`} />
 
@@ -346,13 +346,19 @@ export function WorkspaceOverviewClient() {
             onReopen={handleReopenTask}
             onEdit={openEditTask}
             onDelete={handleDeleteTask}
-            // Clearing covers every finished task, so not while some are hidden.
+            // Clearing covers every finished task, so not while some are hidden,
+            // and not for somebody who may only change their own. The same goes
+            // for the order of the list.
             onClearCompleted={
-              planning?.filtering ? undefined : () => clearCompletedTasks(null)
+              planning?.filtering || !can('edit_others_tasks')
+                ? undefined
+                : () => clearCompletedTasks(null)
             }
             onReassign={reassignTask}
             onReorder={
-              !planning || planning.reorderable ? handleReorder : undefined
+              can('edit_others_tasks') && (!planning || planning.reorderable)
+                ? handleReorder
+                : undefined
             }
             hiddenByFilters={hiddenByFilters}
             filterBar={
@@ -360,7 +366,7 @@ export function WorkspaceOverviewClient() {
                 <TaskFilterBar
                   members={members}
                   isPersonal={isPersonal}
-                  isOwner={isOwner}
+                  canManageViews={can('manage_library')}
                 />
               )
             }
@@ -483,7 +489,7 @@ export function WorkspaceOverviewClient() {
             resources={resources}
             members={members}
             userId={user?.id}
-            isOwner={isOwner}
+            canDeleteAny={can('delete_others_work')}
             loading={!(ready && resourcesReady)}
             uploads={resourceUploads}
             onUpload={handleUploadResources}

@@ -64,7 +64,8 @@ export function EventsClient() {
     workspaceId,
     user,
     members,
-    isOwner,
+    isAdmin,
+    can,
     isPersonal,
     ready,
     updateWorkspace,
@@ -88,9 +89,8 @@ export function EventsClient() {
   const [savingFeatured, setSavingFeatured] = useState(false)
 
   const displayTimezone = workspace?.timezone || 'UTC'
-  const canCreateWorkspace = canCreateWorkspaceEvents(workspace, isOwner)
-  const membersCanCreate = workspace?.eventsMembersCanCreate ?? true
-  // The event the owner put on the Overview; only marked while it is still
+  const canCreateWorkspace = canCreateWorkspaceEvents(workspace, can)
+  // The event the Owner or an Admin put on the Overview; only marked while it is still
   // live or ahead (after that the Overview is back to the next event).
   const featuredId = isPersonal
     ? null
@@ -192,7 +192,7 @@ export function EventsClient() {
     return (
       <div className="mx-auto max-w-4xl">
         <EmptyState icon={CalendarClock} title="Events are turned off">
-          The workspace owner has turned Events off for this workspace.
+          The Owner or an Admin has turned Events off for this workspace.
         </EmptyState>
       </div>
     )
@@ -316,8 +316,8 @@ export function EventsClient() {
             }
             canManage={canManageEvent(selected, {
               userId: user.id,
-              isOwner,
-              membersCanCreate,
+              isAdmin,
+              can,
             })}
             dailyUpdatesHref={
               selected.workspaceType === 'shared'
@@ -326,7 +326,7 @@ export function EventsClient() {
             }
             featured={isFeatured(selected)}
             overview={
-              isOwner && !isPersonal && selected.scope === 'workspace'
+              isAdmin && !isPersonal && selected.scope === 'workspace'
                 ? {
                     featured: isFeatured(selected),
                     available: canFeatureEvent(selected, now),

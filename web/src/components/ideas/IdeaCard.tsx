@@ -127,7 +127,8 @@ export function IdeaCard({
   onEdit: (idea: Idea) => void
   onArchive: (ideaId: string) => void
   onUnarchive: (ideaId: string) => void
-  onDelete: (ideaId: string) => void
+  // Omitted for an idea this person may not delete.
+  onDelete?: (ideaId: string) => void
 }) {
   const typeConf = TYPE_CONFIG[idea.type] || TYPE_CONFIG.idea
   const TypeIcon = typeConf.icon
@@ -199,14 +200,16 @@ export function IdeaCard({
                 <Archive className="h-4 w-4" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => onDelete(idea.id)}
-              title="Delete Idea"
-              className="rounded p-1.5 text-muted hover:bg-rose-50 hover:text-rose-600 transition"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(idea.id)}
+                title="Delete Idea"
+                className="rounded p-1.5 text-muted hover:bg-rose-50 hover:text-rose-600 transition"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
 

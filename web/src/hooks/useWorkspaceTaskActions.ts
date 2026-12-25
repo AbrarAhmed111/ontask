@@ -1,5 +1,7 @@
 import { FormEvent } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { deleteRow } from '@/lib/supabase/deleteRow'
+import { accessErrorMessage, isAdminRole } from '@/lib/access'
 import { notifyTaskCompletion } from '@/lib/notifications'
 import { markIdeaPlannedFromExecution } from '@/lib/ideas/status'
 import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
@@ -69,7 +71,7 @@ export function useWorkspaceTaskActions({
   const timerActor = {
     userId,
     isPersonal,
-    isOwner: members.some(m => m.userId === userId && m.role === 'owner'),
+    isAdmin: isAdminRole(members.find(m => m.userId === userId)?.role),
   }
 
   // Timer changes are applied optimistically, so a request the server turns
@@ -214,7 +216,7 @@ export function useWorkspaceTaskActions({
       })
       .then(({ error: insertError }) => {
         if (insertError) {
-          setError("Couldn't add the task.")
+          setError(accessErrorMessage(insertError, "Couldn't add the task."))
           setTasks(current => current.filter(task => task.id !== id))
           return
         }
@@ -303,7 +305,9 @@ export function useWorkspaceTaskActions({
                   : task,
               ),
             )
-          setError("Couldn't save your changes.")
+          setError(
+            accessErrorMessage(updateError, "Couldn't save your changes."),
+          )
           return
         }
         if (update.ideaId !== undefined) {
@@ -410,7 +414,7 @@ export function useWorkspaceTaskActions({
       })
   }
 
-  // The owner's override for someone else's running timer: stops it (the
+  // The Owner's or an Admin's override for someone else's running timer: stops it (the
   // task is paused, not completed, and keeps its assignee and every second
   // recorded so far). It never starts anything.
   const emergencyStopTask = (task: WorkspaceTask) => {
@@ -522,7 +526,9 @@ export function useWorkspaceTaskActions({
       .then(({ error: rpcError }) => {
         if (!rpcError) return
         restoreTasks(completed)
-        setError("Couldn't clear completed tasks.")
+        setError(
+          accessErrorMessage(rpcError, "Couldn't clear completed tasks."),
+        )
       })
   }
 
@@ -530,18 +536,14 @@ export function useWorkspaceTaskActions({
     if (!userId) return
     const removed = tasks.find(task => task.id === id)
     setTasks(current => current.filter(task => task.id !== id))
-    const supabase = createClient()
-    void supabase
-      .from('workspace_tasks')
-      .delete()
-      .eq('id', id)
-      .then(({ error: deleteError }) => {
-        if (deleteError) {
-          setError("Couldn't remove the task.")
+    void deleteRow('workspace_tasks', id, "Couldn't remove the task.").then(
+      ({ deleted, problem }) => {
+        if (problem) {
+          setError(problem)
           if (removed) setTasks(current => [...current, removed])
           return
         }
-        if (removed) {
+        if (deleted && removed) {
           const parentTitle = removed.parentTaskId
             ? tasks.find(t => t.id === removed.parentTaskId)?.name
             : undefined
@@ -555,7 +557,8 @@ export function useWorkspaceTaskActions({
             removed.goalId,
           )
         }
-      })
+      },
+    )
   }
 
   // A task can only move under a root task that isn't itself a child (one
@@ -583,7 +586,8 @@ export function useWorkspaceTaskActions({
       .eq('id', id)
       .then(({ error: updateError }) => {
         if (updateError) {
-          setError("Couldn't move the task.")
+          if (task) restoreTasks([task])
+          setError(accessErrorMessage(updateError, "Couldn't move the task."))
           return
         }
         logEvent(
@@ -683,10 +687,13 @@ export function useWorkspaceTaskActions({
           if (task) restoreTasks([task])
           // Prefer the server's readable reason when it gives one.
           setError(
-            updateError.message
-              ? updateError.message.charAt(0).toUpperCase() +
-                  updateError.message.slice(1)
-              : "Couldn't reassign the task.",
+            accessErrorMessage(
+              updateError,
+              updateError.message
+                ? updateError.message.charAt(0).toUpperCase() +
+                    updateError.message.slice(1)
+                : "Couldn't reassign the task.",
+            ),
           )
           return
         }

@@ -151,13 +151,14 @@ function ChoiceMenu({
 export function TaskFilterBar({
   members,
   isPersonal,
-  isOwner,
+  canManageViews,
   sortable = true,
   children,
 }: {
   members: WorkspaceMember[]
   isPersonal: boolean
-  isOwner: boolean
+  // Shared views somebody else saved, too.
+  canManageViews: boolean
   // False for a list that keeps its own order.
   sortable?: boolean
   // More controls, before the saved views.
@@ -285,7 +286,7 @@ export function TaskFilterBar({
       )}
       {views.available && (
         <div className="ml-auto">
-          <SavedViews isPersonal={isPersonal} isOwner={isOwner} />
+          <SavedViews isPersonal={isPersonal} canManageViews={canManageViews} />
         </div>
       )}
     </div>
@@ -294,10 +295,10 @@ export function TaskFilterBar({
 
 function SavedViews({
   isPersonal,
-  isOwner,
+  canManageViews,
 }: {
   isPersonal: boolean
-  isOwner: boolean
+  canManageViews: boolean
 }) {
   const planning = useTaskPlanning()
   const [name, setName] = useState('')
@@ -359,7 +360,7 @@ function SavedViews({
                   current={view.id === current?.id}
                   busy={busy}
                   canShare={!isPersonal && view.createdBy === userId}
-                  canDelete={view.createdBy === userId || isOwner}
+                  canDelete={view.createdBy === userId || canManageViews}
                   onOpen={() => {
                     setFilters(readFilters(view.filters))
                     close()

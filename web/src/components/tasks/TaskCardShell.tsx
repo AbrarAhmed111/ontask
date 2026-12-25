@@ -93,8 +93,9 @@ export function TaskCardShell({
   className?: string
   // Beside the edit button.
   headerActions?: ReactNode
-  onEdit: () => void
-  onDelete: () => void
+  // Omitted for a task this person may not edit, or delete.
+  onEdit?: () => void
+  onDelete?: () => void
   // Delete only on a second click (see ArmedDeleteButton). For cards whose
   // delete has no confirmation dialog of its own.
   confirmDelete?: boolean
@@ -158,14 +159,16 @@ export function TaskCardShell({
         {badge}
         <div className="ml-auto flex shrink-0 items-center">
           {headerActions}
-          <button
-            type="button"
-            aria-label={`Edit ${title}`}
-            onClick={onEdit}
-            className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
-          >
-            <Pencil size={15} />
-          </button>
+          {onEdit && (
+            <button
+              type="button"
+              aria-label={`Edit ${title}`}
+              onClick={onEdit}
+              className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
+            >
+              <Pencil size={15} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -222,19 +225,20 @@ export function TaskCardShell({
         <div className="flex flex-wrap items-center gap-2">{leading}</div>
         <div className="flex flex-wrap items-center gap-1.5">
           {actions}
-          <span className="mx-0.5 h-5 w-px shrink-0 bg-line" />
-          {confirmDelete ? (
-            <ArmedDeleteButton title={title} onDelete={onDelete} />
-          ) : (
-            <button
-              type="button"
-              aria-label={`Delete ${title}`}
-              onClick={onDelete}
-              className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"
-            >
-              <Trash2 size={15} />
-            </button>
-          )}
+          {onDelete && <span className="mx-0.5 h-5 w-px shrink-0 bg-line" />}
+          {onDelete &&
+            (confirmDelete ? (
+              <ArmedDeleteButton title={title} onDelete={onDelete} />
+            ) : (
+              <button
+                type="button"
+                aria-label={`Delete ${title}`}
+                onClick={onDelete}
+                className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"
+              >
+                <Trash2 size={15} />
+              </button>
+            ))}
         </div>
       </div>
     </article>

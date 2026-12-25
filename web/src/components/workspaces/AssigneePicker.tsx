@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Check, ChevronDown, UserRound, X } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { DropdownPanel } from '@/components/ui/DropdownPanel'
+import type { MayAssign } from '@/lib/access'
 import { WorkspaceMember } from '@/types/workspace'
 
 const AVATAR_CLASS = 'h-[22px] w-[22px] shrink-0 text-[9px]'
@@ -49,20 +50,27 @@ function AssigneeStack({ members }: { members: WorkspaceMember[] }) {
   )
 }
 
+const EVERYBODY: MayAssign = () => true
+
 export function AssigneePicker({
   assignee,
   members,
   onReassign,
   assignees,
   onReassignMany,
-  canUnassign = true,
+  canUnassign: canLeaveEmpty = true,
+  mayAssign = EVERYBODY,
 }: {
   assignee: WorkspaceMember | undefined
   members: WorkspaceMember[]
   onReassign: (userId: string | null) => void
   assignees?: WorkspaceMember[]
   onReassignMany?: (userIds: string[]) => void
+  // False for a task that has to keep somebody on it.
   canUnassign?: boolean
+  // Whom this person may add or take off. Nobody at all shows who is on the
+  // task, without the menu.
+  mayAssign?: MayAssign
 }) {
   const [open, setOpen] = useState(false)
   const multiSelect = Boolean(onReassignMany)
@@ -75,6 +83,11 @@ export function AssigneePicker({
   const selectedAssignees = selectedIds
     .map(userId => members.find(member => member.userId === userId))
     .filter((member): member is WorkspaceMember => Boolean(member))
+
+  const choices = members.filter(
+    member => mayAssign(member.userId) || selectedIds.includes(member.userId),
+  )
+  const canUnassign = canLeaveEmpty && selectedIds.every(mayAssign)
 
   useEffect(() => {
     if (!open)
@@ -92,12 +105,36 @@ export function AssigneePicker({
           ).split(' ')[0]
         : 'Unassigned'
 
+  const names =
+    selectedAssignees.length > 1
+      ? selectedAssignees
+          .map(member => member.fullName || member.email || 'Member')
+          .join(', ')
+      : assignee
+        ? assignee.fullName || assignee.email || ''
+        : 'Unassigned'
+
+  // Choosing somebody else for a one-person task takes the present one off it.
+  const fixed = !multiSelect && assignee && !mayAssign(assignee.userId)
+  if (fixed || !members.some(member => mayAssign(member.userId)))
+    return (
+      <span
+        title={names}
+        className="flex items-center gap-1.5 rounded-full border border-line/70 py-1 pl-1 pr-2.5"
+      >
+        <AssigneeStack members={selectedAssignees} />
+        <span className="max-w-[90px] truncate text-[11px] font-semibold text-ink">
+          {label}
+        </span>
+      </span>
+    )
+
   const toggleAssignee = (userId: string) => {
     if (!onReassignMany) return
     const nextIds = draftSelectedIds.includes(userId)
       ? draftSelectedIds.filter(id => id !== userId)
       : [...draftSelectedIds, userId]
-    if (!canUnassign && nextIds.length === 0) return
+    if (!canLeaveEmpty && nextIds.length === 0) return
     setDraftSelectedIds(nextIds)
     onReassignMany(nextIds)
   }
@@ -113,15 +150,7 @@ export function AssigneePicker({
           })
         }
         aria-label="Change assignee"
-        title={
-          selectedAssignees.length > 1
-            ? selectedAssignees
-                .map(member => member.fullName || member.email || 'Member')
-                .join(', ')
-            : assignee
-              ? assignee.fullName || assignee.email || ''
-              : 'Unassigned'
-        }
+        title={names}
         className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)]"
       >
         <AssigneeStack members={selectedAssignees} />
@@ -180,12 +209,13 @@ export function AssigneePicker({
               )}
             </div>
           )}
-          {members.map(member => {
+          {choices.map(member => {
             const selected = selectedIds.includes(member.userId)
             return (
               <button
                 type="button"
                 key={member.userId}
+                disabled={!mayAssign(member.userId)}
                 onClick={() => {
                   if (onReassignMany) toggleAssignee(member.userId)
                   else {
@@ -193,7 +223,7 @@ export function AssigneePicker({
                     setOpen(false)
                   }
                 }}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition hover:bg-slate-100 ${selected ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'text-ink'}`}
+                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 ${selected ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'text-ink'}`}
               >
                 <AssigneeAvatar member={member} />
                 <span className="truncate">

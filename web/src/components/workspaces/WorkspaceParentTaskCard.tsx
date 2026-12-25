@@ -11,6 +11,8 @@ import type { TaskMoveOption } from '@/components/tasks/TaskMoveSelect'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { TaskNotesPanel } from '@/components/tasks/TaskNotesPanel'
 import type { AuthUser } from '@/hooks/useAuth'
+import { canDeleteTask, canEditTask } from '@/lib/access'
+import { useCan } from '@/components/workspaces/WorkspaceDetailContext'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useTaskNoteCount } from '@/components/workspaces/TaskNoteCountsContext'
 
@@ -90,6 +92,7 @@ export function WorkspaceParentTaskCard({
   const [notesOpen, setNotesOpen] = useState(false)
   const noteCount = useTaskNoteCount(parent.id)
   const planning = useTaskPlanning()
+  const can = useCan()
   const assignees = Array.from(
     new Map(
       allSubtasks
@@ -106,7 +109,9 @@ export function WorkspaceParentTaskCard({
       subtasks={allSubtasks}
       getWorkedSeconds={getWorkedSeconds}
       onAddSubtask={onAddSubtask}
-      onDelete={onDeleteParent}
+      onDelete={
+        canDeleteTask(parent, user?.id, can) ? onDeleteParent : undefined
+      }
       drag={drag}
       // Set before it was split into subtasks; still reminded about.
       meta={
@@ -127,7 +132,7 @@ export function WorkspaceParentTaskCard({
               Blocked
             </span>
           )}
-          {onManageDependencies && (
+          {onManageDependencies && canEditTask(parent, user?.id, can) && (
             <button
               type="button"
               onClick={() => onManageDependencies(parent)}

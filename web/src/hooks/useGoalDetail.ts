@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { accessErrorMessage } from '@/lib/access'
 import { createClient } from '@/lib/supabase/client'
 import { useTimer } from '@/hooks/useTimer'
 import { useWorkspaceTaskActions } from '@/hooks/useWorkspaceTaskActions'
@@ -262,7 +263,12 @@ export function useGoalDetail(
       })
       .then(({ error: rpcError }) => {
         if (rpcError)
-          setError(rpcError.message || "Couldn't add the dependency.")
+          setError(
+            accessErrorMessage(
+              rpcError,
+              rpcError.message || "Couldn't add the dependency.",
+            ),
+          )
       })
   }
 
@@ -271,7 +277,10 @@ export function useGoalDetail(
     void supabase
       .rpc('remove_task_dependency', { p_dependency_id: dependencyId })
       .then(({ error: rpcError }) => {
-        if (rpcError) setError("Couldn't remove the dependency.")
+        if (rpcError)
+          setError(
+            accessErrorMessage(rpcError, "Couldn't remove the dependency."),
+          )
       })
   }
 

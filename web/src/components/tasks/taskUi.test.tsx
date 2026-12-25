@@ -66,10 +66,15 @@ describe('TaskForm', () => {
 
   it('offers every member to assign to when assignment is provided', () => {
     const html = render({
-      assignment: { members: [member], assignedTo: '', onChange: noop },
+      assignment: {
+        members: [member],
+        assignedTo: [],
+        onChange: noop,
+        mayAssign: () => true,
+      },
     })
     expect(html).toContain('Assign to')
-    expect(html).toContain('Unassigned')
+    expect(html).toContain('Choose assignees')
     expect(html).toContain('Ada Lovelace')
   })
 

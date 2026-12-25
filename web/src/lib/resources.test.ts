@@ -288,7 +288,7 @@ describe('classifyDeleteError', () => {
   it('explains a permission failure', () => {
     const result = classifyDeleteError({ message: 'not authorized' })
     expect(result.alreadyGone).toBe(false)
-    expect(result.message).toMatch(/uploader or the workspace owner/)
+    expect(result.message).toMatch(/no longer have permission/)
   })
   it('does not mistake "not authenticated" for a permission failure', () => {
     expect(classifyDeleteError({ message: 'not authenticated' }).message).toBe(

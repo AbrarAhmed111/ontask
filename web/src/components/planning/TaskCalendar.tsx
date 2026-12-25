@@ -87,18 +87,22 @@ function TaskLabel({ task }: { task: WorkspaceTask }) {
 const TaskChip = memo(function TaskChip({
   task,
   tone,
+  fixed,
   onOpen,
 }: {
   task: WorkspaceTask
   tone: string
+  // Not this person's to move to another day.
+  fixed: boolean
   onOpen: (taskId: string) => void
 }) {
   const over = isOver(task)
+  const still = over || fixed
   const { ref, isDragging } = useDraggable({
     id: task.id,
     data: { label: task.name },
-    // Its due date no longer means anything.
-    disabled: over,
+    // Once it is over, its due date no longer means anything.
+    disabled: still,
   })
   return (
     <button
@@ -108,7 +112,7 @@ const TaskChip = memo(function TaskChip({
       title={task.name}
       onClick={() => onOpen(task.id)}
       className={`${CHIP_CLASS} ${tone} transition hover:brightness-95 ${
-        over ? 'line-through' : 'cursor-grab'
+        over ? 'line-through' : still ? '' : 'cursor-grab'
       } ${isDragging ? 'opacity-40' : ''}`}
     >
       <TaskLabel task={task} />
@@ -231,6 +235,7 @@ export function TaskCalendar({
   events,
   timeZone,
   now,
+  canMove = () => true,
   onMove,
   onOpen,
   onAdd,
@@ -239,6 +244,8 @@ export function TaskCalendar({
   events: WorkspaceEvent[]
   timeZone: string
   now: number
+  // Whether this person may give the task another due date.
+  canMove?: (task: WorkspaceTask) => boolean
   onMove: (task: WorkspaceTask, day: string) => void
   onOpen: (taskId: string) => void
   onAdd: (day: string) => void
@@ -427,6 +434,7 @@ export function TaskCalendar({
                       key={task.id}
                       task={task}
                       tone={taskTone(task, timeZone, now)}
+                      fixed={!canMove(task)}
                       onOpen={open}
                     />
                   )),

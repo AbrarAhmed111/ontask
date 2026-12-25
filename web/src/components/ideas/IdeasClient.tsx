@@ -15,7 +15,7 @@ import type { Idea } from '@/types/workspace'
 // `?idea=<id>` (Ctrl+K links here) shows that idea. Reads the URL, so it needs a
 // Suspense boundary above it.
 export function IdeasClient() {
-  const { workspace, members, user } = useWorkspaceDetail()
+  const { workspace, members, user, can } = useWorkspaceDetail()
   const workspaceId = workspace?.id ?? ''
 
   const {
@@ -170,7 +170,11 @@ export function IdeasClient() {
               onEdit={handleOpenEdit}
               onArchive={archiveIdea}
               onUnarchive={unarchiveIdea}
-              onDelete={() => setDeleting(idea)}
+              onDelete={
+                can('delete_others_work') || idea.createdBy === user.id
+                  ? () => setDeleting(idea)
+                  : undefined
+              }
             />
           ))}
         </div>

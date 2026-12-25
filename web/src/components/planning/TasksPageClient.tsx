@@ -29,6 +29,7 @@ import { useSettings } from '@/hooks/useSettings'
 import { useUrlChoice } from '@/hooks/useUrlChoice'
 import { useWorkspaceEvents } from '@/hooks/useWorkspaceEvents'
 import { useWorkspaceGoals } from '@/hooks/useWorkspaceGoals'
+import { canEditTask } from '@/lib/access'
 import {
   BOARD_COLUMNS,
   BoardColumn,
@@ -65,7 +66,7 @@ export function TasksPageClient() {
 }
 
 function TasksPage() {
-  const { workspaceId, workspace, user, members, isOwner, isPersonal, ready } =
+  const { workspaceId, workspace, user, members, can, isPersonal, ready } =
     useWorkspaceDetail()
   const [view, setView] = useUrlChoice<View>('view', ['board', 'calendar'])
   const { settings } = useSettings()
@@ -267,7 +268,7 @@ function TasksPage() {
         <TaskFilterBar
           members={members}
           isPersonal={isPersonal}
-          isOwner={isOwner}
+          canManageViews={can('manage_library')}
         />
       )}
       {!loaded ? (
@@ -282,6 +283,7 @@ function TasksPage() {
           events={events}
           timeZone={timeZone}
           now={minute}
+          canMove={task => canEditTask(task, userId, can)}
           onMove={(task, day) => board.updateTask(task.id, { dueOn: day })}
           onOpen={setOpenId}
           onAdd={day => editor.openAdd({ dueOn: day, reminderOffsets: [0] })}
@@ -331,8 +333,9 @@ function TasksPage() {
           }
           doneAction={
             // Clearing covers every finished task, so not while some are
-            // hidden.
-            !planning?.filtering && (
+            // hidden, and not for somebody who may only change their own.
+            !planning?.filtering &&
+            can('edit_others_tasks') && (
               <ClearCompletedButton
                 count={columns.done.length}
                 onClear={() =>
@@ -366,7 +369,9 @@ function TasksPage() {
           labels={labels}
           timeZone={timeZone}
           onMove={move}
-          onEdit={editor.openEdit}
+          onEdit={
+            canEditTask(openTask, userId, can) ? editor.openEdit : undefined
+          }
           onOpenTask={setOpenId}
           onClose={() => setOpenId(null)}
         >

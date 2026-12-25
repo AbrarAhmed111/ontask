@@ -6,6 +6,7 @@ import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
 import { Modal } from '@/components/ui/Modal'
 import { SelectMenu } from '@/components/ui/SelectMenu'
 import { WorkspaceTaskForm } from '@/components/workspaces/WorkspaceTaskForm'
+import type { MayAssign } from '@/lib/access'
 import type { AuthUser } from '@/hooks/useAuth'
 import { useTaskEditSession } from '@/hooks/useTaskEditSession'
 import type { useWorkspaceTaskActions } from '@/hooks/useWorkspaceTaskActions'
@@ -33,6 +34,7 @@ export function useTaskEditor({
   user,
   members,
   isPersonal,
+  mayAssign,
   goals,
 }: {
   tasks: WorkspaceTask[]
@@ -40,6 +42,8 @@ export function useTaskEditor({
   user: AuthUser | null
   members: WorkspaceMember[]
   isPersonal: boolean
+  // For tasks of another workspace than the open one (see WorkspaceTaskForm).
+  mayAssign?: MayAssign
   // The Goals a new task can go in.
   goals: Pick<Goal, 'id' | 'name' | 'ideaId'>[]
 }): {
@@ -115,6 +119,7 @@ export function useTaskEditor({
     members,
     assignedTo: assignees,
     setAssignedTo: setAssignees,
+    mayAssign,
     onCancel: close,
   }
   const dialog =

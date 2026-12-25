@@ -31,10 +31,11 @@ export function GoalDetailHeader({
   totalTasks: number
   completedTasks: number
   blockedTasks: number
-  onEdit: () => void
-  onMarkComplete: () => void
-  onArchive: () => void
-  onReactivate: () => void
+  // All four are omitted for somebody who may not change Goals.
+  onEdit?: () => void
+  onMarkComplete?: () => void
+  onArchive?: () => void
+  onReactivate?: () => void
   onDelete?: () => void
 }) {
   return (
@@ -63,39 +64,40 @@ export function GoalDetailHeader({
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <SaveTemplateButton name={goal.name} source={{ goalId: goal.id }} />
-          <button
-            type="button"
-            aria-label="Edit goal"
-            onClick={onEdit}
-            className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
-          >
-            <Pencil size={15} />
-          </button>
-          {goal.status === 'active' && (
+          {onEdit && (
+            <button
+              type="button"
+              aria-label="Edit goal"
+              onClick={onEdit}
+              className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
+            >
+              <Pencil size={15} />
+            </button>
+          )}
+          {goal.status === 'active' && onMarkComplete && (
             <Button variant="secondary" onClick={onMarkComplete}>
               <CircleCheck size={15} /> Mark complete
             </Button>
           )}
-          {goal.status !== 'archived' ? (
+          {goal.status !== 'archived' && onArchive && (
             <Button variant="ghost" onClick={onArchive}>
               <Archive size={15} /> Archive
             </Button>
-          ) : (
-            <>
-              <Button variant="ghost" onClick={onReactivate}>
-                <RotateCcw size={15} /> Reactivate
-              </Button>
-              {onDelete && (
-                <Button
-                  variant="danger"
-                  onClick={onDelete}
-                  aria-label="Delete goal"
-                  className="gap-1.5"
-                >
-                  <Trash2 size={15} /> Delete
-                </Button>
-              )}
-            </>
+          )}
+          {goal.status === 'archived' && onReactivate && (
+            <Button variant="ghost" onClick={onReactivate}>
+              <RotateCcw size={15} /> Reactivate
+            </Button>
+          )}
+          {goal.status === 'archived' && onDelete && (
+            <Button
+              variant="danger"
+              onClick={onDelete}
+              aria-label="Delete goal"
+              className="gap-1.5"
+            >
+              <Trash2 size={15} /> Delete
+            </Button>
           )}
         </div>
       </div>

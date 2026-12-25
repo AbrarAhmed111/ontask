@@ -367,6 +367,7 @@ describe('DevelopmentTaskForm', () => {
   const html = renderToStaticMarkup(
     <DevelopmentTaskForm
       members={[member('u-abrar', 'Abrar Ahmed')]}
+      mayAssign={() => true}
       goals={[]}
       repositories={[
         { id: 10, fullName: 'acme/web', url: null, status: 'connected' },

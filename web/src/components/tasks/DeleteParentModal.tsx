@@ -15,7 +15,8 @@ export function DeleteParentModal({
 }: {
   taskName: string
   childCount: number
-  onDeleteAll: () => void
+  // Omitted when some of the subtasks are not this person's to delete.
+  onDeleteAll?: () => void
   onOrphan: () => void
   onClose: () => void
 }) {
@@ -41,14 +42,16 @@ export function DeleteParentModal({
         >
           Keep subtasks as standalone tasks
         </Button>
-        <Button
-          type="button"
-          variant="danger"
-          className="w-full"
-          onClick={onDeleteAll}
-        >
-          Delete this task and all its subtasks
-        </Button>
+        {onDeleteAll && (
+          <Button
+            type="button"
+            variant="danger"
+            className="w-full"
+            onClick={onDeleteAll}
+          >
+            Delete this task and all its subtasks
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"

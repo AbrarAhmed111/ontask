@@ -18,17 +18,17 @@ const task = (
 const member = (userId: string): TimerActor => ({
   userId,
   isPersonal: false,
-  isOwner: false,
+  isAdmin: false,
 })
-const owner = (userId: string): TimerActor => ({
+const admin = (userId: string): TimerActor => ({
   userId,
   isPersonal: false,
-  isOwner: true,
+  isAdmin: true,
 })
 const personal = (userId: string): TimerActor => ({
   userId,
   isPersonal: true,
-  isOwner: true,
+  isAdmin: true,
 })
 
 describe('canControlTimer', () => {
@@ -40,13 +40,13 @@ describe('canControlTimer', () => {
     expect(canControlTimer(task('alice'), member('bob'))).toBe(false)
   })
 
-  it('does not let the workspace owner control someone else’s timer', () => {
-    expect(canControlTimer(task('alice'), owner('olivia'))).toBe(false)
+  it('does not let an admin control someone else’s timer', () => {
+    expect(canControlTimer(task('alice'), admin('olivia'))).toBe(false)
   })
 
   it('gives any member control of an unassigned task', () => {
     expect(canControlTimer(task(null), member('alice'))).toBe(true)
-    expect(canControlTimer(task(null), owner('olivia'))).toBe(true)
+    expect(canControlTimer(task(null), admin('olivia'))).toBe(true)
   })
 
   it('moves control to the new assignee the moment the task is reassigned', () => {
@@ -59,7 +59,7 @@ describe('canControlTimer', () => {
   })
 
   it('denies everything without a signed-in user', () => {
-    const anonymous = { userId: undefined, isPersonal: true, isOwner: false }
+    const anonymous = { userId: undefined, isPersonal: true, isAdmin: false }
     expect(canControlTimer(task('alice'), anonymous)).toBe(false)
     expect(canControlTimer(task(null), anonymous)).toBe(false)
   })
@@ -71,14 +71,14 @@ describe('canControlTimer', () => {
 })
 
 describe('canEmergencyStop', () => {
-  it('lets the owner stop another member’s running timer', () => {
-    expect(canEmergencyStop(task('alice', 'working'), owner('olivia'))).toBe(
+  it('lets the Owner or an Admin stop another member’s running timer', () => {
+    expect(canEmergencyStop(task('alice', 'working'), admin('olivia'))).toBe(
       true,
     )
   })
 
-  it('is not needed on unassigned tasks because any member (including owner) can pause directly', () => {
-    expect(canEmergencyStop(task(null, 'working'), owner('olivia'))).toBe(false)
+  it('is not needed on unassigned tasks because any member (admins included) can pause directly', () => {
+    expect(canEmergencyStop(task(null, 'working'), admin('olivia'))).toBe(false)
   })
 
   it('does not apply when the timer is not running', () => {
@@ -88,7 +88,7 @@ describe('canEmergencyStop', () => {
       'completed',
       'skipped',
     ] as const) {
-      expect(canEmergencyStop(task('alice', status), owner('olivia'))).toBe(
+      expect(canEmergencyStop(task('alice', status), admin('olivia'))).toBe(
         false,
       )
     }
@@ -100,8 +100,8 @@ describe('canEmergencyStop', () => {
     )
   })
 
-  it('is not offered to an owner who is the assignee — they just pause', () => {
-    expect(canEmergencyStop(task('olivia', 'working'), owner('olivia'))).toBe(
+  it('is not offered to an admin who is the assignee — they just pause', () => {
+    expect(canEmergencyStop(task('olivia', 'working'), admin('olivia'))).toBe(
       false,
     )
   })
@@ -112,8 +112,8 @@ describe('canEmergencyStop', () => {
 
   it('never doubles as permission to start someone else’s timer', () => {
     const running = task('alice', 'working')
-    expect(canEmergencyStop(running, owner('olivia'))).toBe(true)
-    expect(canControlTimer(running, owner('olivia'))).toBe(false)
+    expect(canEmergencyStop(running, admin('olivia'))).toBe(true)
+    expect(canControlTimer(running, admin('olivia'))).toBe(false)
   })
 })
 

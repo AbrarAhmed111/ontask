@@ -22,6 +22,7 @@ import {
   TaskDevelopmentRow,
   rowToTaskDevelopment,
 } from '@/lib/development/tracking'
+import { accessErrorMessage } from '@/lib/access'
 import { onResync } from '@/lib/realtime/onResync'
 import type {
   DevelopmentWorkType,
@@ -52,13 +53,17 @@ export type DevelopmentTaskInput = {
 type Result = { success: true } | { success: false; error: string }
 
 // What the server said, made readable (its messages are written for people).
-function failure(error: { message?: string } | null, fallback: string): Result {
+function failure(
+  error: { code?: string; message?: string } | null,
+  fallback: string,
+): Result {
   const message = error?.message?.trim()
   return {
     success: false,
-    error: message
-      ? message.charAt(0).toUpperCase() + message.slice(1)
-      : fallback,
+    error: accessErrorMessage(
+      error,
+      message ? message.charAt(0).toUpperCase() + message.slice(1) : fallback,
+    ),
   }
 }
 
@@ -343,7 +348,9 @@ export function useDevelopmentTasks(
               : item,
           ),
         }))
-        setError("Couldn't clear completed tasks.")
+        setError(
+          accessErrorMessage(rpcError, "Couldn't clear completed tasks."),
+        )
       })
   }
 

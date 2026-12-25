@@ -34,7 +34,8 @@ type ResourcesPanelProps = {
   resources: WorkspaceResource[]
   members: WorkspaceMember[]
   userId: string | undefined
-  isOwner: boolean
+  // Files somebody else added, too.
+  canDeleteAny: boolean
   loading: boolean
   uploads: UploadItem[]
   onUpload: (files: File[]) => void
@@ -47,7 +48,7 @@ export function ResourcesModal({
   resources,
   members,
   userId,
-  isOwner,
+  canDeleteAny,
   loading,
   uploads,
   onUpload,
@@ -76,7 +77,7 @@ export function ResourcesModal({
           resources={resources}
           members={members}
           userId={userId}
-          isOwner={isOwner}
+          canDeleteAny={canDeleteAny}
           loading={loading}
           uploads={uploads}
           onUpload={onUpload}
@@ -109,7 +110,7 @@ export function ResourcesPanel({
   resources,
   members,
   userId,
-  isOwner,
+  canDeleteAny,
   loading,
   uploads,
   onUpload,
@@ -254,7 +255,7 @@ export function ResourcesPanel({
                 key={resource.id}
                 resource={resource}
                 uploader={members.find(m => m.userId === resource.uploadedBy)}
-                canDelete={isOwner || resource.uploadedBy === userId}
+                canDelete={canDeleteAny || resource.uploadedBy === userId}
                 getSignedUrl={getSignedUrl}
                 onDelete={onRequestDelete}
               />

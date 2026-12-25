@@ -13,6 +13,7 @@ import {
 } from '@/components/development/DevelopmentBadges'
 import { PRIORITY_OPTIONS } from '@/components/development/DevelopmentTaskForm'
 import { CodeTrackingPanel } from '@/components/development/CodeTrackingPanel'
+import type { MayAssign } from '@/lib/access'
 import { generateBranchName } from '@/lib/development/branchName'
 import { developmentStage } from '@/lib/development/tracking'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
@@ -44,6 +45,8 @@ export function DevelopmentTaskDetail({
   goal,
   members,
   connection,
+  canEdit,
+  mayAssign,
   onReassign,
   onPriorityChange,
   onUpdateBranchName,
@@ -56,13 +59,16 @@ export function DevelopmentTaskDetail({
   goal: Goal | null
   members: WorkspaceMember[]
   connection: GithubConnection | null
+  canEdit: boolean
+  mayAssign: MayAssign
   onReassign: (userId: string | null) => void
   onPriorityChange: (priority: TaskPriority | null) => void
   onUpdateBranchName: (
     name: string,
   ) => Promise<{ success: boolean; error?: string }>
   onReconcile: (taskId: string) => Promise<string>
-  onDelete: () => void
+  // Omitted for a task this person may not delete.
+  onDelete?: () => void
   onClose: () => void
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -123,17 +129,24 @@ export function DevelopmentTaskDetail({
                 assignee={assignee}
                 members={members}
                 onReassign={onReassign}
+                mayAssign={canEdit ? mayAssign : () => false}
               />
             </Field>
             <Field label="Priority">
-              <SelectMenu
-                label="Priority"
-                size="sm"
-                value={task.priority ?? ''}
-                options={PRIORITY_OPTIONS}
-                onChange={value => onPriorityChange(value || null)}
-                className="max-w-[180px]"
-              />
+              {canEdit ? (
+                <SelectMenu
+                  label="Priority"
+                  size="sm"
+                  value={task.priority ?? ''}
+                  options={PRIORITY_OPTIONS}
+                  onChange={value => onPriorityChange(value || null)}
+                  className="max-w-[180px]"
+                />
+              ) : (
+                PRIORITY_OPTIONS.find(
+                  option => option.value === (task.priority ?? ''),
+                )?.label
+              )}
             </Field>
           </div>
 
@@ -152,23 +165,27 @@ export function DevelopmentTaskDetail({
                       development.workType,
                     )
               }
-              onUseBranchName={name => void applyBranchName(name)}
+              onUseBranchName={
+                canEdit ? name => void applyBranchName(name) : undefined
+              }
             />
           </div>
 
-          <div className="flex justify-end border-t border-line pt-4">
-            <Button
-              type="button"
-              variant="danger"
-              onClick={() => setConfirmDelete(true)}
-            >
-              <Trash2 size={14} /> Delete Code Task
-            </Button>
-          </div>
+          {onDelete && (
+            <div className="flex justify-end border-t border-line pt-4">
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 size={14} /> Delete Code Task
+              </Button>
+            </div>
+          )}
         </div>
       </Modal>
 
-      {confirmDelete && (
+      {confirmDelete && onDelete && (
         <ConfirmModal
           title="Delete this Code Task?"
           message="This permanently deletes the task and its code tracking record. GitHub branches and Pull Requests are not changed."

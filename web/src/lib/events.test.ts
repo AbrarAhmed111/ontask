@@ -25,6 +25,7 @@ import {
   scheduleLabel,
   timingChanged,
 } from '@/lib/events'
+import type { Can } from '@/lib/access'
 import type { WorkspaceEvent, WorkspaceMember } from '@/types/workspace'
 
 const at = (iso: string) => Date.parse(iso)
@@ -476,43 +477,30 @@ describe('the list', () => {
 })
 
 describe('permissions (mirroring the RPCs)', () => {
-  const shared = {
-    type: 'shared' as const,
-    eventsEnabled: true,
-    eventsMembersCanCreate: true,
-  }
+  const shared = { type: 'shared' as const, eventsEnabled: true }
+  const may: Can = permission => permission === 'create_events'
+  const mayNot: Can = permission => permission !== 'create_events'
 
-  it('members create workspace events unless the owner turns it off', () => {
-    expect(canCreateWorkspaceEvents(shared, false)).toBe(true)
+  it('takes the permission, and a shared workspace with Events on', () => {
+    expect(canCreateWorkspaceEvents(shared, may)).toBe(true)
+    expect(canCreateWorkspaceEvents(shared, mayNot)).toBe(false)
     expect(
-      canCreateWorkspaceEvents(
-        { ...shared, eventsMembersCanCreate: false },
-        false,
-      ),
+      canCreateWorkspaceEvents({ ...shared, eventsEnabled: false }, may),
     ).toBe(false)
-    expect(
-      canCreateWorkspaceEvents(
-        { ...shared, eventsMembersCanCreate: false },
-        true,
-      ),
-    ).toBe(true)
-    expect(
-      canCreateWorkspaceEvents({ ...shared, eventsEnabled: false }, true),
-    ).toBe(false)
-    expect(
-      canCreateWorkspaceEvents({ ...shared, type: 'personal' }, true),
-    ).toBe(false)
+    expect(canCreateWorkspaceEvents({ ...shared, type: 'personal' }, may)).toBe(
+      false,
+    )
   })
 
-  it('only the creator manages a personal event; owner or creator a workspace one', () => {
-    const options = { userId: 'amy', isOwner: false, membersCanCreate: true }
+  it('only the creator manages a personal event; an admin or its creator a workspace one', () => {
+    const options = { userId: 'amy', isAdmin: false, can: may }
     expect(
       canManageEvent({ scope: 'personal', createdBy: 'amy' }, options),
     ).toBe(true)
     expect(
       canManageEvent(
         { scope: 'personal', createdBy: 'amy' },
-        { ...options, userId: 'owner', isOwner: true },
+        { ...options, userId: 'owner', isAdmin: true },
       ),
     ).toBe(false)
     expect(
@@ -521,7 +509,7 @@ describe('permissions (mirroring the RPCs)', () => {
     expect(
       canManageEvent(
         { scope: 'workspace', createdBy: 'amy' },
-        { ...options, membersCanCreate: false },
+        { ...options, can: mayNot },
       ),
     ).toBe(false)
     expect(
@@ -530,7 +518,7 @@ describe('permissions (mirroring the RPCs)', () => {
     expect(
       canManageEvent(
         { scope: 'workspace', createdBy: 'ben' },
-        { ...options, isOwner: true },
+        { ...options, isAdmin: true },
       ),
     ).toBe(true)
   })

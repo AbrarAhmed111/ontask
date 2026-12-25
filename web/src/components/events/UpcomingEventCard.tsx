@@ -149,8 +149,7 @@ export function UpcomingEventView({
 // one. The countdown ticks in the browser from the occurrence's timestamp;
 // only reaching the end of the known occurrences ever refetches.
 export function UpcomingEventCard() {
-  const { workspace, workspaceId, user, isOwner, isPersonal } =
-    useWorkspaceDetail()
+  const { workspace, workspaceId, user, can, isPersonal } = useWorkspaceDetail()
   const visible = Boolean(
     workspace &&
     (isPersonal ||
@@ -173,7 +172,7 @@ export function UpcomingEventCard() {
   if (!visible || !ready || !workspace) return null
   if (!featured && isPersonal) return null
 
-  const canCreate = canCreateWorkspaceEvents(workspace, isOwner)
+  const canCreate = canCreateWorkspaceEvents(workspace, can)
   return (
     <UpcomingEventView
       featured={featured}

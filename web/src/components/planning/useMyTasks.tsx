@@ -10,6 +10,7 @@ import { useCompletionAlert } from '@/hooks/useCompletionAlert'
 import { useMyWork } from '@/hooks/useMyWork'
 import { useSettings } from '@/hooks/useSettings'
 import { useWorkspacePeople } from '@/hooks/useWorkspacePeople'
+import { assignRule, whatIMay } from '@/lib/access'
 import { BoardContext, moveFor, sharedMoveNote } from '@/lib/planning/board'
 import { MyTask, MyTaskWorkspace, contextOfMyTask } from '@/lib/planning/myWork'
 import { myPart } from '@/lib/tasks/participation'
@@ -78,9 +79,19 @@ export function useMyTasks(): {
   const isShared = edited?.workspace.type === 'shared'
   const people = useWorkspacePeople(isShared ? edited.workspace.id : null)
   const members = useMemo(
-    () => people ?? (edited ? asMembers(edited) : []),
+    () => people?.members ?? (edited ? asMembers(edited) : []),
     [people, edited],
   )
+
+  // What this person may do is a matter of that workspace, not of this one.
+  // Until its settings are in, they can only put themselves on it.
+  const mayAssign = useMemo(() => {
+    const me = people?.members.find(member => member.userId === user.id)
+    return assignRule(
+      user.id,
+      people && me ? whatIMay(people.workspace, me, me.role) : () => false,
+    )
+  }, [people, user.id])
 
   const work = useMyWork(user, home, members, completionAlert.notify)
   const { error, clearError, items } = work
@@ -96,6 +107,7 @@ export function useMyTasks(): {
     user,
     members,
     isPersonal: !isShared,
+    mayAssign,
     goals: [],
   })
 

@@ -36,7 +36,8 @@ export function ParentTaskShell<T extends { status: string }>({
   // panel).
   panel?: ReactNode
   onAddSubtask: () => void
-  onDelete: () => void
+  // Omitted for a task this person may not delete.
+  onDelete?: () => void
   drag?: TaskDragProps
   // The subtask rows, shown while expanded.
   children: ReactNode
@@ -85,14 +86,16 @@ export function ParentTaskShell<T extends { status: string }>({
         >
           <CirclePlus size={13} /> Add subtask
         </button>
-        <button
-          type="button"
-          aria-label={`Delete ${title}`}
-          onClick={onDelete}
-          className="rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"
-        >
-          <Trash2 size={15} />
-        </button>
+        {onDelete && (
+          <button
+            type="button"
+            aria-label={`Delete ${title}`}
+            onClick={onDelete}
+            className="rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
       </div>
       {/* Hidden when there is nothing in it (a task without a plan). */}
       <div className="-mt-1 px-4 pb-4 empty:hidden sm:px-5">{meta}</div>

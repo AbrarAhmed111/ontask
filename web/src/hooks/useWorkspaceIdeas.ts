@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { deleteRow } from '@/lib/supabase/deleteRow'
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
@@ -253,16 +254,13 @@ export function useWorkspaceIdeas(workspaceId: string, user: AuthUser | null) {
   const deleteIdea = async (ideaId: string): Promise<boolean> => {
     if (!userId || !workspaceId) return false
     setError(null)
-    const supabase = createClient()
-
-    const { error } = await supabase
-      .from('ideas')
-      .delete()
-      .eq('id', ideaId)
-      .eq('workspace_id', workspaceId)
-
-    if (error) {
-      setError(error.message)
+    const { problem } = await deleteRow(
+      'ideas',
+      ideaId,
+      "Couldn't delete the idea.",
+    )
+    if (problem) {
+      setError(problem)
       return false
     }
 

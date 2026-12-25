@@ -42,6 +42,11 @@ import { GoalFormValues } from '@/hooks/useWorkspaceGoals'
 import type { AuthUser } from '@/hooks/useAuth'
 import { Goal, Idea, WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import { TaskFormValues } from '@/types'
+import { canDeleteTask, canEditTask } from '@/lib/access'
+import {
+  useCan,
+  useOptionalWorkspaceDetail,
+} from '@/components/workspaces/WorkspaceDetailContext'
 import { fullListIndexes } from '@/lib/tasks/reorder'
 import {
   EMPTY_TASK_FORM,
@@ -325,8 +330,14 @@ export function GoalCard({
   }
   const confirmOrphanChildren = () => {
     if (!pendingDeleteParent) return
+    // Deleting the parent sets its subtasks free by itself; this shows it at
+    // once, and in the activity, for those this person may change.
     tasks
-      .filter(task => task.parentTaskId === pendingDeleteParent.task.id)
+      .filter(
+        task =>
+          task.parentTaskId === pendingDeleteParent.task.id &&
+          canEditTask(task, user?.id, can),
+      )
       .forEach(child => moveTask(child.id, null))
     deleteTask(pendingDeleteParent.task.id)
     showSuccessToast(
@@ -357,12 +368,13 @@ export function GoalCard({
     showSuccessToast('Goal updated.')
   }
 
-  const isOwner =
-    isPersonal || members.some(m => m.userId === user?.id && m.role === 'owner')
+  const can = useCan()
+  const isAdmin = useOptionalWorkspaceDetail()?.isAdmin ?? false
+  const canManage = can('manage_goals')
   // Development data, when the Overview provides it (Development on).
   const development = useOptionalDevelopmentData()
   const canDeleteGoal =
-    isOwner || (user?.id ? goal.createdBy === user.id : false)
+    canManage && (can('delete_others_work') || goal.createdBy === user?.id)
 
   const confirmDeleteGoal = () => {
     deleteGoal?.(goal.id)
@@ -458,19 +470,21 @@ export function GoalCard({
             totalTasks={totalTasks}
             completedTasks={completedTasks}
             blockedTasks={blockedTaskCount}
-            onEdit={openEditGoal}
-            onMarkComplete={() => {
-              setGoalStatus(goal.id, 'completed')
-              showSuccessToast('Goal marked complete.')
-            }}
-            onArchive={() => {
-              setGoalStatus(goal.id, 'archived')
-              showSuccessToast('Goal archived.')
-            }}
-            onReactivate={() => {
-              setGoalStatus(goal.id, 'active')
-              showSuccessToast('Goal reactivated.')
-            }}
+            {...(canManage && {
+              onEdit: openEditGoal,
+              onMarkComplete: () => {
+                setGoalStatus(goal.id, 'completed')
+                showSuccessToast('Goal marked complete.')
+              },
+              onArchive: () => {
+                setGoalStatus(goal.id, 'archived')
+                showSuccessToast('Goal archived.')
+              },
+              onReactivate: () => {
+                setGoalStatus(goal.id, 'active')
+                showSuccessToast('Goal reactivated.')
+              },
+            })}
             onDelete={
               canDeleteGoal && goal.status === 'archived'
                 ? () => setPendingDeleteGoal(true)
@@ -483,7 +497,8 @@ export function GoalCard({
               repositories={(
                 development.github.connection?.repositories ?? []
               ).filter(repo => repo.status === 'connected')}
-              connectUrl={development.github.connectUrl}
+              connectUrl={isAdmin ? development.github.connectUrl : null}
+              canEdit={canManage}
             />
           )}
 
@@ -514,8 +529,9 @@ export function GoalCard({
             ) : (
               <TaskBlockerActionsContext.Provider value={blockerActions}>
                 {/* Clearing covers every finished task, so not while some
-                    are hidden. */}
-                {!planning?.filtering && (
+                    are hidden, and not for somebody who may only change their
+                    own. The same goes for the order of the list. */}
+                {!planning?.filtering && can('edit_others_tasks') && (
                   <div className="mb-3 flex justify-end">
                     <ClearCompletedButton
                       count={visibleCompletedTasks.length}
@@ -538,7 +554,8 @@ export function GoalCard({
                   onDelete={handleDeleteTask}
                   onReassign={reassignTask}
                   onReorder={
-                    !planning || planning.reorderable
+                    can('edit_others_tasks') &&
+                    (!planning || planning.reorderable)
                       ? handleReorder
                       : undefined
                   }
@@ -634,7 +651,13 @@ export function GoalCard({
         <DeleteParentModal
           taskName={pendingDeleteParent.task.name}
           childCount={pendingDeleteParent.childCount}
-          onDeleteAll={confirmDeleteParentAndChildren}
+          onDeleteAll={
+            tasks
+              .filter(t => t.parentTaskId === pendingDeleteParent.task.id)
+              .every(child => canDeleteTask(child, user?.id, can))
+              ? confirmDeleteParentAndChildren
+              : undefined
+          }
           onOrphan={confirmOrphanChildren}
           onClose={() => setPendingDeleteParent(null)}
         />

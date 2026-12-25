@@ -132,7 +132,8 @@ function renderCard({
   const detail = {
     workspaceId: 'w1',
     isPersonal,
-    isOwner: viewer.role === 'owner',
+    isAdmin: viewer.role === 'owner',
+    can: () => true,
   } as unknown as WorkspaceDetailContextValue
   return renderToStaticMarkup(
     <WorkspaceDetailContext.Provider value={detail}>

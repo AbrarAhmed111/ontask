@@ -98,7 +98,8 @@ export function TaskDetailsModal({
   labels: WorkspaceLabel[]
   timeZone: string
   onMove: (task: WorkspaceTask, column: BoardColumn) => void
-  onEdit: (task: WorkspaceTask) => void
+  // Omitted for a task this person may not edit.
+  onEdit?: (task: WorkspaceTask) => void
   onOpenTask: (taskId: string) => void
   onClose: () => void
   children: ReactNode
@@ -161,11 +162,13 @@ export function TaskDetailsModal({
                 </li>
               ))}
             </ul>
-            <div className="flex justify-end">
-              <Button variant="secondary" onClick={() => onEdit(task)}>
-                <Pencil size={13} /> Edit
-              </Button>
-            </div>
+            {onEdit && (
+              <div className="flex justify-end">
+                <Button variant="secondary" onClick={() => onEdit(task)}>
+                  <Pencil size={13} /> Edit
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>

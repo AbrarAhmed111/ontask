@@ -1,4 +1,5 @@
 import { partsInZone, zonedTimeToInstant } from '@/lib/dailyReportWindow'
+import type { WorkspaceRole } from '@/types/workspace'
 
 // The Reports page: who worked on what, and how much, over a day, a week, a
 // month or any dates. The numbers come from one database function,
@@ -23,7 +24,7 @@ export type ReportMember = {
   userId: string
   displayName: string
   avatarUrl: string | null
-  role: 'owner' | 'member'
+  role: WorkspaceRole
   focusSeconds: number
   tasksWorked: number
   tasksCompleted: number
@@ -89,7 +90,7 @@ export function parseWorkspaceReport(raw: unknown): WorkspaceReport | null {
       userId: str(m.user_id),
       displayName: str(m.display_name) || 'Member',
       avatarUrl: nullableStr(m.avatar_url),
-      role: m.role === 'owner' ? 'owner' : 'member',
+      role: m.role === 'owner' || m.role === 'admin' ? m.role : 'member',
       focusSeconds: num(m.focus_seconds),
       tasksWorked: num(m.tasks_worked),
       tasksCompleted: num(m.tasks_completed),

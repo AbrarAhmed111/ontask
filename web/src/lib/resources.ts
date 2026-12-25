@@ -315,7 +315,7 @@ export function classifyDeleteError(error: unknown): {
   if (/not authorized/i.test(message))
     return {
       alreadyGone: false,
-      message: 'Only the uploader or the workspace owner can delete this.',
+      message: 'You no longer have permission to do this.',
     }
   return { alreadyGone: false, message: "Couldn't delete the resource." }
 }

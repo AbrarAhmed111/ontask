@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ChevronDown, LayoutTemplate, Pencil, Trash2 } from 'lucide-react'
 import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
-import { useOptionalWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
+import { useCan } from '@/components/workspaces/WorkspaceDetailContext'
 import {
   TaskTemplate,
   TemplateKind,
@@ -27,7 +27,7 @@ export function TemplatePicker<K extends TemplateKind>({
   onPick: (template: Extract<TaskTemplate, { kind: K }>) => void
 }) {
   const planning = useTaskPlanning()
-  const isOwner = useOptionalWorkspaceDetail()?.isOwner ?? false
+  const can = useCan()
   const [open, setOpen] = useState(false)
   const templates = (planning?.templates.templates ?? []).filter(
     (template): template is Extract<TaskTemplate, { kind: K }> =>
@@ -64,7 +64,10 @@ export function TemplatePicker<K extends TemplateKind>({
               <TemplateRow
                 key={template.id}
                 template={template}
-                canManage={isOwner || template.createdBy === planning.userId}
+                canManage={
+                  can('manage_library') ||
+                  template.createdBy === planning.userId
+                }
                 onPick={() => {
                   onPick(template)
                   setOpen(false)

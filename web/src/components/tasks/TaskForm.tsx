@@ -2,6 +2,7 @@
 
 import { FormEvent, ReactNode, useId } from 'react'
 import { Check, ChevronDown, UserRound, X } from 'lucide-react'
+import type { MayAssign } from '@/lib/access'
 import { TaskFormValues } from '@/types'
 import { Idea, WorkspaceMember } from '@/types/workspace'
 import { Button } from '@/components/ui/Button'
@@ -13,50 +14,28 @@ function memberName(member: WorkspaceMember) {
   return member.fullName || member.email || 'Member'
 }
 
-function selectedAssignmentIds(assignedTo: string | string[]) {
-  return Array.isArray(assignedTo) ? assignedTo : assignedTo ? [assignedTo] : []
+type Assignment = {
+  members: WorkspaceMember[]
+  assignedTo: string[]
+  onChange: (userIds: string[]) => void
+  // Whom this person may add or take off; the others are shown as they are.
+  mayAssign: MayAssign
 }
 
-function AssignmentField({
-  assignment,
-}: {
-  assignment: {
-    members: WorkspaceMember[]
-    assignedTo: string | string[]
-    onChange: (userId: string | string[]) => void
-    multiple?: boolean
-  }
-}) {
-  const selectedIds = selectedAssignmentIds(assignment.assignedTo)
+function AssignmentField({ assignment }: { assignment: Assignment }) {
+  const { mayAssign, assignedTo: selectedIds } = assignment
+  const choices = assignment.members.filter(
+    member => mayAssign(member.userId) || selectedIds.includes(member.userId),
+  )
   const selectedMembers = assignment.members.filter(member =>
     selectedIds.includes(member.userId),
   )
-
-  if (!assignment.multiple) {
-    return (
-      <label className="block text-xs font-semibold text-muted">
-        Assign to
-        <select
-          value={assignment.assignedTo}
-          onChange={event => assignment.onChange(event.target.value)}
-          className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
-        >
-          <option value="">Unassigned</option>
-          {assignment.members.map(member => (
-            <option key={member.userId} value={member.userId}>
-              {member.fullName || member.email}
-            </option>
-          ))}
-        </select>
-      </label>
-    )
-  }
 
   return (
     <div className="block text-xs font-semibold text-muted">
       <div className="mb-2 flex items-center justify-between gap-3">
         <span>Assign to</span>
-        {selectedIds.length > 0 && (
+        {selectedIds.length > 0 && selectedIds.every(mayAssign) && (
           <button
             type="button"
             onClick={() => assignment.onChange([])}
@@ -98,12 +77,13 @@ function AssignmentField({
           />
         </summary>
         <div className="grid max-h-52 origin-top gap-1 overflow-y-auto p-2 pr-1 animate-[dropdownIn_160ms_ease-out] sm:grid-cols-2">
-          {assignment.members.map(member => {
+          {choices.map(member => {
             const selected = selectedIds.includes(member.userId)
             return (
               <button
                 type="button"
                 key={member.userId}
+                disabled={!mayAssign(member.userId)}
                 onClick={() =>
                   assignment.onChange(
                     selected
@@ -111,7 +91,7 @@ function AssignmentField({
                       : [...selectedIds, member.userId],
                   )
                 }
-                className={`flex min-w-0 items-center gap-2 rounded-lg border px-2 py-2 text-left transition ${
+                className={`flex min-w-0 items-center gap-2 rounded-lg border px-2 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                   selected
                     ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)] shadow-sm'
                     : 'border-transparent text-ink hover:border-line hover:bg-slate-50'
@@ -143,7 +123,7 @@ function AssignmentField({
               </button>
             )
           })}
-          {assignment.members.length === 0 && (
+          {choices.length === 0 && (
             <div className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-3 text-xs text-muted">
               <UserRound size={14} />
               No members yet
@@ -182,12 +162,7 @@ export function TaskForm({
   top?: ReactNode
   // Present only where a task can be given to someone else (a shared
   // workspace). Omit it for the guest dashboard and a personal workspace.
-  assignment?: {
-    members: WorkspaceMember[]
-    assignedTo: string | string[]
-    onChange: (userId: string | string[]) => void
-    multiple?: boolean
-  }
+  assignment?: Assignment
   // Priority, due date, labels and repeat: workspace tasks only.
   planning?: ReactNode
   ideas?: Idea[]

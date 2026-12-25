@@ -294,7 +294,7 @@ describe('ResourcesPanel', () => {
   const baseProps = {
     members: [],
     userId: 'user-1',
-    isOwner: false,
+    canDeleteAny: false,
     loading: false,
     uploads: [] as UploadItem[],
     onUpload: () => {},

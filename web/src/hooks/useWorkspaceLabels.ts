@@ -22,8 +22,9 @@ const NO_LABELS: WorkspaceLabel[] = []
 // Postgres: two people created the same name at once.
 const DUPLICATE = '23505'
 
-// A workspace's labels, live. Any member may create one; only the owner may
-// rename, recolour or delete one (the database enforces it).
+// A workspace's labels, live. Any member may create one; renaming,
+// recolouring and deleting take the "Manage labels" permission (the database
+// enforces it).
 export function useWorkspaceLabels(
   workspaceId: string,
   userId: string | undefined,

@@ -367,7 +367,7 @@ const byName = (a: WorkspaceMember, b: WorkspaceMember) =>
     sensitivity: 'base',
   })
 
-// You first, then the owner, then everyone else by when they joined -- and by
+// You first, then the Owner, then Admins, then everyone else by when they joined -- and by
 // name and id as tie-breakers, so the order never depends on the order members
 // happen to arrive in and never changes between renders (a card must not jump
 // because someone else just submitted).
@@ -376,7 +376,9 @@ export function orderMembers(
   currentUserId: string,
 ): WorkspaceMember[] {
   const rank = (member: WorkspaceMember) =>
-    member.userId === currentUserId ? 0 : member.role === 'owner' ? 1 : 2
+    member.userId === currentUserId
+      ? 0
+      : { owner: 1, admin: 2, member: 3 }[member.role]
   return [...members].sort(
     (a, b) =>
       rank(a) - rank(b) ||

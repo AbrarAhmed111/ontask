@@ -20,6 +20,7 @@ import { DevelopmentTaskForm } from '@/components/development/DevelopmentTaskFor
 import { DevelopmentTaskCreated } from '@/components/development/DevelopmentTaskCreated'
 import { DevelopmentTaskDetail } from '@/components/development/DevelopmentTaskDetail'
 import { useDevelopmentData } from '@/components/development/DevelopmentDataContext'
+import { assignRule, canDeleteTask, canEditTask } from '@/lib/access'
 import { nextTaskNumber } from '@/lib/development/branchName'
 import {
   CONNECTION_STATUS_MESSAGES,
@@ -101,11 +102,11 @@ function trackedRepositoryLabel(connection: GithubConnection | null) {
 
 function ConnectionNotice({
   connection,
-  isOwner,
+  isAdmin,
   settingsHref,
 }: {
   connection: GithubConnection | null
-  isOwner: boolean
+  isAdmin: boolean
   settingsHref: string
 }) {
   if (isTracking(connection)) {
@@ -128,10 +129,10 @@ function ConnectionNotice({
         <PlugZap size={15} className="mt-0.5 shrink-0 text-amber-600" />
         <span>
           {message}{' '}
-          {!isOwner && 'Ask the workspace owner to set it up in Settings.'}
+          {!isAdmin && 'Ask the Owner or an Admin to set it up in Settings.'}
         </span>
       </p>
-      {isOwner && (
+      {isAdmin && (
         <Link
           href={settingsHref}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-accent-soft,#e9f0ec)] px-3 py-2 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:opacity-80"
@@ -154,7 +155,8 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
     workspace,
     user,
     members,
-    isOwner,
+    isAdmin,
+    can,
     isPersonal,
     ready: workspaceReady,
   } = useWorkspaceDetail()
@@ -232,7 +234,7 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!demo && development.ready && (
+          {!demo && development.ready && can('edit_others_tasks') && (
             <ClearCompletedButton
               count={completedCount}
               onClear={development.clearCompleted}
@@ -253,7 +255,7 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
           {github.ready && (
             <ConnectionNotice
               connection={github.connection}
-              isOwner={isOwner}
+              isAdmin={isAdmin}
               settingsHref={settingsHref}
             />
           )}
@@ -314,6 +316,7 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
           ) : (
             <DevelopmentTaskForm
               members={members}
+              mayAssign={assignRule(user.id, can)}
               goals={goals}
               repositories={(github.connection?.repositories ?? []).filter(
                 repo => repo.status === 'connected',
@@ -372,6 +375,8 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
           }
           members={members}
           connection={github.connection}
+          canEdit={canEditTask(openItem.task, user?.id, can)}
+          mayAssign={assignRule(user?.id, can)}
           onReassign={userId =>
             development.reassignTask(openItem.task.id, userId)
           }
@@ -382,7 +387,11 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
             development.updateBranchName(openItem.task.id, name)
           }
           onReconcile={development.reconcile}
-          onDelete={() => development.deleteTask(openItem.task.id)}
+          onDelete={
+            canDeleteTask(openItem.task, user?.id, can)
+              ? () => development.deleteTask(openItem.task.id)
+              : undefined
+          }
           onClose={() => setOpenTaskId(null)}
         />
       )}

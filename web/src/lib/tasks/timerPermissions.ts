@@ -15,7 +15,7 @@ import type { WorkspaceTask } from '@/types/workspace'
 export type TimerActor = {
   userId: string | undefined
   isPersonal: boolean
-  isOwner: boolean
+  isAdmin: boolean
 }
 
 export function canControlTimer(
@@ -47,15 +47,15 @@ export function canReopenTask(
   return status === 'completed' || status === 'skipped'
 }
 
-// The owner's separate override for someone else's running timer. It can only
-// stop: an owner who isn't the assignee never gets start/resume, since that
-// would book the work to the wrong person.
+// The Owner's and Admins' separate override for someone else's running timer.
+// It can only stop: one who isn't the assignee never gets start/resume, since
+// that would book the work to the wrong person.
 export function canEmergencyStop(
   task: Pick<WorkspaceTask, 'assignedTo' | 'status' | 'collaborators'>,
   actor: TimerActor,
 ): boolean {
   return (
-    actor.isOwner && task.status === 'working' && !canControlTimer(task, actor)
+    actor.isAdmin && task.status === 'working' && !canControlTimer(task, actor)
   )
 }
 

@@ -23,12 +23,16 @@ import {
   canEditBlocker,
   canResolveBlocker,
 } from '@/lib/tasks/blockerPermissions'
+import { assignRule, canDeleteTask, canEditTask } from '@/lib/access'
 import { tourAnchor } from '@/lib/tourAnchors'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { AssigneePicker } from '@/components/workspaces/AssigneePicker'
 import { useTaskFocus } from '@/components/workspaces/FocusedTaskContext'
-import { useOptionalWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
+import {
+  useCan,
+  useOptionalWorkspaceDetail,
+} from '@/components/workspaces/WorkspaceDetailContext'
 import { useTaskBlocker } from '@/components/workspaces/WorkspaceBlockersContext'
 import { BlockerButton } from '@/components/blockers/BlockerButton'
 import { BlockerDisplay } from '@/components/blockers/BlockerDisplay'
@@ -62,6 +66,8 @@ function formatCollaboratorFocusTime(seconds: number) {
   return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
 }
 
+const NOBODY = () => false
+
 // A workspace task (shared or personal, flat or inside a Goal). The card frame
 // is shared with the guest's local tasks (TaskCardShell); what's specific to a
 // workspace task lives here: assignment, shared notes, dependencies, blockers,
@@ -94,7 +100,7 @@ export function WorkspaceTaskCard({
   user: AuthUser | null
   onStart: () => void
   onPause: () => void
-  // Owner-only: stops someone else's running timer (never starts one).
+  // Owner and Admins only: stops someone else's running timer (never starts one).
   onEmergencyStop?: () => void
   onFinish: () => void
   onReopen?: () => void
@@ -206,19 +212,22 @@ export function WorkspaceTaskCard({
             : status === 'skipped'
               ? 'Skipped'
               : 'Queued'
-  // Timer permissions are a workspace-level fact (who's the owner, is this the
-  // personal workspace), so they're read from the surrounding workspace rather
-  // than threaded through every list and card between here and the page.
+  // What this person may do is a workspace-level fact (their role and
+  // permissions, is this the personal workspace), so it's read from the
+  // surrounding workspace rather than threaded through every list and card
+  // between here and the page.
   const workspaceDetail = useOptionalWorkspaceDetail()
   // Nobody else to hand a task to in a personal workspace.
   const isPersonal = workspaceDetail?.isPersonal ?? false
-  // Only the task's current assignee drives its timer; the owner gets a
-  // separate, stop-only override for someone else's running one. The server
+  const can = useCan()
+  const canEdit = canEditTask(task, user?.id, can)
+  // Only the task's current assignee drives its timer; the Owner and Admins get
+  // a separate, stop-only override for someone else's running one. The server
   // enforces the same rules — this just hides what it would reject.
   const timerActor = {
     userId: user?.id,
     isPersonal,
-    isOwner: workspaceDetail?.isOwner ?? false,
+    isAdmin: workspaceDetail?.isAdmin ?? false,
   }
   const canTimer = canControlTimer(task, timerActor)
   const canReopen = ownCompleted || canReopenTask(task, timerActor)
@@ -298,8 +307,8 @@ export function WorkspaceTaskCard({
       headerActions={
         <SaveTemplateButton name={task.name} source={{ taskId: task.id }} />
       }
-      onEdit={onEdit}
-      onDelete={onDelete}
+      onEdit={canEdit ? onEdit : undefined}
+      onDelete={canDeleteTask(task, user?.id, can) ? onDelete : undefined}
       // No dialog follows: the task (and its focused-time history) is gone.
       confirmDelete
       leading={
@@ -314,9 +323,10 @@ export function WorkspaceTaskCard({
               // A blocked task keeps an assignee: they can always clear the
               // blocker, so it never ends up with nobody able to.
               canUnassign={!hasBlocker}
+              mayAssign={canEdit ? assignRule(user?.id, can) : NOBODY}
             />
           )}
-          {onMoveTo && (
+          {onMoveTo && canEdit && (
             <TaskMoveSelect
               taskName={task.name}
               parentTaskId={task.parentTaskId}
@@ -337,7 +347,7 @@ export function WorkspaceTaskCard({
               <CirclePlus size={13} /> Subtask
             </button>
           )}
-          {onManageDependencies && (
+          {onManageDependencies && canEdit && (
             <button
               type="button"
               onClick={onManageDependencies}

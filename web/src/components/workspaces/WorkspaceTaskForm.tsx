@@ -8,6 +8,11 @@ import { TaskForm } from '@/components/tasks/TaskForm'
 import { TaskPlanningFields } from '@/components/tasks/TaskPlanningFields'
 import { useTaskDevelopment } from '@/components/development/DevelopmentDataContext'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
+import {
+  useCan,
+  useOptionalWorkspaceDetail,
+} from '@/components/workspaces/WorkspaceDetailContext'
+import { MayAssign, assignRule } from '@/lib/access'
 import { workspaceToday } from '@/lib/dailyUpdates'
 import { taskFormFrom } from '@/lib/planning/templates'
 
@@ -23,6 +28,7 @@ export function WorkspaceTaskForm({
   members,
   assignedTo,
   setAssignedTo,
+  mayAssign,
   submitLabel,
   onSubmit,
   onCancel,
@@ -37,12 +43,16 @@ export function WorkspaceTaskForm({
   members: WorkspaceMember[]
   assignedTo: string[]
   setAssignedTo: (userIds: string[]) => void
+  // For a task of another workspace than the open one, where other rules hold.
+  mayAssign?: MayAssign
   submitLabel: string
   onSubmit: (event: FormEvent) => void
   onCancel: () => void
   ideas?: Idea[]
   showReferenceIdea?: boolean
 }) {
+  const can = useCan()
+  const myId = useOptionalWorkspaceDetail()?.user.id
   const planning = useTaskPlanning()
   const labels = planning?.labels
   // A Development Task is one branch and one Pull Request, so it never repeats.
@@ -92,9 +102,8 @@ export function WorkspaceTaskForm({
           : {
               members,
               assignedTo,
-              onChange: userIds =>
-                setAssignedTo(Array.isArray(userIds) ? userIds : [userIds]),
-              multiple: true,
+              onChange: setAssignedTo,
+              mayAssign: mayAssign ?? assignRule(myId, can),
             }
       }
     />

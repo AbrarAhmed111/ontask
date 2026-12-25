@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { deleteRow } from '@/lib/supabase/deleteRow'
+import { accessErrorMessage } from '@/lib/access'
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
@@ -244,7 +246,7 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
       })
       .then(({ error: insertError }) => {
         if (insertError) {
-          setError("Couldn't create the goal.")
+          setError(accessErrorMessage(insertError, "Couldn't create the goal."))
           setGoals(current => current.filter(goal => goal.id !== id))
           return
         }
@@ -261,6 +263,7 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
     >,
   ) => {
     if (!userId) return
+    const before = goals.find(goal => goal.id === id)
     setGoals(current =>
       current.map(goal => (goal.id === id ? { ...goal, ...update } : goal)),
     )
@@ -277,8 +280,13 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
       .update(row)
       .eq('id', id)
       .then(({ error: updateError }) => {
-        if (updateError) setError("Couldn't save the goal.")
-        else if (update.ideaId !== undefined)
+        if (updateError) {
+          if (before)
+            setGoals(current =>
+              current.map(goal => (goal.id === id ? before : goal)),
+            )
+          setError(accessErrorMessage(updateError, "Couldn't save the goal."))
+        } else if (update.ideaId !== undefined)
           void markIdeaPlannedFromExecution(
             supabase,
             update.ideaId,
@@ -294,17 +302,13 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
     if (!userId) return
     const removed = goals.find(goal => goal.id === id)
     setGoals(current => current.filter(goal => goal.id !== id))
-    const supabase = createClient()
-    void supabase
-      .from('goals')
-      .delete()
-      .eq('id', id)
-      .then(({ error: deleteError }) => {
-        if (deleteError) {
-          setError("Couldn't delete the goal.")
-          if (removed) setGoals(current => [...current, removed])
-        }
-      })
+    void deleteRow('goals', id, "Couldn't delete the goal.").then(
+      ({ problem }) => {
+        if (!problem) return
+        setError(problem)
+        if (removed) setGoals(current => [...current, removed])
+      },
+    )
   }
 
   return {

@@ -1,6 +1,7 @@
 ﻿import { parseTimeOfDay, zonedTimeToInstant } from '@/lib/dailyReportWindow'
 import { workspaceToday } from '@/lib/dailyUpdates'
 import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
+import type { Can } from '@/lib/access'
 import type {
   EventAudience,
   EventRecurrence,
@@ -311,32 +312,25 @@ export function isEventForUser(event: WorkspaceEvent, userId: string): boolean {
 }
 
 // ── permissions (the RPCs decide; these only shape the UI) ──────────────────
-// can_create_workspace_events: a shared workspace with Events on, and the
-// owner -- or any member while the owner lets members create them.
+// can_create_workspace_events: a shared workspace with Events on, and somebody
+// with the "Create team events" permission.
 export function canCreateWorkspaceEvents(
-  workspace: Pick<
-    Workspace,
-    'type' | 'eventsEnabled' | 'eventsMembersCanCreate'
-  > | null,
-  isOwner: boolean,
+  workspace: Pick<Workspace, 'type' | 'eventsEnabled'> | null,
+  can: Can,
 ): boolean {
   if (!workspace || workspace.type !== 'shared' || !workspace.eventsEnabled)
     return false
-  return isOwner || workspace.eventsMembersCanCreate
+  return can('create_events')
 }
 
 // can_manage_workspace_event: a personal event by its creator; a workspace
-// event by the owner, or by its creator while members may create events.
+// event by the Owner and Admins, or by its creator while they may create them.
 export function canManageEvent(
   event: Pick<WorkspaceEvent, 'scope' | 'createdBy'>,
-  {
-    userId,
-    isOwner,
-    membersCanCreate,
-  }: { userId: string; isOwner: boolean; membersCanCreate: boolean },
+  { userId, isAdmin, can }: { userId: string; isAdmin: boolean; can: Can },
 ): boolean {
   if (event.scope === 'personal') return event.createdBy === userId
-  return isOwner || (event.createdBy === userId && membersCanCreate)
+  return isAdmin || (event.createdBy === userId && can('create_events'))
 }
 
 // ── the list ────────────────────────────────────────────────────────────────

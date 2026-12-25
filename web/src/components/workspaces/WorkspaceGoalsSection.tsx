@@ -6,6 +6,7 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { GoalCard } from '@/components/goals/GoalCard'
 import { useAnyGoalFocus } from '@/components/workspaces/FocusedGoalContext'
+import { useCan } from '@/components/workspaces/WorkspaceDetailContext'
 import { tourAnchor } from '@/lib/tourAnchors'
 import { Goal, Idea, WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import type { AuthUser } from '@/hooks/useAuth'
@@ -53,6 +54,7 @@ export function WorkspaceGoalsSection({
   onAddGoal: () => void
   ideas?: Idea[]
 }) {
+  const canManage = useCan()('manage_goals')
   const [showArchived, setShowArchived] = useState(false)
   // A link to a Goal shows the list it is in, once; the card opens itself.
   const focus = useAnyGoalFocus()
@@ -87,9 +89,11 @@ export function WorkspaceGoalsSection({
               {showArchived ? 'Show active' : `${archivedCount} archived`}
             </button>
           )}
-          <Button onClick={onAddGoal}>
-            <CirclePlus size={15} /> New goal
-          </Button>
+          {canManage && (
+            <Button onClick={onAddGoal}>
+              <CirclePlus size={15} /> New goal
+            </Button>
+          )}
         </div>
       </div>
 

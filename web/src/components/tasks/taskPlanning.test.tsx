@@ -230,7 +230,7 @@ describe('TaskFilterBar', () => {
           <TaskFilterBar
             members={members}
             isPersonal={false}
-            isOwner={false}
+            canManageViews={false}
             {...props}
           />
           <Probe />
@@ -302,7 +302,7 @@ describe('TaskFilterBar', () => {
     expect(shown()).toEqual(['rent'])
   })
 
-  it('lets the owner delete a shared view but not change it', async () => {
+  it('lets somebody who manages views delete a shared one but not change it', async () => {
     fakeSupabase.setRows('task_views', [
       {
         id: 'v1',
@@ -320,10 +320,10 @@ describe('TaskFilterBar', () => {
     const member = await mount()
     open(member, 'Saved views')
     expect(has(member, 'Delete view Team')).toBe(false)
-    const owner = await mount({ isOwner: true })
-    open(owner, 'Saved views')
-    expect(has(owner, 'Delete view Team')).toBe(true)
-    expect(has(owner, 'Share Team with the workspace')).toBe(false)
+    const manager = await mount({ canManageViews: true })
+    open(manager, 'Saved views')
+    expect(has(manager, 'Delete view Team')).toBe(true)
+    expect(has(manager, 'Share Team with the workspace')).toBe(false)
   })
 
   it('hides saved views until the database has them', async () => {

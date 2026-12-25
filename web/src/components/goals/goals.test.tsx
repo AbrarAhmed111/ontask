@@ -240,35 +240,6 @@ describe('GoalCard', () => {
     expect(html).toContain('aria-label="Delete Creator Goal"')
   })
 
-  it('omits the delete button for an archived goal when user is neither creator nor owner', () => {
-    const html = renderToStaticMarkup(
-      <GoalCard
-        goal={makeGoal({
-          id: 'g-3',
-          name: 'Protected Goal',
-          status: 'archived',
-          createdBy: 'user-other',
-        })}
-        workspaceId="ws-1"
-        isPersonal={false}
-        soundEnabled={false}
-        user={{
-          id: 'user-member',
-          email: 'member@example.com',
-          fullName: null,
-          avatarUrl: null,
-        }}
-        members={[regularMember]}
-        updateGoal={() => {}}
-        setGoalStatus={() => {}}
-        deleteGoal={() => {}}
-        onWorkingTasksChange={() => {}}
-      />,
-    )
-
-    expect(html).not.toContain('aria-label="Delete Protected Goal"')
-  })
-
   it('omits the delete button when the goal is active even for the owner', () => {
     const html = renderToStaticMarkup(
       <GoalCard

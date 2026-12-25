@@ -168,7 +168,12 @@ function MyWorkLists({ mine }: { mine: ReturnType<typeof useMyTasks> }) {
         {mine.available && addButton}
       </div>
       {mine.available && mine.ready && items.length > 0 && (
-        <TaskFilterBar members={[]} isPersonal isOwner sortable={false} />
+        <TaskFilterBar
+          members={[]}
+          isPersonal
+          canManageViews
+          sortable={false}
+        />
       )}
       {lists}
     </>

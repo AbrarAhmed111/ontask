@@ -54,6 +54,7 @@ import {
   shortDayLabel,
   todayIn,
 } from '@/lib/reports/report'
+import { ROLE_LABELS } from '@/lib/access'
 import { themed } from '@/lib/appearance/themed'
 
 // The categorical series palette (lib/appearance/palette.ts; each mode's set is
@@ -343,9 +344,9 @@ function MemberRow({
                 aria-hidden
               />
               {member.displayName}
-              {member.role === 'owner' && (
+              {member.role !== 'member' && (
                 <span className="rounded bg-paper px-1 text-[9px] font-bold uppercase text-muted">
-                  Owner
+                  {ROLE_LABELS[member.role]}
                 </span>
               )}
             </span>

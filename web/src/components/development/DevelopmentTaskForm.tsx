@@ -10,6 +10,7 @@ import {
   PriorityFlag,
   WorkTypeIcon,
 } from '@/components/development/DevelopmentBadges'
+import type { MayAssign } from '@/lib/access'
 import {
   BranchCollision,
   BranchHolder,
@@ -141,6 +142,7 @@ export function BranchCollisionNotice({
 // once the task exists.
 export function DevelopmentTaskForm({
   members,
+  mayAssign,
   goals,
   repositories,
   currentUserId,
@@ -150,6 +152,8 @@ export function DevelopmentTaskForm({
   onCancel,
 }: {
   members: WorkspaceMember[]
+  // Whom this person may give the task to.
+  mayAssign: MayAssign
   goals: Goal[]
   // The repositories the workspace tracks (connected ones).
   repositories: GithubRepository[]
@@ -231,15 +235,19 @@ export function DevelopmentTaskForm({
           </span>
         ),
       },
-      ...members.map(member => ({
-        value: member.userId,
-        label: member.fullName || member.email || 'Member',
-        description:
-          member.userId === currentUserId ? 'You' : (member.email ?? undefined),
-        icon: <Avatar person={member} className="h-5 w-5 text-[8px]" />,
-      })),
+      ...members
+        .filter(member => mayAssign(member.userId))
+        .map(member => ({
+          value: member.userId,
+          label: member.fullName || member.email || 'Member',
+          description:
+            member.userId === currentUserId
+              ? 'You'
+              : (member.email ?? undefined),
+          icon: <Avatar person={member} className="h-5 w-5 text-[8px]" />,
+        })),
     ],
-    [members, currentUserId],
+    [members, mayAssign, currentUserId],
   )
 
   // What is sent (the server numbers it if taken), and what it will become.

@@ -288,7 +288,6 @@ export function WorkspaceShell({
     return () => window.clearInterval(id)
   }, [])
 
-  const isOwner = role === 'owner'
   const navigating = pendingSection !== null && pendingSection !== section
   const highlighted = navigating ? pendingSection : section
   const displayName = workspace?.name ?? paintIdentity?.name
@@ -451,7 +450,7 @@ export function WorkspaceShell({
                   onEnd={endWork}
                 />
               )}
-              {isOwner && !isPersonal && onInvite && (
+              {onInvite && (
                 <button
                   type="button"
                   onClick={onInvite}
