@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CirclePlus } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
+import { CalendarDays, CirclePlus, SquareKanban } from 'lucide-react'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
 import { DevelopmentDataProvider } from '@/components/development/DevelopmentDataContext'
 import type { BoardCardData } from '@/components/planning/BoardCard'
 import { personName } from '@/components/planning/PeopleOnTask'
 import { TaskBoard } from '@/components/planning/TaskBoard'
+import { TaskCalendar } from '@/components/planning/TaskCalendar'
 import { TaskDetailsModal } from '@/components/planning/TaskDetailsModal'
 import { useTaskEditor } from '@/components/planning/useTaskEditor'
 import { ClearCompletedButton } from '@/components/tasks/ClearCompletedButton'
@@ -23,6 +25,7 @@ import { WorkspaceTaskCard } from '@/components/workspaces/WorkspaceTaskCard'
 import { useBoardTasks } from '@/hooks/useBoardTasks'
 import { useCompletionAlert } from '@/hooks/useCompletionAlert'
 import { useSettings } from '@/hooks/useSettings'
+import { useWorkspaceEvents } from '@/hooks/useWorkspaceEvents'
 import { useWorkspaceGoals } from '@/hooks/useWorkspaceGoals'
 import {
   BOARD_COLUMNS,
@@ -36,13 +39,35 @@ import {
 } from '@/lib/planning/board'
 import { NO_FILTERS, matchesFilters } from '@/lib/tasks/taskFilters'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
+import { workspacePath } from '@/lib/workspaces'
 import type { WorkspaceTask } from '@/types/workspace'
 
 const MINUTE = 60_000
 const isOver = (task: WorkspaceTask) =>
   task.status === 'completed' || task.status === 'skipped'
 
-// Every task of the workspace, in and out of Goals, on one page.
+type View = 'board' | 'calendar'
+const VIEWS = [
+  { id: 'board', label: 'Board', icon: SquareKanban },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+] as const
+
+// Which of the two is open lives in the URL, so a refresh, a bookmark and a
+// shared link all keep it.
+function useView(): [View, (view: View) => void] {
+  const view =
+    useSearchParams().get('view') === 'calendar' ? 'calendar' : 'board'
+  const setView = (next: View) =>
+    window.history.replaceState(
+      null,
+      '',
+      next === 'calendar' ? '?view=calendar' : window.location.pathname,
+    )
+  return [view, setView]
+}
+
+// Every task of the workspace, in and out of Goals, on one page. Reads the URL,
+// so it needs a Suspense boundary above it.
 export function TasksPageClient() {
   return (
     <DevelopmentDataProvider>
@@ -54,6 +79,7 @@ export function TasksPageClient() {
 function TasksPage() {
   const { workspaceId, workspace, user, members, isOwner, isPersonal, ready } =
     useWorkspaceDetail()
+  const [view, setView] = useView()
   const { settings } = useSettings()
   const completionAlert = useCompletionAlert<WorkspaceTask>(
     settings.soundEnabled,
@@ -67,6 +93,13 @@ function TasksPage() {
   )
   const { tasks, byId, waitingOn, error, clearError } = board
   const { goals } = useWorkspaceGoals(workspaceId, user)
+  const { events } = useWorkspaceEvents(workspaceId, user, {
+    isPersonal,
+    enabled:
+      view === 'calendar' &&
+      Boolean(workspace) &&
+      (isPersonal || workspace?.eventsEnabled !== false),
+  })
   const blockers = useOptionalWorkspaceBlockers()?.blockers
   const planning = useTaskPlanning()
   const filters = planning?.filters ?? NO_FILTERS
@@ -214,7 +247,30 @@ function TasksPage() {
   return (
     <TaskBlockerActionsContext.Provider value={board.blockerActions}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-tight text-ink">Tasks</h2>
+        <div className="flex items-center gap-4">
+          <h2 className="text-lg font-bold tracking-tight text-ink">Tasks</h2>
+          <div
+            role="group"
+            aria-label="View"
+            className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+          >
+            {VIEWS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === id}
+                onClick={() => setView(id)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  view === id
+                    ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                <Icon size={13} /> {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Button onClick={() => editor.openAdd()}>
           <CirclePlus size={14} /> Add task
         </Button>
@@ -233,6 +289,16 @@ function TasksPage() {
             <Skeleton key={column} className="h-64 rounded-2xl" />
           ))}
         </div>
+      ) : view === 'calendar' ? (
+        <TaskCalendar
+          tasks={matching}
+          events={events}
+          timeZone={timeZone}
+          now={minute}
+          onMove={(task, day) => board.updateTask(task.id, { dueOn: day })}
+          onOpen={setOpenId}
+          onAdd={day => editor.openAdd({ dueOn: day, reminderOffsets: [0] })}
+        />
       ) : current.length === 0 ? (
         <EmptyState
           title="No tasks yet"
@@ -299,7 +365,7 @@ function TasksPage() {
             openGoal && workspace
               ? {
                   name: openGoal.name,
-                  href: `/workspaces/${workspace.slug}?goal=${openGoal.id}`,
+                  href: `${workspacePath(workspace)}?goal=${openGoal.id}`,
                 }
               : null
           }
