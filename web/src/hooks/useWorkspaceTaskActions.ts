@@ -11,6 +11,7 @@ import {
   canReopenTask,
 } from '@/lib/tasks/timerPermissions'
 import { shouldReopenOnExtend } from '@/lib/tasks/reopen'
+import { myPart, withMyPart } from '@/lib/tasks/participation'
 import {
   assigneeIdsOf,
   changedPlan,
@@ -21,23 +22,6 @@ import { useTaskBlockerActions } from '@/hooks/useTaskBlockerActions'
 
 function memberDisplayName(member?: WorkspaceMember) {
   return member?.fullName || member?.email || 'Someone'
-}
-
-function resolveOptimisticCollaborativeStatus(
-  collaborators: NonNullable<WorkspaceTask['collaborators']>,
-): WorkspaceTask['status'] {
-  if (collaborators.length === 0) return 'queued'
-  if (collaborators.every(c => c.participationStatus === 'completed'))
-    return 'completed'
-  if (collaborators.every(c => c.participationStatus === 'skipped'))
-    return 'skipped'
-  if (collaborators.some(c => c.participationStatus === 'working'))
-    return 'working'
-  if (collaborators.some(c => c.participationStatus === 'blocked'))
-    return 'blocked'
-  if (collaborators.some(c => c.participationStatus === 'paused'))
-    return 'paused'
-  return 'queued'
 }
 
 // The timer RPCs reject a caller who isn't allowed with 42501 and a message
@@ -372,21 +356,19 @@ export function useWorkspaceTaskActions({
     // Starting a task only ever ends the caller's OWN running timer in this
     // workspace — never a teammate's task that happens to be in the same list.
     const isMyRunningTimer = (task: WorkspaceTask) =>
-      task.status === 'working' && canControlTimer(task, timerActor)
+      task.status === 'working' &&
+      (task.collaborators?.length
+        ? myPart(task, userId)?.participationStatus === 'working'
+        : canControlTimer(task, timerActor))
     const touched = tasks.filter(
       task => task.id === id || isMyRunningTimer(task),
     )
     setTasks(current =>
       current.map(task => {
         if (task.id === id)
-          return { ...task, status: 'working', startedAt: Date.now() }
+          return withMyPart(task, userId, 'working', Date.now())
         if (isMyRunningTimer(task))
-          return {
-            ...task,
-            status: 'paused',
-            workedSeconds: Math.round(getWorkspaceLiveSeconds(task, now)),
-            startedAt: null,
-          }
+          return withMyPart(task, userId, 'paused', Date.now())
         return task
       }),
     )
@@ -402,12 +384,9 @@ export function useWorkspaceTaskActions({
 
   const pauseTask = (task: WorkspaceTask) => {
     if (!userId || !canControlTimer(task, timerActor)) return
-    const workedSeconds = Math.round(getWorkspaceLiveSeconds(task, now))
     setTasks(current =>
       current.map(t =>
-        t.id === task.id
-          ? { ...t, status: 'paused', workedSeconds, startedAt: null }
-          : t,
+        t.id === task.id ? withMyPart(t, userId, 'paused', Date.now()) : t,
       ),
     )
     const supabase = createClient()
@@ -449,46 +428,12 @@ export function useWorkspaceTaskActions({
     if (task.status === 'blocked') return
     // Finishing or skipping a task requires timer control permission.
     if (!canControlTimer(task, timerActor)) return
-    const workedSeconds = Math.round(getWorkspaceLiveSeconds(task, now))
     setTasks(current =>
-      current.map(t => {
-        if (t.id !== task.id) return t
-        const collaborators = t.collaborators?.map(collaborator =>
-          collaborator.userId === userId && collaborator.removedAt === null
-            ? {
-                ...collaborator,
-                participationStatus: early
-                  ? ('skipped' as const)
-                  : ('completed' as const),
-                startedAt: null,
-                completedAt: Date.now(),
-              }
-            : collaborator,
-        )
-        const hasOtherActiveCollaborators =
-          collaborators &&
-          collaborators.some(
-            collaborator =>
-              collaborator.userId !== userId &&
-              collaborator.removedAt === null &&
-              collaborator.participationStatus !== 'completed' &&
-              collaborator.participationStatus !== 'skipped',
-          )
-
-        return {
-          ...t,
-          status:
-            collaborators && hasOtherActiveCollaborators
-              ? resolveOptimisticCollaborativeStatus(collaborators)
-              : early
-                ? 'skipped'
-                : 'completed',
-          workedSeconds,
-          startedAt: hasOtherActiveCollaborators ? t.startedAt : null,
-          completedAt: hasOtherActiveCollaborators ? t.completedAt : Date.now(),
-          collaborators,
-        }
-      }),
+      current.map(t =>
+        t.id === task.id
+          ? withMyPart(t, userId, early ? 'skipped' : 'completed', Date.now())
+          : t,
+      ),
     )
     const supabase = createClient()
     void supabase
@@ -504,15 +449,7 @@ export function useWorkspaceTaskActions({
     if (!userId || !canReopenTask(task, timerActor)) return
     setTasks(current =>
       current.map(t =>
-        t.id === task.id
-          ? {
-              ...t,
-              status: 'queued' as const,
-              startedAt: null,
-              completedAt: null,
-              completedClearedAt: null,
-            }
-          : t,
+        t.id === task.id ? withMyPart(t, userId, 'queued', Date.now()) : t,
       ),
     )
     const supabase = createClient()

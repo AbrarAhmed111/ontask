@@ -727,3 +727,53 @@ describe('useWorkspaceTasks: with the guarded completion (migration 0043)', () =
     expect(guardedCalls()).toHaveLength(0)
   })
 })
+
+describe('useWorkspaceTasks: finishing', () => {
+  const queued = (over: Partial<WorkspaceTaskRow> = {}) =>
+    runningTask({ status: 'queued', started_at: null, ...over })
+
+  const finish = async (skip: boolean, row: WorkspaceTaskRow) => {
+    fakeSupabase.setRows('workspace_tasks', [row])
+    const hook = mount()
+    await settle()
+    act(() => {
+      hook.result.current.finishTask(hook.result.current.tasks[0], skip)
+    })
+    return hook
+  }
+
+  it('is done at once when nobody was on the task or had started it', async () => {
+    const row = queued({ assigned_to: null })
+    const hook = await finish(false, row)
+
+    expect(statusOf(hook.result.current.tasks, row.id)).toBe('completed')
+    expect(completions()[0].args).toEqual({ p_task_id: row.id, p_skip: false })
+  })
+
+  it('is done when this person skips and the other already finished', async () => {
+    const row = queued()
+    fakeSupabase.setRows('task_collaborators', [
+      collaboratorRow(row.id, ME),
+      {
+        ...collaboratorRow(row.id, 'sara'),
+        participation_status: 'completed',
+        completed_at: new Date(NOW).toISOString(),
+      },
+    ])
+    const hook = await finish(true, row)
+
+    expect(statusOf(hook.result.current.tasks, row.id)).toBe('completed')
+  })
+
+  it('goes back to where it was when the server refuses', async () => {
+    fakeSupabase.onRpc(COMPLETE, () => ({
+      error: { code: '42501', message: 'only the people on this task' },
+    }))
+    const row = queued({ assigned_to: null })
+    const hook = await finish(false, row)
+    await settle()
+
+    expect(statusOf(hook.result.current.tasks, row.id)).toBe('queued')
+    expect(hook.result.current.error).toBe('only the people on this task')
+  })
+})
