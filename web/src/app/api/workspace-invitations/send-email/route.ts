@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
   const { data: invitation, error: invitationError } = await supabase
     .from('workspace_invitations')
-    .select('invited_email, invited_by, message, workspace_id')
+    .select('*')
     .eq('id', invitationId)
     .single()
 
@@ -40,18 +40,24 @@ export async function POST(request: Request) {
     )
   }
 
-  const [{ data: workspace }, { data: inviterProfile }] = await Promise.all([
-    supabase
-      .from('workspaces')
-      .select('name')
-      .eq('id', invitation.workspace_id)
-      .single(),
-    supabase
-      .from('profiles')
-      .select('full_name, email')
-      .eq('id', user.id)
-      .single(),
-  ])
+  const projectId: string | null = invitation.project_id ?? null
+  const [{ data: workspace }, { data: inviterProfile }, { data: project }] =
+    await Promise.all([
+      supabase
+        .from('workspaces')
+        .select('name')
+        .eq('id', invitation.workspace_id)
+        .single(),
+      supabase
+        .from('profiles')
+        .select('full_name, email')
+        .eq('id', user.id)
+        .single(),
+      // An invitation to one project names it.
+      projectId
+        ? supabase.from('projects').select('name').eq('id', projectId).single()
+        : { data: null },
+    ])
 
   const workspaceName = workspace?.name ?? 'a workspace'
   const inviterName =
@@ -69,12 +75,13 @@ export async function POST(request: Request) {
   // emailed to.
   const acceptUrl = `${baseUrl}/workspaces?${new URLSearchParams({
     invite: invitationId,
-    workspace: workspaceName,
+    workspace: project?.name ?? workspaceName,
     email: invitation.invited_email,
   }).toString()}`
 
   const { subject, html, text } = buildInvitationEmail({
     workspaceName,
+    projectName: project?.name ?? null,
     inviterName,
     message: invitation.message,
     invitedEmail: invitation.invited_email,
