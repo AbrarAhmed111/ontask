@@ -21,18 +21,22 @@ import {
   TimeBlockValues,
 } from '@/components/planning/TimeBlockDialog'
 import { useMyTasks } from '@/components/planning/useMyTasks'
+import { ReconnectGoogle } from '@/components/events/GoogleMeetings'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TaskPlanningProvider } from '@/components/workspaces/TaskPlanningContext'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
+import { useGoogleMeetings } from '@/hooks/useGoogle'
 import { useMyEvents } from '@/hooks/useMyEvents'
 import { useTimeBlocks } from '@/hooks/useTimeBlocks'
 import { workspaceToday } from '@/lib/dailyUpdates'
+import { eventHref } from '@/lib/events'
 import { eventsOn, fullDay } from '@/lib/planning/calendar'
 import { MyTask, sortMyWork, todayLists } from '@/lib/planning/myWork'
 import {
   DAY_END,
   DEFAULT_LENGTH,
+  STEP,
   Span,
   TimeBlock,
   freeSpan,
@@ -73,6 +77,14 @@ function Today() {
     clearError()
   }, [error, clearError])
   const events = useMyEvents(userId)
+  const google = useGoogleMeetings(
+    home ? minutesToInstant(today, 0, timeZone) : null,
+    home ? minutesToInstant(today, DAY_END, timeZone) : null,
+  )
+  const allDay = google.meetings.filter(
+    meeting =>
+      meeting.allDay && meeting.startsAt <= today && meeting.endsAt >= today,
+  )
 
   const placedBlocks = useMemo<PlacedBlock[]>(
     () =>
@@ -88,16 +100,40 @@ function Today() {
     [blocks, today, timeZone],
   )
   const placedEvents = useMemo<PlacedEvent[]>(
-    () =>
-      eventsOn([today], events, timeZone).map(occurrence => {
-        const start = instantToMinutes(occurrence.at, today, timeZone)
-        const length = occurrence.event.durationMinutes ?? EVENT_LENGTH
+    () => [
+      ...eventsOn([today], events, timeZone).map(({ event, at }) => {
+        const start = instantToMinutes(at, today, timeZone)
+        const length = event.durationMinutes ?? EVENT_LENGTH
         return {
-          occurrence,
+          id: `${event.id}-${at}`,
+          title: event.title,
+          note: event.workspaceType === 'shared' ? event.workspaceName : null,
+          href: eventHref(event.workspaceSlug, event.id),
+          joinUrl: event.meetingUrl ?? null,
           span: { start, end: Math.min(DAY_END, start + length) },
         }
       }),
-    [events, today, timeZone],
+      ...google.meetings
+        .filter(meeting => !meeting.allDay)
+        .map(meeting => {
+          const start = instantToMinutes(meeting.startsAt, today, timeZone)
+          const end = instantToMinutes(meeting.endsAt, today, timeZone)
+          return {
+            id: `google-${meeting.id}`,
+            title: meeting.title,
+            note: 'Google Calendar',
+            href: meeting.googleUrl,
+            joinUrl: meeting.joinUrl,
+            // Google has meetings of no length, which could not be seen.
+            span: {
+              start,
+              end: Math.min(DAY_END, Math.max(end, start + STEP)),
+            },
+          }
+        })
+        .filter(({ span }) => span.start < DAY_END),
+    ],
+    [events, google.meetings, today, timeZone],
   )
 
   const lists = useMemo(() => {
@@ -291,7 +327,21 @@ function Today() {
               {list('unplanned', 'Not planned yet', lists.unplanned)}
               <PrivateNotes userId={userId} />
             </div>
-            <div className="lg:sticky lg:top-24 lg:self-start">
+            <div className="space-y-2 lg:sticky lg:top-24 lg:self-start">
+              {google.expired && <ReconnectGoogle />}
+              {allDay.length > 0 && (
+                <ul aria-label="All day" className="flex flex-wrap gap-1.5">
+                  {allDay.map(meeting => (
+                    <li
+                      key={meeting.id}
+                      title="All day, from Google Calendar"
+                      className="max-w-full truncate rounded-full border border-dashed border-sage bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink"
+                    >
+                      {meeting.title}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <DayTimeline
                 handle={timeline}
                 blocks={placedBlocks}

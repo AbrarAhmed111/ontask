@@ -284,6 +284,8 @@ const isWorkspaceEvent = isShape<WorkspaceEvent>({
   cancelledAt: field.nullableString,
   upcomingOccurrences: field.array,
   lastOccurrenceAt: field.nullableString,
+  meetingUrl: { kind: 'string', optional: true, nullable: true },
+  hasMeeting: { kind: 'boolean', optional: true },
   createdAt: field.string,
   updatedAt: field.string,
 })
@@ -320,6 +322,7 @@ const isResource = isShape<WorkspaceResource>({
   fileType: field.string,
   fileSize: field.number,
   storagePath: field.string,
+  externalUrl: { kind: 'string', optional: true, nullable: true },
   description: field.nullableString,
   createdAt: field.string,
   updatedAt: field.string,

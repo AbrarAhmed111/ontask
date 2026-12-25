@@ -321,6 +321,13 @@ describe('the event form', () => {
     expect(html).not.toContain('Everyone in workspace')
     expect(html).not.toContain('Daily Update')
   })
+
+  it('takes a call link by hand, and offers Google Meet only when connected', () => {
+    const html = render(true, 'workspace')
+    expect(html).toContain('Video call link')
+    expect(html).toContain('Only you and the people it’s for see it.')
+    expect(html).not.toContain('Google Meet')
+  })
 })
 
 describe('notification preferences', () => {

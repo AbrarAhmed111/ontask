@@ -22,7 +22,8 @@ const NO_EVENTS: WorkspaceEvent[] = []
 const MAX_TIMEOUT_MS = 2_147_000_000
 
 export type EventActionResult =
-  { ok: true; id?: string } | { ok: false; error: string }
+  // `warning`: the event is saved, one part of it is not.
+  { ok: true; id?: string; warning?: string } | { ok: false; error: string }
 
 // Postgres errors raised on purpose carry a sentence meant for people; a bare
 // permission failure does not.
@@ -136,6 +137,19 @@ export function useWorkspaceEvents(
     return () => window.clearTimeout(id)
   }, [active, events, fetchEvents])
 
+  // The call link is kept apart from the event (not everybody may see it), so
+  // it is saved after it. The event stands when that fails.
+  const saveMeeting = async (
+    eventId: string,
+    url: string,
+  ): Promise<string | undefined> => {
+    const { error } = await createClient().rpc('set_workspace_event_meeting', {
+      p_event_id: eventId,
+      p_url: url || null,
+    })
+    return error ? "The video call link couldn't be saved." : undefined
+  }
+
   const createEvent = async (
     values: EventFormValues,
     targetWorkspaceId: string = workspaceId,
@@ -151,8 +165,11 @@ export function useWorkspaceEvents(
         ok: false,
         error: actionError(error.message, "Couldn't create the event."),
       }
+    const id = data as string
+    const link = values.meetingUrl.trim()
+    const warning = link ? await saveMeeting(id, link) : undefined
     void fetchEvents()
-    return { ok: true, id: data as string }
+    return { ok: true, id, warning }
   }
 
   const updateEvent = async (
@@ -169,8 +186,14 @@ export function useWorkspaceEvents(
         ok: false,
         error: actionError(error.message, "Couldn't save the event."),
       }
+    // Only when it changed: somebody who may not see the link sees an empty
+    // field, and saving something else must not take the link away.
+    const before = events.find(event => event.id === eventId)?.meetingUrl ?? ''
+    const link = values.meetingUrl.trim()
+    const warning =
+      link === before ? undefined : await saveMeeting(eventId, link)
     void fetchEvents()
-    return { ok: true }
+    return { ok: true, warning }
   }
 
   const cancelEvent = async (eventId: string): Promise<EventActionResult> => {

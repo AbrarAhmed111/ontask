@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { DayTimeline, PlacedBlock } from '@/components/planning/DayTimeline'
 import type { TimeBlock } from '@/lib/planning/timeline'
-import type { WorkspaceEvent } from '@/types/workspace'
 
 const nothing = () => {}
 const placed = (
@@ -71,18 +70,15 @@ describe('DayTimeline', () => {
   })
 
   it('shares the width with an event at the same time', () => {
-    const event = {
-      id: 'e',
-      title: 'Standup',
-      workspaceName: 'Acme',
-      workspaceSlug: 'acme',
-      workspaceType: 'shared',
-    } as WorkspaceEvent
     const html = render({
       blocks: [placed('a', 540, 600)],
       events: [
         {
-          occurrence: { event, at: '2026-12-25T09:00:00Z' } as never,
+          id: 'e',
+          title: 'Standup',
+          note: 'Acme',
+          href: '/workspaces/acme/events?event=e',
+          joinUrl: null,
           span: { start: 540, end: 570 },
         },
       ],
@@ -90,6 +86,27 @@ describe('DayTimeline', () => {
     expect(styleOf(html, 'Block a')).toContain('width:50%')
     expect(html).toContain('title="Standup, 9:00 AM to 9:30 AM"')
     expect(html).toContain('9:00 AM, Acme')
+    expect(html).not.toContain('Join the call')
+  })
+
+  it('opens a meeting from Google in a new tab, and its call', () => {
+    const html = render({
+      events: [
+        {
+          id: 'google-1',
+          title: 'Review',
+          note: 'Google Calendar',
+          href: 'https://www.google.com/calendar/event?eid=1',
+          joinUrl: 'https://meet.google.com/abc-defg-hij',
+          span: { start: 540, end: 555 },
+        },
+      ],
+    })
+    expect(
+      html.match(/target="_blank" rel="noopener noreferrer"/g),
+    ).toHaveLength(2)
+    expect(html).toContain('aria-label="Join the call: Review"')
+    expect(html).toContain('href="https://meet.google.com/abc-defg-hij"')
   })
 
   it('shows where a new block would go', () => {

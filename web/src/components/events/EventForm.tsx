@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import { Bell, Lock, Users } from 'lucide-react'
+import { Bell, Loader2, Lock, Users, Video } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { SelectMenu } from '@/components/ui/SelectMenu'
@@ -72,6 +72,8 @@ export function EventForm({
   members,
   timezones,
   timingLocked,
+  hiddenMeeting = false,
+  onCreateMeet,
   onSubmit,
   onCancel,
 }: {
@@ -85,12 +87,20 @@ export function EventForm({
   // Editing an event whose time is unchanged skips the "in the future" check
   // (a past one-off can still be retitled) -- see timingChanged().
   timingLocked?: (values: EventFormValues) => boolean
+  // It has a call link that this person, who is not invited, may replace but
+  // not see.
+  hiddenMeeting?: boolean
+  // Makes a new Google Meet link; left out without a connection to Google.
+  onCreateMeet?: () => Promise<
+    { ok: true; url: string } | { ok: false; error: string }
+  >
   onSubmit: (values: EventFormValues) => Promise<EventActionResult>
   onCancel: () => void
 }) {
   const [values, setValues] = useState<EventFormValues>(initial)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [creatingMeet, setCreatingMeet] = useState(false)
   const workspace = values.scope === 'workspace'
 
   const update = <K extends keyof EventFormValues>(
@@ -105,6 +115,16 @@ export function EventForm({
         ? current.reminderOffsets.filter(o => o !== offset)
         : [...current.reminderOffsets, offset],
     }))
+
+  const createMeet = async () => {
+    if (!onCreateMeet) return
+    setCreatingMeet(true)
+    setError(null)
+    const result = await onCreateMeet()
+    setCreatingMeet(false)
+    if (result.ok) update('meetingUrl', result.url)
+    else setError(result.error)
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -237,6 +257,48 @@ export function EventForm({
         />
       </div>
 
+      <div>
+        <label className="block text-xs font-semibold text-muted">
+          Video call link
+          <input
+            type="url"
+            inputMode="url"
+            maxLength={500}
+            value={values.meetingUrl}
+            onChange={event => update('meetingUrl', event.target.value)}
+            placeholder={
+              hiddenMeeting ? 'Replace the link' : 'https://… (optional)'
+            }
+            className={FIELD_CLASS}
+          />
+        </label>
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-muted">
+            {hiddenMeeting
+              ? 'It has a link that only the people it’s for see.'
+              : workspace
+                ? 'Only you and the people it’s for see it.'
+                : 'Only you see it.'}
+          </p>
+          {onCreateMeet && !values.meetingUrl && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="px-3 py-1.5"
+              disabled={creatingMeet}
+              onClick={() => void createMeet()}
+            >
+              {creatingMeet ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Video size={13} />
+              )}{' '}
+              Create Google Meet link
+            </Button>
+          )}
+        </div>
+      </div>
+
       <fieldset>
         <legend className="flex items-center gap-1.5 text-xs font-semibold text-muted">
           <Bell size={12} /> Notify
@@ -337,7 +399,7 @@ export function EventForm({
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving || creatingMeet}>
           {saving
             ? 'Saving…'
             : mode === 'create'

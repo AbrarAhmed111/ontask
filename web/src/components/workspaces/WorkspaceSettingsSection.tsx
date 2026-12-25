@@ -96,6 +96,7 @@ export function WorkspaceSettingsSection({
   dailyReports,
   modules,
   events,
+  google,
   notifications,
   labels,
   teamAccess,
@@ -134,6 +135,9 @@ export function WorkspaceSettingsSection({
   // The workspace's Events switches (Owner and Admins); shared workspaces only.
   // Omit to leave the tab out.
   events?: { saving: boolean; onChange: (patch: WorkspacePatch) => void }
+  // The signed-in user's own Google account (a user setting, the same in every
+  // workspace). Omit where OnTask is not set up for Google.
+  google?: ReactNode
   // The signed-in user's own notification preferences (a user setting, the
   // same in every workspace). Omit to leave the tab out.
   notifications?: ReactNode
@@ -187,7 +191,7 @@ export function WorkspaceSettingsSection({
       id: 'integrations-settings',
       label: 'Integrations',
       icon: Plug,
-      visible: Boolean(!isPersonal && workspace),
+      visible: Boolean(workspace && (!isPersonal || google)),
     },
     {
       id: 'notifications-settings',
@@ -434,6 +438,7 @@ export function WorkspaceSettingsSection({
 
       {selectedTab === 'notifications-settings' && notifications}
 
+      {selectedTab === 'integrations-settings' && google}
       {selectedTab === 'integrations-settings' && !isPersonal && workspace && (
         <div className="grid gap-5 lg:grid-cols-2">
           {workspace.developmentEnabled ? (

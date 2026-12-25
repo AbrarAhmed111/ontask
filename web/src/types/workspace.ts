@@ -670,7 +670,9 @@ export type WorkspaceResource = {
   fileName: string
   fileType: string
   fileSize: number
+  // Empty for a file in Google Drive, which has a link instead.
   storagePath: string
+  externalUrl?: string | null
   description: string | null
   createdAt: string
   updatedAt: string
@@ -1007,6 +1009,10 @@ export type WorkspaceEvent = {
   upcomingOccurrences: string[]
   // The latest occurrence that had started when it was fetched.
   lastOccurrenceAt: string | null
+  // The video call. Only whoever made the event and those it is for get the
+  // link; the others are told that there is one.
+  meetingUrl?: string | null
+  hasMeeting?: boolean
   createdAt: string
   updatedAt: string
 }

@@ -14,10 +14,8 @@ import {
   useState,
 } from 'react'
 import Link from 'next/link'
-import { CalendarClock } from 'lucide-react'
+import { CalendarClock, Video } from 'lucide-react'
 import { HOLD_MS } from '@/components/planning/dragAndDrop'
-import { eventHref } from '@/lib/events'
-import type { CalendarEvent } from '@/lib/planning/calendar'
 import {
   DAY_END,
   DEFAULT_LENGTH,
@@ -43,7 +41,17 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 const EDGE_PX = 36
 
 export type PlacedBlock = { block: TimeBlock; span: Span }
-export type PlacedEvent = { occurrence: CalendarEvent; span: Span }
+// An event of OnTask or a meeting from Google Calendar.
+export type PlacedEvent = {
+  id: string
+  title: string
+  // Where it is from; null for one's own.
+  note: string | null
+  // Where it opens. Away from OnTask, that is a new tab.
+  href: string | null
+  joinUrl: string | null
+  span: Span
+}
 export type TimelineHandle = {
   // The minute under a point on the screen; null when it is somewhere else.
   minuteAt: (x: number, y: number) => number | null
@@ -259,10 +267,7 @@ export function DayTimeline({
     () =>
       layoutBlocks([
         ...placed.map(({ block, span }) => ({ id: block.id, ...span })),
-        ...events.map(({ occurrence, span }) => ({
-          id: `event-${occurrence.event.id}-${occurrence.at}`,
-          ...span,
-        })),
+        ...events.map(({ id, span }) => ({ id: `event-${id}`, ...span })),
       ]),
     [placed, events],
   )
@@ -322,38 +327,12 @@ export function DayTimeline({
 
         <div className="pointer-events-none absolute inset-y-0 left-14 right-2">
           <ul>
-            {events.map(({ occurrence: { event, at: starts }, span }) => (
-              <li
-                key={`${event.id}-${starts}`}
-                className="pointer-events-auto absolute pb-px pr-1"
-                style={box(`event-${event.id}-${starts}`, span)}
-                onPointerDown={e => e.stopPropagation()}
-                onClick={e => e.stopPropagation()}
-              >
-                <Link
-                  href={eventHref(event.workspaceSlug, event.id)}
-                  title={`${event.title}, ${spanText(span)}`}
-                  className="flex h-full cursor-pointer items-start gap-1.5 overflow-hidden rounded-lg border border-dashed border-sage bg-surface px-2 text-[11px] leading-[14px] text-ink outline-none transition hover:border-solid focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#375b4b)]"
-                >
-                  <CalendarClock
-                    size={11}
-                    aria-hidden
-                    className="mt-px shrink-0 text-muted"
-                  />
-                  <span className="min-w-0">
-                    <span className="block truncate font-bold">
-                      {event.title}
-                    </span>
-                    {span.end - span.start >= 2 * STEP && (
-                      <span className="block truncate text-[10px] text-muted">
-                        {clock(span.start)}
-                        {event.workspaceType === 'shared' &&
-                          `, ${event.workspaceName}`}
-                      </span>
-                    )}
-                  </span>
-                </Link>
-              </li>
+            {events.map(event => (
+              <EventBox
+                key={event.id}
+                event={event}
+                style={box(`event-${event.id}`, event.span)}
+              />
             ))}
             {placed.map(item => (
               <Block
@@ -393,6 +372,71 @@ export function DayTimeline({
         </div>
       </div>
     </div>
+  )
+}
+
+function EventBox({
+  event: { title, note, href, joinUrl, span },
+  style,
+}: {
+  event: PlacedEvent
+  style: CSSProperties
+}) {
+  const label = (
+    <>
+      <CalendarClock
+        size={11}
+        aria-hidden
+        className="mt-px shrink-0 text-muted"
+      />
+      <span className="min-w-0">
+        <span className="block truncate font-bold">{title}</span>
+        {span.end - span.start >= 2 * STEP && (
+          <span className="block truncate text-[10px] text-muted">
+            {clock(span.start)}
+            {note && `, ${note}`}
+          </span>
+        )}
+      </span>
+    </>
+  )
+  const box = {
+    title: `${title}, ${spanText(span)}`,
+    className: `flex h-full items-start gap-1.5 overflow-hidden rounded-lg border border-dashed border-sage bg-surface px-2 text-[11px] leading-[14px] text-ink outline-none transition ${
+      joinUrl ? 'pr-8' : ''
+    } ${href ? 'cursor-pointer hover:border-solid focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#375b4b)]' : ''}`,
+  }
+  return (
+    <li
+      className="pointer-events-auto absolute pb-px pr-1"
+      style={style}
+      onPointerDown={e => e.stopPropagation()}
+      onClick={e => e.stopPropagation()}
+    >
+      {!href ? (
+        <div {...box}>{label}</div>
+      ) : href.startsWith('/') ? (
+        <Link href={href} {...box}>
+          {label}
+        </Link>
+      ) : (
+        <a href={href} target="_blank" rel="noopener noreferrer" {...box}>
+          {label}
+        </a>
+      )}
+      {joinUrl && (
+        <a
+          href={joinUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Join the call: ${title}`}
+          title="Join call"
+          className="absolute right-1.5 top-px grid h-[14px] w-6 place-items-center rounded bg-[var(--ws-accent,#375b4b)] text-on-accent transition hover:opacity-90"
+        >
+          <Video size={11} />
+        </a>
+      )}
+    </li>
   )
 }
 

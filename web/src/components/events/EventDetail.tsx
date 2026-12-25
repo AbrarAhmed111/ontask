@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ClipboardList, Star } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import {
+  JoinCall,
   OverviewBadge,
   ScopeBadge,
   StatusBadge,
@@ -149,6 +150,16 @@ export function EventDetail({
             : event.workspaceName}
         </Row>
         <Row label="Audience">{audienceLabel(event, members)}</Row>
+        {event.status !== 'cancelled' &&
+          (event.meetingUrl || event.hasMeeting) && (
+            <Row label="Video call">
+              {event.meetingUrl ? (
+                <JoinCall url={event.meetingUrl} />
+              ) : (
+                'Only the people it’s for see the link.'
+              )}
+            </Row>
+          )}
         <Row label="Reminder">
           {event.status === 'cancelled'
             ? 'None — cancelled'

@@ -1,4 +1,12 @@
-import { Bell, ChevronRight, Lock, Repeat, Star, Users } from 'lucide-react'
+import {
+  Bell,
+  ChevronRight,
+  Lock,
+  Repeat,
+  Star,
+  Users,
+  Video,
+} from 'lucide-react'
 import {
   audienceLabel,
   formatEventClock,
@@ -52,6 +60,30 @@ export function StatusBadge({
       </span>
     )
   return null
+}
+
+// Into the video call, in a new tab.
+export function JoinCall({
+  url,
+  quiet = false,
+}: {
+  url: string
+  quiet?: boolean
+}) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+        quiet
+          ? 'border border-line bg-surface text-ink hover:border-sage'
+          : 'bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm hover:opacity-90'
+      }`}
+    >
+      <Video size={13} /> Join call
+    </a>
+  )
 }
 
 // The event the owner chose for the Overview's "Upcoming event" card.
@@ -128,6 +160,11 @@ export function EventListItem({
                   {remindersLabel(event.reminderOffsets)}
                 </span>
               )}
+            {event.meetingUrl && (
+              <span className="inline-flex items-center gap-1">
+                <Video size={11} /> Video call
+              </span>
+            )}
             {showWorkspace && event.workspaceType === 'shared' && (
               <span className="font-semibold">in {event.workspaceName}</span>
             )}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { CalendarClock, Radio } from 'lucide-react'
+import { JoinCall } from '@/components/events/EventParts'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useWorkspaceEvents } from '@/hooks/useWorkspaceEvents'
 import { useNow } from '@/hooks/useNow'
@@ -134,6 +135,7 @@ export function UpcomingEventView({
             <Countdown msRemaining={startsAt - now} />
           </div>
         )}
+        {event.meetingUrl && <JoinCall url={event.meetingUrl} quiet={!live} />}
         <Link href={href} className={LINK_CLASS}>
           {live ? 'Open Event' : 'View Event'}
         </Link>

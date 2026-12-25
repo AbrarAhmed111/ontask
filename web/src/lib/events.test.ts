@@ -569,6 +569,20 @@ describe('the form', () => {
         now,
       ),
     ).toBe('Choose at least one member.')
+    for (const meetingUrl of [
+      'meet.google.com/a',
+      'http://x.co',
+      'javascript:x',
+    ])
+      expect(eventFormProblem({ ...base, title: 'X', meetingUrl }, now)).toBe(
+        'The video call link has to start with https://.',
+      )
+    expect(
+      eventFormProblem(
+        { ...base, title: 'X', meetingUrl: ' https://meet.google.com/a ' },
+        now,
+      ),
+    ).toBeNull()
     // An edit that leaves a past one-off's time alone is allowed.
     expect(
       eventFormProblem(

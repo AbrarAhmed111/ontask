@@ -13,7 +13,9 @@ import { EventForm } from '@/components/events/EventForm'
 import { EventDetail } from '@/components/events/EventDetail'
 import { EventAlertsBanner } from '@/components/events/EventAlertsBanner'
 import { EventListItem } from '@/components/events/EventParts'
+import { GoogleMeetings } from '@/components/events/GoogleMeetings'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
+import { createMeetLink, useGoogleStatus } from '@/hooks/useGoogle'
 import { useWorkspaceEvents } from '@/hooks/useWorkspaceEvents'
 import { useNow } from '@/hooks/useNow'
 import {
@@ -84,6 +86,9 @@ export function EventsClient() {
     enabled: Boolean(workspace) && !eventsOff,
   })
   const now = useNow(30_000)
+  const google = useGoogleStatus(!eventsOff).status?.connection
+  const onCreateMeet =
+    google?.meet && !google.expired ? createMeetLink : undefined
   const [filter, setFilter] = useState<EventFilter>('upcoming')
   const [dialog, setDialog] = useState<Dialog>(null)
   const [savingFeatured, setSavingFeatured] = useState(false)
@@ -145,6 +150,7 @@ export function EventsClient() {
     if (result.ok) {
       setDialog(null)
       showSuccessToast(`${values.title.trim()} created.`)
+      if (result.warning) showErrorToast(result.warning)
     }
     return result
   }
@@ -154,6 +160,7 @@ export function EventsClient() {
     if (result.ok) {
       setDialog(null)
       showSuccessToast('Event updated.')
+      if (result.warning) showErrorToast(result.warning)
     }
     return result
   }
@@ -250,6 +257,10 @@ export function EventsClient() {
       </div>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
+
+      {google?.calendar && isPersonal && filter === 'upcoming' && (
+        <GoogleMeetings now={now} timeZone={displayTimezone} />
+      )}
 
       {!eventsReady && events.length === 0 ? (
         <div className="space-y-3">
@@ -359,6 +370,7 @@ export function EventsClient() {
             showDailyUpdatePrompt={!isPersonal}
             members={members}
             timezones={timezones}
+            onCreateMeet={onCreateMeet}
             onSubmit={handleCreate}
             onCancel={() => setDialog(null)}
           />
@@ -379,6 +391,8 @@ export function EventsClient() {
             members={members}
             timezones={timezones}
             timingLocked={values => !timingChanged(values, dialog.event)}
+            hiddenMeeting={dialog.event.hasMeeting && !dialog.event.meetingUrl}
+            onCreateMeet={onCreateMeet}
             onSubmit={values => handleEdit(dialog.event, values)}
             onCancel={() => setDialog(null)}
           />

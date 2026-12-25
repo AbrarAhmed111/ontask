@@ -7,14 +7,16 @@ import {
   WorkspaceSettingsTab,
 } from '@/components/workspaces/WorkspaceSettingsSection'
 import { EditWorkspaceModal } from '@/components/workspaces/EditWorkspaceModal'
+import { GoogleAccountCard } from '@/components/settings/GoogleAccountCard'
 import { LabelsCard } from '@/components/settings/LabelsCard'
 import { TeamPermissionsCard } from '@/components/settings/TeamPermissionsCard'
 import { TransferOwnershipCard } from '@/components/settings/TransferOwnershipCard'
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useTour } from '@/components/tour/TourProvider'
+import { useGoogleStatus } from '@/hooks/useGoogle'
 import { useSettings } from '@/hooks/useSettings'
-import { showSuccessToast } from '@/lib/toast'
+import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { TOURS, tourIdForWorkspace } from '@/lib/tour/definitions'
 import { PERSONAL_WORKSPACE_PATH, workspacePath } from '@/lib/workspaces'
 
@@ -62,12 +64,14 @@ export function WorkspaceSettingsClient() {
   const [dailyReportsSaving, setDailyReportsSaving] = useState(false)
   const [modulesSaving, setModulesSaving] = useState(false)
   const [eventsSaving, setEventsSaving] = useState(false)
+  const google = useGoogleStatus()
   const activeTab = tabFromSearchParams(searchParams)
 
   const showTabInUrl = useCallback(
     (tab: WorkspaceSettingsTab) => {
       const next = new URLSearchParams(searchParams.toString())
       SETTINGS_TABS.forEach(key => next.delete(key))
+      next.delete('google')
       const preserved = next.toString()
       const query = preserved ? `${preserved}&${tab}` : tab
       router.replace(query ? `${pathname}?${query}` : pathname, {
@@ -81,6 +85,16 @@ export function WorkspaceSettingsClient() {
     if (SETTINGS_TABS.some(tab => searchParams.has(tab))) return
     showTabInUrl('workspace-settings')
   }, [searchParams, showTabInUrl])
+
+  // Back from Google.
+  const connecting = searchParams.get('google')
+  useEffect(() => {
+    if (!connecting) return
+    if (connecting === 'connected') showSuccessToast('Google connected.')
+    if (connecting === 'failed')
+      showErrorToast("Couldn't connect Google. Try again.")
+    showTabInUrl('integrations-settings')
+  }, [connecting, showTabInUrl])
 
   const handleTabChange = (tab: WorkspaceSettingsTab) => {
     showTabInUrl(tab)
@@ -170,6 +184,15 @@ export function WorkspaceSettingsClient() {
           saving: eventsSaving,
           onChange: patch => void handleEventsChange(patch),
         }}
+        google={
+          google.status?.available && (
+            <GoogleAccountCard
+              connection={google.status.connection}
+              returnTo={pathname}
+              onDisconnect={google.disconnect}
+            />
+          )
+        }
         notifications={
           <NotificationPreferencesCard
             userId={user.id}

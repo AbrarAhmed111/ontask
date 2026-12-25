@@ -1,4 +1,5 @@
-﻿import { parseTimeOfDay, zonedTimeToInstant } from '@/lib/dailyReportWindow'
+﻿import { isWebLink } from '@/lib/google/meetings'
+import { parseTimeOfDay, zonedTimeToInstant } from '@/lib/dailyReportWindow'
 import { workspaceToday } from '@/lib/dailyUpdates'
 import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
 import type { Can } from '@/lib/access'
@@ -57,6 +58,9 @@ export type EventRow = {
   cancelled_at: string | null
   upcoming_occurrences: string[] | null
   last_occurrence_at: string | null
+  // Absent until the Google migration is applied.
+  meeting_url?: string | null
+  has_meeting?: boolean
   created_at: string
   updated_at: string
 }
@@ -93,6 +97,8 @@ export function rowToEvent(row: EventRow): WorkspaceEvent {
     lastOccurrenceAt: row.last_occurrence_at
       ? toIso(row.last_occurrence_at)
       : null,
+    meetingUrl: row.meeting_url ?? null,
+    hasMeeting: row.has_meeting ?? false,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -532,6 +538,8 @@ export type EventFormValues = {
   audience: 'everyone' | 'selected'
   audienceUserIds: string[]
   dailyUpdatePrompt: boolean
+  // The video call link; '' for none.
+  meetingUrl: string
 }
 
 export const DURATION_OPTIONS = ['', '15', '30', '45', '60', '90', '120']
@@ -579,6 +587,7 @@ export function emptyEventForm({
     audience: 'everyone',
     audienceUserIds: [],
     dailyUpdatePrompt: false,
+    meetingUrl: '',
   }
 }
 
@@ -596,6 +605,7 @@ export function eventToForm(event: WorkspaceEvent): EventFormValues {
     audience: event.audience === 'selected' ? 'selected' : 'everyone',
     audienceUserIds: [...event.audienceUserIds],
     dailyUpdatePrompt: event.dailyUpdatePrompt,
+    meetingUrl: event.meetingUrl ?? '',
   }
 }
 
@@ -641,6 +651,10 @@ export function eventFormProblem(
     values.audienceUserIds.length === 0
   )
     return 'Choose at least one member.'
+  const link = values.meetingUrl.trim()
+  if (link && !isWebLink(link))
+    return 'The video call link has to start with https://.'
+  if (link.length > 500) return 'The video call link is too long.'
   return null
 }
 
