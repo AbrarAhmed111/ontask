@@ -137,6 +137,10 @@ export function WorkspaceTaskCard({
     ownCollaborator?.participationStatus === 'skipped'
   const blocked = dependencyBlocked || hasBlocker
   const running = task.status === 'working'
+  // On a shared task everyone has their own timer: someone else's running one
+  // must not turn this person's Start into Pause.
+  const ownStatus = ownCollaborator?.participationStatus ?? task.status
+  const ownRunning = ownStatus === 'working'
   const statusLabel = ownCompleted
     ? ownCollaborator?.participationStatus === 'skipped'
       ? 'Skipped'
@@ -385,8 +389,8 @@ export function WorkspaceTaskCard({
           )}
           {!completed && !ownCompleted && canTimer && (
             <Button
-              variant={running ? 'danger' : 'primary'}
-              onClick={running ? onPause : onStart}
+              variant={ownRunning ? 'danger' : 'primary'}
+              onClick={ownRunning ? onPause : onStart}
               disabled={blocked}
               title={
                 hasBlocker
@@ -396,14 +400,14 @@ export function WorkspaceTaskCard({
                     : undefined
               }
             >
-              {running ? (
+              {ownRunning ? (
                 <>
                   <Pause size={15} /> Pause
                 </>
               ) : (
                 <>
                   <Play size={15} />{' '}
-                  {task.status === 'paused' ? 'Resume' : 'Start'}
+                  {ownStatus === 'paused' ? 'Resume' : 'Start'}
                 </>
               )}
             </Button>
