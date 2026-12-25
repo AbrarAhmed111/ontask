@@ -9,6 +9,7 @@ import {
   GitBranch,
   Plug,
   Settings2,
+  ShieldCheck,
   Sparkles,
   SlidersHorizontal,
   Timer,
@@ -33,6 +34,7 @@ import {
 
 export type WorkspaceSettingsTab =
   | 'workspace-settings'
+  | 'team-settings'
   | 'reports-settings'
   | 'modules-settings'
   | 'events-settings'
@@ -96,6 +98,7 @@ export function WorkspaceSettingsSection({
   events,
   notifications,
   labels,
+  teamAccess,
   guidance,
   activeTab = 'workspace-settings',
   onTabChange,
@@ -136,6 +139,9 @@ export function WorkspaceSettingsSection({
   notifications?: ReactNode
   // The workspace's task labels, shown under its details.
   labels?: ReactNode
+  // What Members may do, and handing the workspace over; shared workspaces
+  // only. Omit to leave the tab out (the database has no roles yet).
+  teamAccess?: ReactNode
   activeTab?: WorkspaceSettingsTab
   onTabChange?: (tab: WorkspaceSettingsTab) => void
   onEdit: () => void
@@ -152,6 +158,12 @@ export function WorkspaceSettingsSection({
       label: isPersonal ? 'Workspace' : 'Workspace',
       icon: Settings2,
       visible: true,
+    },
+    {
+      id: 'team-settings',
+      label: 'Team access',
+      icon: ShieldCheck,
+      visible: Boolean(teamAccess),
     },
     {
       id: 'reports-settings',
@@ -290,6 +302,8 @@ export function WorkspaceSettingsSection({
         <div className="mt-6">{labels}</div>
       )}
 
+      {selectedTab === 'team-settings' && teamAccess}
+
       {selectedTab === 'reports-settings' && dailyReports && workspace && (
         <SettingsCard icon={Sparkles} title="Daily Reports">
           <div className="space-y-3 px-5 py-4">
@@ -391,16 +405,20 @@ export function WorkspaceSettingsSection({
                       events.onChange({ eventsNotificationsEnabled: enabled })
                     }
                   />
-                  <PreferenceToggle
-                    icon={UserPlus}
-                    title="Members can create workspace events"
-                    description="Off: only the owner can create and manage workspace events. Personal events are always allowed."
-                    checked={workspace.eventsMembersCanCreate}
-                    disabled={!ready || !canManage || events.saving}
-                    onChange={enabled =>
-                      events.onChange({ eventsMembersCanCreate: enabled })
-                    }
-                  />
+                  {/* On the Team access tab, with what else Members may do,
+                      wherever there is one. */}
+                  {!teamAccess && (
+                    <PreferenceToggle
+                      icon={UserPlus}
+                      title="Members can create workspace events"
+                      description="Off: only the Owner can create and manage workspace events. Personal events are always allowed."
+                      checked={workspace.eventsMembersCanCreate}
+                      disabled={!ready || !canManage || events.saving}
+                      onChange={enabled =>
+                        events.onChange({ eventsMembersCanCreate: enabled })
+                      }
+                    />
+                  )}
                 </>
               )}
               <p className="text-[10px] leading-4 text-muted">

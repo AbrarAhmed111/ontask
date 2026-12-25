@@ -365,6 +365,22 @@ describe('WorkspaceSettingsSection: Events and Notifications', () => {
     expect(html).not.toMatch(/type="checkbox"[^>]*disabled/)
   })
 
+  it('leaves who may create events to the Team access tab', () => {
+    const html = render({
+      events,
+      teamAccess: <p>switches</p>,
+      activeTab: 'events-settings',
+    })
+    expect(html).toContain('Event notifications')
+    expect(html).not.toContain('Members can create workspace events')
+    expect(html).toContain('Team access')
+    expect(html).not.toContain('switches')
+    expect(
+      render({ teamAccess: <p>switches</p>, activeTab: 'team-settings' }),
+    ).toContain('switches')
+    expect(render()).not.toContain('Team access')
+  })
+
   it('shows members the switches read-only', () => {
     const html = render({
       events,

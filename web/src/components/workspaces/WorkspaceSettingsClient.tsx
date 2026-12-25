@@ -8,6 +8,8 @@ import {
 } from '@/components/workspaces/WorkspaceSettingsSection'
 import { EditWorkspaceModal } from '@/components/workspaces/EditWorkspaceModal'
 import { LabelsCard } from '@/components/settings/LabelsCard'
+import { TeamPermissionsCard } from '@/components/settings/TeamPermissionsCard'
+import { TransferOwnershipCard } from '@/components/settings/TransferOwnershipCard'
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useTour } from '@/components/tour/TourProvider'
@@ -18,6 +20,7 @@ import { PERSONAL_WORKSPACE_PATH, workspacePath } from '@/lib/workspaces'
 
 const SETTINGS_TABS: WorkspaceSettingsTab[] = [
   'workspace-settings',
+  'team-settings',
   'reports-settings',
   'modules-settings',
   'events-settings',
@@ -40,8 +43,19 @@ export function WorkspaceSettingsClient() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { requestReplay } = useTour()
-  const { workspace, ready, isAdmin, can, isPersonal, updateWorkspace, user } =
-    useWorkspaceDetail()
+  const {
+    workspace,
+    members,
+    ready,
+    isOwner,
+    isAdmin,
+    can,
+    isPersonal,
+    updateWorkspace,
+    setMemberPermissions,
+    transferOwnership,
+    user,
+  } = useWorkspaceDetail()
   const { settings, ready: settingsReady, updateSettings } = useSettings()
   const [editing, setEditing] = useState(false)
   const [settingsError, setSettingsError] = useState<string | null>(null)
@@ -171,6 +185,31 @@ export function WorkspaceSettingsClient() {
               isPersonal={isPersonal}
               canManage={can('manage_library')}
             />
+          )
+        }
+        teamAccess={
+          workspace?.memberPermissions &&
+          !isPersonal && (
+            <div className="space-y-5">
+              <TeamPermissionsCard
+                workspace={workspace}
+                canManage={isAdmin}
+                myExceptions={
+                  isAdmin
+                    ? undefined
+                    : members.find(member => member.userId === user.id)
+                        ?.exceptions
+                }
+                onSave={setMemberPermissions}
+              />
+              {isOwner && (
+                <TransferOwnershipCard
+                  workspace={workspace}
+                  members={members}
+                  onTransfer={transferOwnership}
+                />
+              )}
+            </div>
           )
         }
         guidance={{
