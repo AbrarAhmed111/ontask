@@ -24,10 +24,7 @@ import { PersonalWelcomeModal } from '@/components/workspaces/PersonalWelcomeMod
 import { GuestWorkPrompt } from '@/components/auth/GuestWorkPrompt'
 import { SlackToastFromUrl } from '@/components/workspaces/SlackToastFromUrl'
 import { TourProvider } from '@/components/tour/TourProvider'
-import {
-  WorkspaceShell,
-  WorkspaceSection,
-} from '@/components/workspaces/WorkspaceShell'
+import { WorkspaceShell } from '@/components/workspaces/WorkspaceShell'
 import { WorkspaceThemeScope } from '@/components/workspaces/WorkspaceThemeScope'
 import { WorkspaceLiveCommentary } from '@/components/workspaces/WorkspaceLiveCommentary'
 import {
@@ -44,6 +41,7 @@ import { saveTourOutcome } from '@/lib/tour/progress'
 import { showErrorToast } from '@/lib/toast'
 import type { TourId, TourOutcome } from '@/lib/tour/types'
 import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
+import type { WorkspaceSection } from '@/lib/workspaceSections'
 
 // Every section route besides the overview, warmed up front (see below).
 const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [

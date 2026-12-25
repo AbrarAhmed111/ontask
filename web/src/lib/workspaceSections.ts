@@ -1,0 +1,125 @@
+import {
+  BarChart3,
+  CalendarClock,
+  ClipboardList,
+  LayoutDashboard,
+  Lightbulb,
+  ListChecks,
+  Settings2,
+  SquareKanban,
+  Sun,
+  Users,
+} from 'lucide-react'
+import type { TourAnchor } from '@/lib/tourAnchors'
+
+export type WorkspaceSection =
+  | 'overview'
+  | 'today'
+  | 'my-work'
+  | 'tasks'
+  | 'daily-updates'
+  | 'reports'
+  | 'events'
+  | 'ideas'
+  | 'members'
+  | 'settings'
+
+type Section = {
+  id: WorkspaceSection
+  label: string
+  icon: typeof LayoutDashboard
+  // A personal workspace has no members to list, so it has no Members page.
+  sharedOnly?: boolean
+  // One person's own work across every workspace, so it has one place.
+  personalOnly?: boolean
+  // Hidden in a shared workspace whose owner turned Events off.
+  eventsModule?: boolean
+  // What an onboarding tour points at for this entry. It is rendered twice —
+  // a sidebar icon from `sm:` up and a tab below it — and only one is ever
+  // displayed (see lib/tourAnchors).
+  tour?: TourAnchor
+}
+
+const SECTIONS: Section[] = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    icon: LayoutDashboard,
+    tour: 'page-overview',
+  },
+  {
+    id: 'today',
+    label: 'Today',
+    icon: Sun,
+    personalOnly: true,
+  },
+  {
+    id: 'my-work',
+    label: 'My Work',
+    icon: ListChecks,
+    personalOnly: true,
+  },
+  // Every task, in and out of Goals, on a board.
+  {
+    id: 'tasks',
+    label: 'Tasks',
+    icon: SquareKanban,
+  },
+  // What each member reports before standup. A personal workspace has nobody to
+  // report to, so it has no such page.
+  {
+    id: 'daily-updates',
+    label: 'Daily Updates',
+    icon: ClipboardList,
+    sharedOnly: true,
+    tour: 'page-daily-updates',
+  },
+  // Statistics per member over any range, with charts and an export.
+  {
+    id: 'reports',
+    label: 'Reports',
+    icon: BarChart3,
+  },
+  // Personal and workspace events with reminders. In the Personal Workspace it
+  // lists the user's own personal events from every workspace.
+  {
+    id: 'events',
+    label: 'Events',
+    icon: CalendarClock,
+    eventsModule: true,
+  },
+  {
+    id: 'ideas',
+    label: 'Ideas',
+    icon: Lightbulb,
+    tour: 'page-ideas',
+  },
+  {
+    id: 'members',
+    label: 'Members',
+    icon: Users,
+    sharedOnly: true,
+    tour: 'workspace-members',
+  },
+  // Every member gets Settings: their own preferences are always there, and
+  // the workspace's details are editable only by its owner (the page itself
+  // gates that).
+  { id: 'settings', label: 'Settings', icon: Settings2, tour: 'settings' },
+]
+
+// The pages of one workspace, in the order they are listed.
+export const sectionsOf = ({
+  isPersonal,
+  eventsOff,
+}: {
+  isPersonal: boolean
+  eventsOff: boolean
+}) =>
+  SECTIONS.filter(
+    section =>
+      !(isPersonal ? section.sharedOnly : section.personalOnly) &&
+      !(section.eventsModule && eventsOff),
+  )
+
+export const sectionIcon = (id: WorkspaceSection | undefined) =>
+  SECTIONS.find(section => section.id === id)?.icon ?? LayoutDashboard

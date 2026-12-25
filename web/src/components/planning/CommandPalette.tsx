@@ -1,0 +1,358 @@
+'use client'
+
+import {
+  KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  CalendarClock,
+  CirclePlus,
+  LayoutGrid,
+  Lightbulb,
+  ListTodo,
+  Search,
+  Target,
+  X,
+} from 'lucide-react'
+import { Modal } from '@/components/ui/Modal'
+import { usePaletteSearch } from '@/hooks/usePaletteSearch'
+import {
+  PaletteEntry,
+  PaletteStep,
+  chooseEntries,
+  foundEntry,
+  goToEntries,
+} from '@/lib/planning/palette'
+import { sectionIcon } from '@/lib/workspaceSections'
+import { getWorkspaceTheme } from '@/lib/workspaceThemes'
+
+const ICONS = {
+  task: ListTodo,
+  goal: Target,
+  event: CalendarClock,
+  idea: Lightbulb,
+  workspace: LayoutGrid,
+  add: CirclePlus,
+  switch: ArrowLeftRight,
+}
+// Said by a screen reader before the name; the others speak for themselves.
+const KIND_NAMES: Partial<Record<PaletteEntry['kind'], string>> = {
+  task: 'Task',
+  goal: 'Goal',
+  event: 'Event',
+  idea: 'Idea',
+  page: 'Page',
+  workspace: 'Workspace',
+}
+const STEP_PROMPTS: Record<PaletteStep, string> = {
+  add: 'Add a task to which workspace?',
+  switch: 'Switch to which workspace?',
+}
+
+// On a keyboard set to a script without a "k", the key is known by its place.
+const isShortcut = (event: KeyboardEvent) =>
+  (event.ctrlKey || event.metaKey) &&
+  !event.shiftKey &&
+  !event.altKey &&
+  (event.key.toLowerCase() === 'k' ||
+    (event.code === 'KeyK' && !/^[a-z]$/i.test(event.key)))
+
+// The search button, and Ctrl+K (Command+K on a Mac) anywhere on the page.
+// Mount one per page.
+export function CommandPalette({
+  userId,
+  workspaceId,
+  className = '',
+}: {
+  userId: string
+  // The workspace on screen, if any: its pages come first.
+  workspaceId?: string
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !isShortcut(event)) return
+      // Another dialog can hold something half written; leaving would lose it.
+      if (!open && document.querySelector('[aria-modal="true"]')) return
+      event.preventDefault()
+      setOpen(!open)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Search"
+        aria-keyshortcuts="Control+K Meta+K"
+        title="Search (Ctrl+K)"
+        onClick={() => setOpen(true)}
+        className={`grid h-9 w-9 shrink-0 place-items-center border transition ${className}`}
+      >
+        <Search size={15} />
+      </button>
+      {open && (
+        <Modal title="Search" bare onClose={() => setOpen(false)}>
+          <Palette
+            userId={userId}
+            workspaceId={workspaceId}
+            onClose={() => setOpen(false)}
+          />
+        </Modal>
+      )}
+    </>
+  )
+}
+
+function Palette({
+  userId,
+  workspaceId,
+  onClose,
+}: {
+  userId: string
+  workspaceId?: string
+  onClose: () => void
+}) {
+  const router = useRouter()
+  const listId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const [step, setStep] = useState<PaletteStep | null>(null)
+  const [activeKey, setActiveKey] = useState<string | null>(null)
+  const { workspaces, rows, searching, failed } = usePaletteSearch(
+    userId,
+    step ? '' : query,
+  )
+
+  const groups = (
+    step
+      ? [
+          {
+            label: 'Workspaces',
+            entries: chooseEntries(step, query, workspaces, workspaceId),
+          },
+        ]
+      : [
+          {
+            label: 'Go to',
+            entries: goToEntries(query, workspaces, workspaceId),
+          },
+          {
+            label: query.trim() ? 'Found' : 'Recent',
+            entries: rows.map(foundEntry),
+          },
+        ]
+  ).filter(group => group.entries.length > 0)
+  const entries = groups.flatMap(group => group.entries)
+  // The first, unless one still listed was moved to.
+  const active = entries.find(entry => entry.key === activeKey) ?? entries[0]
+  const optionId = (entry: PaletteEntry) => `${listId}-${entry.key}`
+
+  const search = (value: string) => {
+    setQuery(value)
+    setActiveKey(null)
+  }
+  const goToStep = (next: PaletteStep | null) => {
+    setStep(next)
+    search('')
+    inputRef.current?.focus()
+  }
+  const move = (by: number) => {
+    if (!active) return
+    const next =
+      entries[(entries.indexOf(active) + by + entries.length) % entries.length]
+    setActiveKey(next.key)
+    document.getElementById(optionId(next))?.scrollIntoView({
+      block: 'nearest',
+    })
+  }
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    // Enter and the arrows are the input method's while it is composing.
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      move(event.key === 'ArrowDown' ? 1 : -1)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      if (!active) return
+      if ('step' in active) return goToStep(active.step)
+      onClose()
+      router.push(active.href)
+    } else if (event.key === 'Backspace' && step && !query) {
+      event.preventDefault()
+      goToStep(null)
+    }
+  }
+
+  const nothing =
+    entries.length === 0 && (step ? workspaces.length > 0 : !searching)
+  return (
+    <>
+      <div className="flex shrink-0 items-center gap-3 border-b border-line pl-4 pr-3">
+        {step ? (
+          <button
+            type="button"
+            aria-label="Back to search"
+            onClick={() => goToStep(null)}
+            className="shrink-0 rounded-md p-0.5 text-muted transition hover:text-ink"
+          >
+            <ArrowLeft size={16} />
+          </button>
+        ) : (
+          <Search size={16} className="shrink-0 text-muted" />
+        )}
+        <input
+          ref={inputRef}
+          autoFocus
+          role="combobox"
+          aria-label={step ? STEP_PROMPTS[step] : 'Search all your workspaces'}
+          aria-expanded={entries.length > 0}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={active && optionId(active)}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder={step ? STEP_PROMPTS[step] : 'Search all your workspaces'}
+          value={query}
+          onChange={event => search(event.target.value)}
+          onKeyDown={onKeyDown}
+          className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-sm"
+        />
+        <button
+          type="button"
+          data-modal-close
+          aria-label="Close search"
+          onClick={onClose}
+          className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-slate-100 hover:text-ink"
+        >
+          <X size={16} />
+        </button>
+      </div>
+      <div
+        id={listId}
+        role="listbox"
+        aria-label="Results"
+        className="min-h-0 overflow-y-auto overscroll-contain p-2 empty:hidden"
+      >
+        {groups.map(group => (
+          <div key={group.label} role="group" aria-label={group.label}>
+            <p
+              aria-hidden
+              className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted"
+            >
+              {group.label}
+            </p>
+            {group.entries.map(entry => (
+              <PaletteRow
+                key={entry.key}
+                id={optionId(entry)}
+                entry={entry}
+                active={entry === active}
+                onPoint={() => setActiveKey(entry.key)}
+                onStep={goToStep}
+                onFollow={onClose}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      {!step && failed ? (
+        <p role="alert" className="px-5 pb-4 pt-2 text-xs text-coral">
+          Couldn&rsquo;t search your tasks. Check your connection and try again.
+        </p>
+      ) : (
+        <p
+          role="status"
+          className={nothing ? 'px-5 py-6 text-xs text-muted' : 'sr-only'}
+        >
+          {nothing
+            ? `Nothing is called “${query.trim()}”.`
+            : `${entries.length} ${entries.length === 1 ? 'result' : 'results'}`}
+        </p>
+      )}
+    </>
+  )
+}
+
+function PaletteRow({
+  id,
+  entry,
+  active,
+  onPoint,
+  onStep,
+  onFollow,
+}: {
+  id: string
+  entry: PaletteEntry
+  active: boolean
+  onPoint: () => void
+  onStep: (step: PaletteStep) => void
+  onFollow: () => void
+}) {
+  const Icon =
+    entry.kind === 'page' ? sectionIcon(entry.section) : ICONS[entry.kind]
+  const kind = KIND_NAMES[entry.kind]
+  const shared = {
+    id,
+    role: 'option',
+    'aria-selected': active,
+    // Reached with the arrow keys; Tab stays with the search field.
+    tabIndex: -1,
+    // Not on enter: a list scrolled by the keyboard moves under a still mouse.
+    onMouseMove: active ? undefined : onPoint,
+    className: `flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left ${active ? 'bg-slate-100' : ''}`,
+  }
+  const content = (
+    <>
+      <Icon
+        size={15}
+        aria-hidden
+        className="shrink-0 text-muted"
+        style={
+          entry.accent
+            ? { color: getWorkspaceTheme(entry.accent).strong }
+            : undefined
+        }
+      />
+      <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
+        <span className="block truncate text-[13px] font-semibold text-ink">
+          {kind && <span className="sr-only">{kind}: </span>}
+          {entry.label}
+        </span>
+        {entry.detail && (
+          <span className="block truncate text-[11px] text-muted sm:max-w-[50%] sm:shrink-0">
+            {entry.detail}
+          </span>
+        )}
+      </span>
+    </>
+  )
+  return 'step' in entry ? (
+    <button type="button" {...shared} onClick={() => onStep(entry.step)}>
+      {content}
+    </button>
+  ) : (
+    <Link
+      {...shared}
+      href={entry.href}
+      prefetch={false}
+      onClick={event => {
+        // Opened in another tab: the search stays for the next one.
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey) onFollow()
+      }}
+    >
+      {content}
+    </Link>
+  )
+}

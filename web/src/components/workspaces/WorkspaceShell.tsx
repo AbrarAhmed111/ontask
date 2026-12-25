@@ -4,39 +4,31 @@ import { ReactNode, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
-  BarChart3,
-  CalendarClock,
   ChevronDown,
   CircleStop,
-  ClipboardList,
   Clock,
-  LayoutDashboard,
   LayoutGrid,
-  Lightbulb,
-  ListChecks,
   Lock,
   Pause,
   Play,
-  Settings2,
-  SquareKanban,
-  Sun,
   UserPlus,
-  Users,
 } from 'lucide-react'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { CommandPalette } from '@/components/planning/CommandPalette'
 import { RealtimeHealthNotice } from '@/components/realtime/RealtimeHealthNotice'
 import {
   formatElapsedSeconds,
   workSessionActiveSeconds,
   workSessionBreakSeconds,
 } from '@/lib/memberPresence'
-import { TourAnchor, tourAnchor, tourInset } from '@/lib/tourAnchors'
+import { tourAnchor, tourInset } from '@/lib/tourAnchors'
 import type { CachedWorkspaceIdentity } from '@/lib/redux/workspaceCacheSlice'
 import type { AuthUser } from '@/hooks/useAuth'
+import { WorkspaceSection, sectionsOf } from '@/lib/workspaceSections'
 import {
   WorkSession,
   Workspace,
@@ -44,99 +36,6 @@ import {
   WorkspaceRole,
   WorkspaceTask,
 } from '@/types/workspace'
-
-export type WorkspaceSection =
-  | 'overview'
-  | 'today'
-  | 'my-work'
-  | 'tasks'
-  | 'daily-updates'
-  | 'reports'
-  | 'events'
-  | 'ideas'
-  | 'members'
-  | 'settings'
-
-const NAV_ITEMS: {
-  id: WorkspaceSection
-  label: string
-  icon: typeof LayoutDashboard
-  // A personal workspace has no members to list, so it has no Members page.
-  sharedOnly?: boolean
-  // One person's own work across every workspace, so it has one place.
-  personalOnly?: boolean
-  // Hidden in a shared workspace whose owner turned Events off.
-  eventsModule?: boolean
-  // What an onboarding tour points at for this entry. It is rendered twice —
-  // a sidebar icon from `sm:` up and a tab below it — and only one is ever
-  // displayed (see lib/tourAnchors).
-  tour?: TourAnchor
-}[] = [
-  {
-    id: 'overview',
-    label: 'Overview',
-    icon: LayoutDashboard,
-    tour: 'page-overview',
-  },
-  {
-    id: 'today',
-    label: 'Today',
-    icon: Sun,
-    personalOnly: true,
-  },
-  {
-    id: 'my-work',
-    label: 'My Work',
-    icon: ListChecks,
-    personalOnly: true,
-  },
-  // Every task, in and out of Goals, on a board.
-  {
-    id: 'tasks',
-    label: 'Tasks',
-    icon: SquareKanban,
-  },
-  // What each member reports before standup. A personal workspace has nobody to
-  // report to, so it has no such page.
-  {
-    id: 'daily-updates',
-    label: 'Daily Updates',
-    icon: ClipboardList,
-    sharedOnly: true,
-    tour: 'page-daily-updates',
-  },
-  // Statistics per member over any range, with charts and an export.
-  {
-    id: 'reports',
-    label: 'Reports',
-    icon: BarChart3,
-  },
-  // Personal and workspace events with reminders. In the Personal Workspace it
-  // lists the user's own personal events from every workspace.
-  {
-    id: 'events',
-    label: 'Events',
-    icon: CalendarClock,
-    eventsModule: true,
-  },
-  {
-    id: 'ideas',
-    label: 'Ideas',
-    icon: Lightbulb,
-    tour: 'page-ideas',
-  },
-  {
-    id: 'members',
-    label: 'Members',
-    icon: Users,
-    sharedOnly: true,
-    tour: 'workspace-members',
-  },
-  // Every member gets Settings: their own preferences are always there, and
-  // the workspace's details are editable only by its owner (the page itself
-  // gates that).
-  { id: 'settings', label: 'Settings', icon: Settings2, tour: 'settings' },
-]
 
 const HEADER_PREVIEW_COUNT = 5
 const COMPACT_PREVIEW_COUNT = 3
@@ -397,11 +296,7 @@ export function WorkspaceShell({
   const showHeaderSkeleton = !isPersonal && !ready && !paintIdentity
   const eventsOff =
     !isPersonal && workspace?.type === 'shared' && !workspace.eventsEnabled
-  const items = NAV_ITEMS.filter(
-    item =>
-      !(isPersonal ? item.sharedOnly : item.personalOnly) &&
-      !(item.eventsModule && eventsOff),
-  )
+  const items = sectionsOf({ isPersonal, eventsOff })
   const showMembers = !isPersonal && ready && members.length > 0
   const headerPreview = members.slice(0, HEADER_PREVIEW_COUNT)
   const headerOverflow = members.length - headerPreview.length
@@ -565,6 +460,13 @@ export function WorkspaceShell({
                   <UserPlus size={13} /> Invite
                 </button>
               )}
+              {/* On a phone it is in the row above, beside "Workspaces": this
+                  one is full. */}
+              <CommandPalette
+                userId={user.id}
+                workspaceId={workspaceId}
+                className="rounded-lg max-sm:absolute max-sm:-top-9 max-sm:right-4 border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)]"
+              />
               <NotificationBell
                 user={user}
                 workspaceId={workspaceId}

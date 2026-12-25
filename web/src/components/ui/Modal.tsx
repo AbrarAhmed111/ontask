@@ -14,8 +14,17 @@ import { X } from 'lucide-react'
 import { usePortalTheme } from '@/components/ui/PortalTheme'
 import { lockBodyScroll } from '@/lib/scrollLock'
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+// What Tab stops at, so never something taken out of the Tab order.
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'textarea:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  '[tabindex]',
+]
+  .map(selector => `${selector}:not([tabindex="-1"])`)
+  .join(', ')
 
 // A field to type into (not a checkbox/radio, not read-only).
 const FIELD_SELECTOR =
@@ -32,6 +41,8 @@ const FILL_CLASSES =
   'flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden pb-0 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]'
 const DIALOG_CLASSES =
   'flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]'
+const BARE_CLASSES =
+  'flex max-h-[min(34rem,calc(100vh-2rem))] max-w-xl flex-col overflow-hidden supports-[height:100dvh]:max-h-[min(34rem,calc(100dvh-2rem))]'
 
 // Open modals, oldest first. Only the topmost answers Escape and Tab, so a
 // confirmation opened over another dialog closes by itself instead of taking
@@ -45,6 +56,9 @@ type ModalProps = {
   onClose: () => void
   size?: 'md' | 'lg'
   fill?: boolean
+  // Only the children, near the top of the screen: no title row and no padding.
+  // `title` still names the dialog for a screen reader.
+  bare?: boolean
 }
 
 // <body> exists only in the browser: on the server (and for the hydration
@@ -79,6 +93,7 @@ function ModalDialog({
   onClose,
   size = 'md',
   fill = false,
+  bare = false,
   theme,
 }: ModalProps & { theme?: CSSProperties }) {
   const dialogRef = useRef<HTMLElement>(null)
@@ -167,47 +182,54 @@ function ModalDialog({
   return (
     <div
       style={theme}
-      className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-[fadeIn_180ms_ease-out]"
+      className={`fixed inset-0 z-50 grid bg-black/50 p-4 backdrop-blur-sm animate-[fadeIn_180ms_ease-out] ${bare ? 'items-start justify-items-center sm:pt-[12vh]' : 'place-items-center'}`}
       onMouseDown={event => event.target === event.currentTarget && onClose()}
     >
       <section
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-label={bare ? title : undefined}
+        aria-labelledby={bare ? undefined : titleId}
         tabIndex={-1}
-        className={`w-full ${SIZE_CLASSES[size]} rounded-2xl border border-line bg-panel p-6 shadow-2xl outline-none animate-[modalIn_220ms_ease-out] ${fill ? FILL_CLASSES : DIALOG_CLASSES}`}
+        className={`w-full rounded-2xl border border-line bg-panel shadow-2xl outline-none animate-[modalIn_220ms_ease-out] ${bare ? BARE_CLASSES : `p-6 ${SIZE_CLASSES[size]} ${fill ? FILL_CLASSES : DIALOG_CLASSES}`}`}
       >
-        <div className="mb-6 flex shrink-0 items-start justify-between gap-4">
-          <div className="min-w-0">
-            {eyebrow && (
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-coral">
-                {eyebrow}
-              </p>
-            )}
-            <h2
-              id={titleId}
-              className="text-xl font-bold tracking-tight text-ink"
-            >
-              {title}
-            </h2>
-          </div>
-          <button
-            type="button"
-            data-modal-close
-            aria-label="Close dialog"
-            onClick={onClose}
-            className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-slate-100 hover:text-ink"
-          >
-            <X size={18} />
-          </button>
-        </div>
-        {fill ? (
-          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        {bare ? (
+          children
         ) : (
-          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-1">
-            {children}
-          </div>
+          <>
+            <div className="mb-6 flex shrink-0 items-start justify-between gap-4">
+              <div className="min-w-0">
+                {eyebrow && (
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-coral">
+                    {eyebrow}
+                  </p>
+                )}
+                <h2
+                  id={titleId}
+                  className="text-xl font-bold tracking-tight text-ink"
+                >
+                  {title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                data-modal-close
+                aria-label="Close dialog"
+                onClick={onClose}
+                className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-slate-100 hover:text-ink"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {fill ? (
+              <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+            ) : (
+              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-1">
+                {children}
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>

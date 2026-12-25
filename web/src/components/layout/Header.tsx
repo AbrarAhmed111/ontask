@@ -5,6 +5,7 @@ import Link from 'next/link'
 import fullLogo from '@/assets/img/Full-logo.png'
 import { Home, Settings2, Users } from 'lucide-react'
 import { AccountMenu } from '@/components/layout/AccountMenu'
+import { CommandPalette } from '@/components/planning/CommandPalette'
 import { Avatar } from '@/components/ui/Avatar'
 import type { AuthUser } from '@/hooks/useAuth'
 
@@ -91,6 +92,12 @@ export function Header({
             </span>
           )}
         </button>
+        {context === 'workspaces' && authReady && user && (
+          <CommandPalette
+            userId={user.id}
+            className="rounded-full border-line bg-surface/60 text-forest hover:border-forest"
+          />
+        )}
         {authReady && user ? (
           <AccountMenu
             user={user}
