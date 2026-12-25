@@ -21,6 +21,7 @@ import { useWorkspaceActiveTasks } from '@/hooks/useWorkspaceActiveTasks'
 import { usePersonalWelcome } from '@/hooks/usePersonalWelcome'
 import { useWorkspaceSlack } from '@/hooks/useWorkspaceSlack'
 import { InviteMemberModal } from '@/components/workspaces/InviteMemberModal'
+import { MessagesProvider } from '@/components/messages/MessagesContext'
 import { PersonalWelcomeModal } from '@/components/workspaces/PersonalWelcomeModal'
 import { GuestWorkPrompt } from '@/components/auth/GuestWorkPrompt'
 import { SlackToastFromUrl } from '@/components/workspaces/SlackToastFromUrl'
@@ -51,6 +52,7 @@ const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
   'my-work',
   'tasks',
   'projects',
+  'messages',
   'daily-updates',
   'reports',
   'events',
@@ -61,7 +63,12 @@ const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
 
 // The pages only one kind of workspace has. Asking the other kind for one lands
 // on its overview.
-const SHARED_ONLY: WorkspaceSection[] = ['members', 'daily-updates', 'projects']
+const SHARED_ONLY: WorkspaceSection[] = [
+  'members',
+  'daily-updates',
+  'projects',
+  'messages',
+]
 const PERSONAL_ONLY: WorkspaceSection[] = ['today', 'my-work']
 
 // The section of /workspaces/<slug>/<section>, or the overview for
@@ -345,34 +352,39 @@ export function WorkspaceLayout({
           paused={isPersonal && (!welcome.checked || welcome.open)}
           onOutcome={recordTourOutcome}
         >
-          <WorkspaceShell
-            workspaceId={workspaceId}
-            workspace={workspace}
-            paintIdentity={paintIdentity}
-            members={members}
-            role={role}
-            ready={ready}
-            user={user}
-            onlineUserIds={onlineUserIds}
-            workSessionsByUserId={workSessions.byUserId}
-            activeTasksByUserId={activeTasksByUserId}
-            startWork={workSessions.startWork}
-            takeBreak={workSessions.takeBreak}
-            resumeWork={workSessions.resumeWork}
-            endWork={workSessions.endWork}
-            section={section}
-            pendingSection={pendingSection}
-            onSectionChange={handleSectionChange}
-            isPersonal={isPersonal}
-            onInvite={
-              can('invite_members') && !isPersonal
-                ? () => setInviting(true)
-                : undefined
-            }
-            onLogout={onLogout}
+          <MessagesProvider
+            workspaceId={collaborationWorkspaceId}
+            userId={user.id}
           >
-            {children}
-          </WorkspaceShell>
+            <WorkspaceShell
+              workspaceId={workspaceId}
+              workspace={workspace}
+              paintIdentity={paintIdentity}
+              members={members}
+              role={role}
+              ready={ready}
+              user={user}
+              onlineUserIds={onlineUserIds}
+              workSessionsByUserId={workSessions.byUserId}
+              activeTasksByUserId={activeTasksByUserId}
+              startWork={workSessions.startWork}
+              takeBreak={workSessions.takeBreak}
+              resumeWork={workSessions.resumeWork}
+              endWork={workSessions.endWork}
+              section={section}
+              pendingSection={pendingSection}
+              onSectionChange={handleSectionChange}
+              isPersonal={isPersonal}
+              onInvite={
+                can('invite_members') && !isPersonal
+                  ? () => setInviting(true)
+                  : undefined
+              }
+              onLogout={onLogout}
+            >
+              {children}
+            </WorkspaceShell>
+          </MessagesProvider>
 
           {!isPersonal && ready && <WorkspaceLiveCommentary />}
 

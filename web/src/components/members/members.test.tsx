@@ -121,6 +121,7 @@ describe('the Members page', () => {
       <WorkspaceMembersSection
         ready
         members={everyone}
+        onMessage={() => {}}
         currentUserId={viewer.userId}
         onlineUserIds={new Set()}
         workSessionsByUserId={new Map()}

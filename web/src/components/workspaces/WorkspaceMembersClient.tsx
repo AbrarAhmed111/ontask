@@ -159,6 +159,11 @@ export function WorkspaceMembersClient() {
           activeTasksByUserId={activeTasksByUserId}
           role={role}
           canInvite={can('invite_members')}
+          onMessage={member =>
+            router.push(
+              `/workspaces/${workspace?.slug}/messages?with=${member.userId}`,
+            )
+          }
           onSaveJobTitle={hasTeamAccess ? saveJobTitle : undefined}
           onEditAccess={
             hasTeamAccess ? member => setAccessUserId(member.userId) : undefined

@@ -11,6 +11,8 @@ import {
   Sun,
   Users,
 } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { MessagesIcon } from '@/components/messages/MessagesIcon'
 import type { TourAnchor } from '@/lib/tourAnchors'
 
 export type WorkspaceSection =
@@ -19,6 +21,7 @@ export type WorkspaceSection =
   | 'my-work'
   | 'tasks'
   | 'projects'
+  | 'messages'
   | 'daily-updates'
   | 'reports'
   | 'events'
@@ -29,7 +32,7 @@ export type WorkspaceSection =
 type Section = {
   id: WorkspaceSection
   label: string
-  icon: typeof LayoutDashboard
+  icon: ComponentType<{ size?: number; className?: string }>
   // A personal workspace has no members to list, so it has no Members page.
   sharedOnly?: boolean
   // One person's own work across every workspace, so it has one place.
@@ -73,6 +76,14 @@ const SECTIONS: Section[] = [
     id: 'projects',
     label: 'Projects',
     icon: FolderKanban,
+    sharedOnly: true,
+  },
+  // Between the members, one to one or in a group. Only those in a conversation
+  // can read it.
+  {
+    id: 'messages',
+    label: 'Messages',
+    icon: MessagesIcon,
     sharedOnly: true,
   },
   // What each member reports before standup. A personal workspace has nobody to

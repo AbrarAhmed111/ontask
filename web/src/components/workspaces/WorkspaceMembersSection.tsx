@@ -8,6 +8,7 @@ import {
   Edit3,
   LogOut,
   Mail,
+  MessageSquare,
   MoreHorizontal,
   ShieldCheck,
   Sparkles,
@@ -171,6 +172,7 @@ export function WorkspaceMembersSection({
   activeTasksByUserId,
   role,
   canInvite,
+  onMessage,
   onSaveJobTitle,
   onEditAccess,
   onRemoveMember,
@@ -195,6 +197,8 @@ export function WorkspaceMembersSection({
   // The signed-in person's role; null until the server has confirmed it.
   role: WorkspaceRole | null
   canInvite: boolean
+  // Opens the conversation with this member.
+  onMessage: (member: WorkspaceMember) => void
   // Both omitted until the database has roles and job titles.
   onSaveJobTitle?: (
     member: WorkspaceMember,
@@ -356,6 +360,17 @@ export function WorkspaceMembersSection({
                     </div>
                   </div>
                   <div className="flex shrink-0 justify-end gap-1 sm:pt-0.5">
+                    {!isMe && (
+                      <button
+                        type="button"
+                        aria-label={`Write to ${name}`}
+                        title="Write a message"
+                        onClick={() => onMessage(member)}
+                        className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
+                      >
+                        <MessageSquare size={15} />
+                      </button>
+                    )}
                     {canCorrect && (
                       <button
                         type="button"
