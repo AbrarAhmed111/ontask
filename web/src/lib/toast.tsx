@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { AlertTriangle, Bell, Check } from 'lucide-react'
+import { ACCESS_LOST } from '@/lib/access'
 
 // Custom-rendered toasts styled to match the app's own card language
 // (rounded-2xl panel, forest/coral accents) rather than react-hot-toast's
@@ -13,8 +14,10 @@ import { AlertTriangle, Bell, Check } from 'lucide-react'
 // from the URL, which several renders can see before it is removed).
 type ToastOptions = { id?: string }
 
+let lastSuccess: string | undefined
+
 export function showSuccessToast(message: string, { id }: ToastOptions = {}) {
-  toast.custom(
+  lastSuccess = toast.custom(
     t => (
       <div
         className={`flex items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5 shadow-xl ${t.visible ? 'animate-[fadeIn_180ms_ease-out]' : 'opacity-0'}`}
@@ -72,6 +75,9 @@ export function showNotificationToast({
 }
 
 export function showErrorToast(message: string, { id }: ToastOptions = {}) {
+  // Most changes say they are done before the database has answered. When it
+  // refuses, "Goal created." must not stay beside the refusal.
+  if (message === ACCESS_LOST && lastSuccess) toast.dismiss(lastSuccess)
   toast.custom(
     t => (
       <div

@@ -139,6 +139,13 @@ describe('WorkspaceActivityFeed — task blockers', () => {
 })
 
 describe('WorkspaceActivityFeed: roles', () => {
+  it('names somebody who has left', () => {
+    const left = { self_removed: true, removed_display_name: 'Omar' }
+    expect(feed([event('member_removed', 'u-gone', left)])).toContain(
+      'Omar left the workspace',
+    )
+  })
+
   it('says who was made an Admin, who is one no longer, and who owns it now', () => {
     const about = { member_user_id: 'u-araysh', member_name: 'Araysh' }
     expect(

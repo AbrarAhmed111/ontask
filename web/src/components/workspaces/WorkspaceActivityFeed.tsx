@@ -88,7 +88,8 @@ function describeEvent(event: ActivityEvent, actorName: string): string {
       return `${actorName} joined the workspace`
     case 'member_removed':
       return event.metadata.self_removed
-        ? `${actorName} left the workspace`
+        ? // No longer in the list of members to look their name up in.
+          `${event.metadata.removed_display_name || actorName} left the workspace`
         : `${actorName} removed ${event.metadata.removed_display_name} from the workspace`
     case 'member_role_changed':
       return event.metadata.to_role === 'admin'
