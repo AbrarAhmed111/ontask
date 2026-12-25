@@ -113,6 +113,7 @@ const STATUS_CONFIG: Record<IdeaStatus, { label: string; badgeClass: string }> =
 
 export function IdeaCard({
   idea,
+  highlighted = false,
   members,
   onEdit,
   onArchive,
@@ -120,6 +121,8 @@ export function IdeaCard({
   onDelete,
 }: {
   idea: Idea
+  // Briefly ringed when a link opened the page at it.
+  highlighted?: boolean
   members: WorkspaceMember[]
   onEdit: (idea: Idea) => void
   onArchive: (ideaId: string) => void
@@ -147,7 +150,10 @@ export function IdeaCard({
   const hasLinkedExecution = idea.taskCount > 0 || idea.goalCount > 0
 
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-line bg-surface p-5 shadow-xs transition hover:shadow-md">
+    <div
+      id={`idea-${idea.id}`}
+      className={`flex flex-col justify-between rounded-xl border border-line bg-surface p-5 shadow-xs transition hover:shadow-md ${highlighted ? 'ring-2 ring-[var(--ws-accent,#375b4b)]' : ''}`}
+    >
       <div>
         {/* Header Badges & Actions */}
         <div className="flex items-start justify-between gap-3">

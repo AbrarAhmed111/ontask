@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Archive, Lightbulb, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
@@ -11,6 +12,8 @@ import { IdeaCard } from '@/components/ideas/IdeaCard'
 import { IdeaFormModal } from '@/components/ideas/IdeaFormModal'
 import type { Idea } from '@/types/workspace'
 
+// `?idea=<id>` (Ctrl+K links here) shows that idea. Reads the URL, so it needs a
+// Suspense boundary above it.
 export function IdeasClient() {
   const { workspace, members, user } = useWorkspaceDetail()
   const workspaceId = workspace?.id ?? ''
@@ -30,6 +33,25 @@ export function IdeasClient() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editingIdea, setEditingIdea] = useState<Idea | undefined>(undefined)
   const [deleting, setDeleting] = useState<Idea | null>(null)
+
+  const router = useRouter()
+  const pathname = usePathname()
+  const askedId = useSearchParams().get('idea')
+  const [shownId, setShownId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!askedId || !ready) return
+    setActiveTab('active')
+    setShownId(askedId)
+    router.replace(pathname, { scroll: false })
+  }, [askedId, ready, router, pathname])
+  useEffect(() => {
+    if (!shownId) return
+    document
+      .getElementById(`idea-${shownId}`)
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const timer = setTimeout(() => setShownId(null), 3000)
+    return () => clearTimeout(timer)
+  }, [shownId])
 
   const activeIdeas = ideas.filter(i => i.status !== 'archived')
   const archivedIdeas = ideas.filter(i => i.status === 'archived')
@@ -143,6 +165,7 @@ export function IdeasClient() {
             <IdeaCard
               key={idea.id}
               idea={idea}
+              highlighted={idea.id === shownId}
               members={members}
               onEdit={handleOpenEdit}
               onArchive={archiveIdea}

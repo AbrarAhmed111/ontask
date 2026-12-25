@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Archive, CirclePlus, Target } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { GoalCard } from '@/components/goals/GoalCard'
+import { useAnyGoalFocus } from '@/components/workspaces/FocusedGoalContext'
 import { tourAnchor } from '@/lib/tourAnchors'
 import { Goal, Idea, WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import type { AuthUser } from '@/hooks/useAuth'
@@ -53,6 +54,16 @@ export function WorkspaceGoalsSection({
   ideas?: Idea[]
 }) {
   const [showArchived, setShowArchived] = useState(false)
+  // A link to a Goal shows the list it is in, once; the card opens itself.
+  const focus = useAnyGoalFocus()
+  const handledFocus = useRef<typeof focus>(null)
+  useEffect(() => {
+    if (!focus || handledFocus.current === focus) return
+    const goal = goals.find(g => g.id === focus.id)
+    if (!goal) return
+    handledFocus.current = focus
+    setShowArchived(goal.status === 'archived')
+  }, [focus, goals])
   const archivedCount = goals.filter(goal => goal.status === 'archived').length
   const visibleGoals = goals.filter(goal =>
     showArchived ? goal.status === 'archived' : goal.status !== 'archived',

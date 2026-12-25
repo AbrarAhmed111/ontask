@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { CalendarDays, CirclePlus, SquareKanban } from 'lucide-react'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
 import { DevelopmentDataProvider } from '@/components/development/DevelopmentDataContext'
@@ -231,6 +232,20 @@ function TasksPage() {
   }, [focus, byId])
 
   const loaded = ready && board.ready
+  // `?new` (Ctrl+K's "Add a task") opens the form, once.
+  const router = useRouter()
+  const pathname = usePathname()
+  const wantsNew = useSearchParams().has('new')
+  const openAdd = useRef(editor.openAdd)
+  useEffect(() => {
+    openAdd.current = editor.openAdd
+  })
+  useEffect(() => {
+    if (!wantsNew || !loaded) return
+    openAdd.current()
+    router.replace(pathname, { scroll: false })
+  }, [wantsNew, loaded, router, pathname])
+
   return (
     <TaskBlockerActionsContext.Provider value={board.blockerActions}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

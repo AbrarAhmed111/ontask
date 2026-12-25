@@ -18,12 +18,17 @@ const FocusedGoalContext = createContext<GoalFocus | null>(null)
 
 export const FocusedGoalProvider = FocusedGoalContext.Provider
 
+// The current request for any goal, if still fresh — for the list deciding
+// whether the goal asked for is among the ones it is showing.
+export function useAnyGoalFocus(): GoalFocus | null {
+  const focus = useContext(FocusedGoalContext)
+  return focus && Date.now() - focus.at < FOCUS_WINDOW_MS ? focus : null
+}
+
 // The request, if it is for this goal and still fresh.
 export function useGoalFocus(goalId: string): GoalFocus | null {
-  const focus = useContext(FocusedGoalContext)
-  return focus && focus.id === goalId && Date.now() - focus.at < FOCUS_WINDOW_MS
-    ? focus
-    : null
+  const focus = useAnyGoalFocus()
+  return focus?.id === goalId ? focus : null
 }
 
 // Reads `?goal=` and hands it up once, then removes it from the URL — the
