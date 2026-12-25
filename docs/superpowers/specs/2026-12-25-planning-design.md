@@ -1,6 +1,6 @@
 # Planning: design
 
-Status: awaiting approval. Part 3 of the nine-part plan to make OnTask work for
+Status: approved 2026-12-25. Part 3 of the nine-part plan to make OnTask work for
 both personal and team use. It builds on Part 1 (due dates, labels, filters).
 
 ## Why
