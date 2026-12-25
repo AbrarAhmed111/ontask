@@ -307,11 +307,14 @@ function InsightsCard({
 
 function MemberRow({
   member,
+  jobTitle,
   color,
   report,
   maxFocus,
 }: {
   member: ReportMember
+  // As it is today, not as it was in the period.
+  jobTitle?: string | null
   color: string
   report: WorkspaceReport
   maxFocus: number
@@ -350,6 +353,11 @@ function MemberRow({
                 </span>
               )}
             </span>
+            {jobTitle && (
+              <span className="mt-0.5 block truncate text-[10px] text-muted">
+                {jobTitle}
+              </span>
+            )}
             <span className="mt-1 block h-1.5 w-full max-w-[180px] overflow-hidden rounded-full bg-line/60">
               <span
                 className="block h-full rounded-full"
@@ -1017,6 +1025,10 @@ export function ReportsClient() {
                 <MemberRow
                   key={member.userId}
                   member={member}
+                  jobTitle={
+                    workspaceMembers.find(m => m.userId === member.userId)
+                      ?.jobTitle
+                  }
                   color={colorFor(member.userId)}
                   report={report}
                   maxFocus={maxFocus}

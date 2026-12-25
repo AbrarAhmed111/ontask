@@ -105,9 +105,9 @@ function AssignmentField({ assignment }: { assignment: Assignment }) {
                   <span className="block truncate text-xs font-bold">
                     {memberName(member)}
                   </span>
-                  {member.email && member.fullName && (
+                  {(member.jobTitle || (member.email && member.fullName)) && (
                     <span className="block truncate text-[10px] font-medium text-muted">
-                      {member.email}
+                      {member.jobTitle || member.email}
                     </span>
                   )}
                 </span>

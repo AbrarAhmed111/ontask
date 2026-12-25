@@ -375,6 +375,7 @@ export function WorkspaceLayout({
 
           {inviting && !isPersonal && (
             <InviteMemberModal
+              canInviteAdmins={isOwner && Boolean(workspace?.memberPermissions)}
               onInvite={inviteByEmail}
               onClose={() => setInviting(false)}
             />

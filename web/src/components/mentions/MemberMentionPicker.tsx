@@ -10,8 +10,9 @@ export const mentionOptionId = (listId: string, index: number) =>
 // the field that owns the text (MentionTextarea) — so anything else that needs
 // to pick a member by typing can put the same list under its own input.
 //
-// Rows are keyed by userId, and each shows the email under the name: two
-// members can share a display name, and the email is what tells them apart.
+// Rows are keyed by userId, and each shows the job title and email under the
+// name: two members can share a display name, and the email is what tells them
+// apart.
 // Options are never focusable (the input keeps focus and points at the active
 // one with aria-activedescendant); a mouse press is swallowed so the field
 // doesn't blur before the choice lands.
@@ -56,9 +57,15 @@ export function MemberMentionPicker({
               <span className="block truncate text-xs font-semibold text-ink">
                 {mentionLabel(member)}
               </span>
-              {member.email && member.fullName?.trim() && (
+              {(member.jobTitle ||
+                (member.email && member.fullName?.trim())) && (
                 <span className="block truncate text-[10px] text-muted">
-                  {member.email}
+                  {[
+                    member.jobTitle,
+                    member.fullName?.trim() ? member.email : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               )}
             </span>

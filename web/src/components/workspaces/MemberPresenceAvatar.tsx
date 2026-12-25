@@ -37,7 +37,9 @@ export function MemberPresenceAvatar({
 }) {
   const status = resolveMemberPresenceStatus({ online, session, activeTask })
   const name = member.fullName || member.email || 'Member'
-  const lines = [name, status.label]
+  const lines = member.jobTitle
+    ? [name, member.jobTitle, status.label]
+    : [name, status.label]
   if (status.session) {
     lines.push(
       status.kind === 'break'

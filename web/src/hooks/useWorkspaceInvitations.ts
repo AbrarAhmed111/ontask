@@ -7,6 +7,8 @@ import { InvitationStatus, WorkspaceInvitation } from '@/types/workspace'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 import { onResync } from '@/lib/realtime/onResync'
+import { accessErrorMessage } from '@/lib/access'
+import { deleteRow } from '@/lib/supabase/deleteRow'
 
 type InvitationRow = {
   id: string
@@ -14,6 +16,8 @@ type InvitationRow = {
   invited_by: string
   invited_email: string
   invited_user_id: string | null
+  // Absent until the team access migration is applied.
+  role?: 'admin' | 'member'
   message: string | null
   status: InvitationStatus
   rejection_reason: string | null
@@ -31,6 +35,7 @@ function rowToInvitation(row: InvitationRow): WorkspaceInvitation {
     inviterName: null,
     invitedEmail: row.invited_email,
     invitedUserId: row.invited_user_id,
+    role: row.role ?? 'member',
     message: row.message,
     status: row.status,
     rejectionReason: row.rejection_reason,
@@ -40,8 +45,9 @@ function rowToInvitation(row: InvitationRow): WorkspaceInvitation {
   }
 }
 
-// Invitations sent FOR a given workspace — the owner's view (who's been
-// invited, and their status/rejection reason once they respond).
+// Invitations sent FOR a given workspace: who's been invited, and what became
+// of it. Row-level security shows a Member who may not invite people only the
+// pending ones.
 export function useWorkspaceInvitations(
   workspaceId: string,
   user: AuthUser | null,
@@ -93,6 +99,21 @@ export function useWorkspaceInvitations(
         },
         () => refresh.run(),
       )
+      // One that was turned down or cancelled is out of sight for a Member, and
+      // so is the change that made it so. The activity says it happened.
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'task_events',
+          filter: `workspace_id=eq.${workspaceId}`,
+        },
+        payload => {
+          const type = (payload.new as { event_type?: string }).event_type
+          if (type?.startsWith('invitation_')) refresh.run()
+        },
+      )
       .subscribe(trackChannelStatus(`workspace-invitations-${workspaceId}`))
     const stopResync = onResync(() => refresh.run())
 
@@ -104,7 +125,11 @@ export function useWorkspaceInvitations(
     }
   }, [userId, workspaceId])
 
-  const inviteByEmail = async (email: string, message: string) => {
+  const inviteByEmail = async (
+    email: string,
+    message: string,
+    role: 'admin' | 'member' = 'member',
+  ) => {
     if (!userId) return { success: false as const, error: 'Not signed in.' }
     const normalized = email.trim().toLowerCase()
     if (
@@ -127,13 +152,17 @@ export function useWorkspaceInvitations(
         invited_by: userId,
         invited_email: normalized,
         message: message.trim() || null,
+        ...(role === 'admin' && { role }),
       })
       .select('*')
       .single()
     if (insertError || !data) {
       return {
         success: false as const,
-        error: insertError?.message ?? 'Failed to send invitation.',
+        error: accessErrorMessage(
+          insertError,
+          insertError?.message ?? 'Failed to send invitation.',
+        ),
       }
     }
     const invitation = rowToInvitation(data as InvitationRow)
@@ -154,12 +183,19 @@ export function useWorkspaceInvitations(
 
   const cancelInvitation = async (invitationId: string) => {
     const supabase = createClient()
-    const { error: updateError } = await supabase
+    const { data, error: updateError } = await supabase
       .from('workspace_invitations')
       .update({ status: 'cancelled' })
       .eq('id', invitationId)
-    if (updateError) {
-      return { success: false as const, error: updateError.message }
+      .eq('status', 'pending')
+      .select('id')
+    if (updateError || !data?.length) {
+      return {
+        success: false as const,
+        error: updateError
+          ? accessErrorMessage(updateError, updateError.message)
+          : 'This invitation can no longer be cancelled.',
+      }
     }
     setInvitations(current =>
       current.map(inv =>
@@ -173,14 +209,12 @@ export function useWorkspaceInvitations(
   // rejects this for a still-'pending' row, so cancelling one always goes
   // through cancelInvitation above instead of straight to delete.
   const deleteInvitation = async (invitationId: string) => {
-    const supabase = createClient()
-    const { error: deleteError } = await supabase
-      .from('workspace_invitations')
-      .delete()
-      .eq('id', invitationId)
-    if (deleteError) {
-      return { success: false as const, error: deleteError.message }
-    }
+    const { problem } = await deleteRow(
+      'workspace_invitations',
+      invitationId,
+      "Couldn't delete this record.",
+    )
+    if (problem) return { success: false as const, error: problem }
     setInvitations(current => current.filter(inv => inv.id !== invitationId))
     return { success: true as const }
   }

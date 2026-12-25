@@ -226,8 +226,15 @@ export function AssigneePicker({
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 ${selected ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'text-ink'}`}
               >
                 <AssigneeAvatar member={member} />
-                <span className="truncate">
-                  {member.fullName || member.email || 'Member'}
+                <span className="min-w-0">
+                  <span className="block truncate">
+                    {member.fullName || member.email || 'Member'}
+                  </span>
+                  {member.jobTitle && (
+                    <span className="block truncate text-[10px] font-medium text-muted">
+                      {member.jobTitle}
+                    </span>
+                  )}
                 </span>
                 {multiSelect && selected && (
                   <span className="ml-auto grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] text-on-accent">

@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { ReactNode, useState } from 'react'
 import { useNow } from '@/hooks/useNow'
 import {
   CalendarDays,
@@ -8,6 +8,8 @@ import {
   Edit3,
   LogOut,
   Mail,
+  MoreHorizontal,
+  ShieldCheck,
   Sparkles,
   Timer,
   Trash2,
@@ -16,9 +18,18 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { JobTitle } from '@/components/members/JobTitle'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
+import {
+  PERMISSIONS,
+  ROLE_LABELS,
+  canManageMember,
+  countExceptions,
+  isAdminRole,
+} from '@/lib/access'
 import {
   formatElapsedSeconds,
   resolveMemberPresenceStatus,
@@ -28,6 +39,7 @@ import {
   WorkSession,
   WorkspaceInvitation,
   WorkspaceMember,
+  WorkspaceRole,
   WorkspaceTask,
 } from '@/types/workspace'
 
@@ -75,6 +87,67 @@ function formatMinimum(minutes: number | null) {
   return remainder === 0 ? `${hours}h/day` : `${hours}h ${remainder}m/day`
 }
 
+// "..." on the row of somebody this person may change.
+function MemberMenu({
+  name,
+  onAccess,
+  onRemove,
+}: {
+  name: string
+  onAccess?: () => void
+  onRemove: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const choose = (action: () => void) => () => {
+    setOpen(false)
+    action()
+  }
+  const item =
+    'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition'
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label={`Manage ${name}`}
+        aria-expanded={open}
+        onClick={() => setOpen(current => !current)}
+        className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
+      >
+        <MoreHorizontal size={15} />
+      </button>
+      {open && (
+        <DropdownPanel onClose={() => setOpen(false)} className="w-40 p-1.5">
+          {onAccess && (
+            <button
+              type="button"
+              onClick={choose(onAccess)}
+              className={`${item} text-ink hover:bg-slate-100`}
+            >
+              <ShieldCheck size={14} /> Access
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={choose(onRemove)}
+            className={`${item} text-coral hover:bg-coral/10`}
+          >
+            <UserMinus size={14} /> Remove
+          </button>
+        </DropdownPanel>
+      )}
+    </div>
+  )
+}
+
+function exceptionsInWords(member: WorkspaceMember): string {
+  return PERMISSIONS.filter(({ key }) => key in (member.exceptions ?? {}))
+    .map(
+      ({ key, label }) =>
+        `${label}: ${member.exceptions?.[key] ? 'on' : 'off'}`,
+    )
+    .join('\n')
+}
+
 function MemberRowSkeleton() {
   return (
     <div className="flex items-center gap-3 px-5 py-3.5">
@@ -96,7 +169,10 @@ export function WorkspaceMembersSection({
   onlineUserIds,
   workSessionsByUserId,
   activeTasksByUserId,
-  isOwner,
+  role,
+  canInvite,
+  onSaveJobTitle,
+  onEditAccess,
   onRemoveMember,
   onEditAvailability,
   invitationsReady,
@@ -116,7 +192,15 @@ export function WorkspaceMembersSection({
   onlineUserIds: Set<string>
   workSessionsByUserId: Map<string, WorkSession>
   activeTasksByUserId: Map<string, WorkspaceTask>
-  isOwner: boolean
+  // The signed-in person's role; null until the server has confirmed it.
+  role: WorkspaceRole | null
+  canInvite: boolean
+  // Both omitted until the database has roles and job titles.
+  onSaveJobTitle?: (
+    member: WorkspaceMember,
+    title: string,
+  ) => Promise<{ success: boolean }>
+  onEditAccess?: (member: WorkspaceMember) => void
   onRemoveMember: (member: WorkspaceMember) => void
   onEditAvailability: (member: WorkspaceMember) => void
   invitationsReady: boolean
@@ -128,9 +212,9 @@ export function WorkspaceMembersSection({
 }) {
   // Every member can see who's still waiting to join — that's just "who's
   // been asked". Rejections (and the reason someone gave) are only the
-  // owner's business, so those statuses are filtered out entirely for
-  // everyone else rather than just visually hidden.
-  const visibleInvitations = isOwner
+  // business of those who invite people, so those statuses are filtered out
+  // entirely for everyone else rather than just visually hidden.
+  const visibleInvitations = canInvite
     ? invitations
     : invitations.filter(invitation => invitation.status === 'pending')
 
@@ -146,7 +230,7 @@ export function WorkspaceMembersSection({
               </span>
             )}
           </h2>
-          {isOwner && (
+          {canInvite && (
             <Button variant="secondary" onClick={onInvite}>
               <UserPlus size={14} /> Invite
             </Button>
@@ -163,8 +247,15 @@ export function WorkspaceMembersSection({
           ) : (
             members.map(member => {
               const online = onlineUserIds.has(member.userId)
-              const canEditAvailability =
-                isOwner || member.userId === currentUserId
+              const isMe = member.userId === currentUserId
+              const name = member.fullName || member.email || 'Member'
+              const canManage = canManageMember(
+                { userId: currentUserId, role },
+                member,
+              )
+              const canCorrect = isMe || canManage
+              const exceptions =
+                isMe || isAdminRole(role) ? countExceptions(member) : 0
               return (
                 <div
                   key={member.id}
@@ -183,19 +274,38 @@ export function WorkspaceMembersSection({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-xs font-bold text-ink">
-                          {member.fullName || member.email || 'Member'}
-                          {member.userId === currentUserId && (
+                          {name}
+                          {isMe && (
                             <span className="ml-1.5 font-normal text-muted">
                               (you)
                             </span>
                           )}
                         </p>
                         <span
-                          className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${member.role === 'owner' ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
+                          className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${isAdminRole(member.role) ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
                         >
-                          {member.role}
+                          {ROLE_LABELS[member.role]}
                         </span>
+                        {exceptions > 0 && (
+                          <span
+                            title={exceptionsInWords(member)}
+                            className="text-[10px] font-semibold text-muted"
+                          >
+                            {exceptions === 1
+                              ? '1 exception'
+                              : `${exceptions} exceptions`}
+                          </span>
+                        )}
                       </div>
+                      <JobTitle
+                        member={member}
+                        isMe={isMe}
+                        onSave={
+                          onSaveJobTitle && canCorrect
+                            ? title => onSaveJobTitle(member, title)
+                            : undefined
+                        }
+                      />
                       <MemberStatusLine
                         online={online}
                         session={workSessionsByUserId.get(member.userId)}
@@ -246,25 +356,22 @@ export function WorkspaceMembersSection({
                     </div>
                   </div>
                   <div className="flex shrink-0 justify-end gap-1 sm:pt-0.5">
-                    {canEditAvailability && (
+                    {canCorrect && (
                       <button
                         type="button"
-                        aria-label={`Edit availability for ${member.fullName || member.email}`}
+                        aria-label={`Edit availability for ${name}`}
                         onClick={() => onEditAvailability(member)}
                         className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
                       >
                         <Edit3 size={15} />
                       </button>
                     )}
-                    {isOwner && member.role !== 'owner' && (
-                      <button
-                        type="button"
-                        aria-label={`Remove ${member.fullName || member.email}`}
-                        onClick={() => onRemoveMember(member)}
-                        className="rounded-lg p-2 text-muted transition hover:bg-coral/10 hover:text-coral"
-                      >
-                        <UserMinus size={15} />
-                      </button>
+                    {canManage && (
+                      <MemberMenu
+                        name={name}
+                        onAccess={onEditAccess && (() => onEditAccess(member))}
+                        onRemove={() => onRemoveMember(member)}
+                      />
                     )}
                   </div>
                 </div>
@@ -282,56 +389,67 @@ export function WorkspaceMembersSection({
             </h2>
           </div>
           <div className="divide-y divide-line/70">
-            {visibleInvitations.map(invitation => (
-              <div
-                key={invitation.id}
-                className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-ink">
-                    {invitation.invitedEmail}
-                  </p>
-                  {isOwner && invitation.rejectionReason && (
-                    <p className="mt-1 text-[11px] italic leading-5 text-coral">
-                      &ldquo;{invitation.rejectionReason}&rdquo;
+            {visibleInvitations.map(invitation => {
+              // Inviting Admins, and taking that back, is the Owner's.
+              const canChange =
+                canInvite && (invitation.role !== 'admin' || role === 'owner')
+              return (
+                <div
+                  key={invitation.id}
+                  className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-ink">
+                      {invitation.invitedEmail}
                     </p>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${INVITATION_STATUS_STYLE[invitation.status]}`}
-                  >
-                    {invitation.status}
-                  </span>
-                  {isOwner && invitation.status === 'pending' && (
-                    <button
-                      type="button"
-                      aria-label={`Cancel invitation to ${invitation.invitedEmail}`}
-                      onClick={() => onCancelInvitation(invitation.id)}
-                      className="rounded-lg p-1.5 text-muted transition hover:bg-coral/10 hover:text-coral"
+                    {canInvite && invitation.rejectionReason && (
+                      <p className="mt-1 text-[11px] italic leading-5 text-coral">
+                        &ldquo;{invitation.rejectionReason}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {invitation.role === 'admin' && (
+                      <span className="text-[10px] font-semibold text-muted">
+                        as Admin
+                      </span>
+                    )}
+                    <span
+                      className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${INVITATION_STATUS_STYLE[invitation.status]}`}
                     >
-                      <X size={14} />
-                    </button>
-                  )}
-                  {isOwner && invitation.status !== 'pending' && (
-                    <button
-                      type="button"
-                      aria-label={`Delete invitation record for ${invitation.invitedEmail}`}
-                      title="Delete this record"
-                      onClick={() => onDeleteInvitation(invitation.id)}
-                      className="rounded-lg p-1.5 text-muted transition hover:bg-coral/10 hover:text-coral"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
+                      {invitation.status}
+                    </span>
+                    {canChange && invitation.status === 'pending' && (
+                      <button
+                        type="button"
+                        aria-label={`Cancel invitation to ${invitation.invitedEmail}`}
+                        onClick={() => onCancelInvitation(invitation.id)}
+                        className="rounded-lg p-1.5 text-muted transition hover:bg-coral/10 hover:text-coral"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                    {canChange && invitation.status !== 'pending' && (
+                      <button
+                        type="button"
+                        aria-label={`Delete invitation record for ${invitation.invitedEmail}`}
+                        title="Delete this record"
+                        onClick={() => onDeleteInvitation(invitation.id)}
+                        className="rounded-lg p-1.5 text-muted transition hover:bg-coral/10 hover:text-coral"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}
 
-      {ready && !isOwner && (
+      {/* The Owner hands the workspace over first, in Settings. */}
+      {ready && role && role !== 'owner' && (
         <div className="mt-6 flex items-center justify-between rounded-2xl border border-line bg-panel px-5 py-4">
           <div>
             <p className="text-xs font-bold text-ink">Leave this workspace</p>
