@@ -42,7 +42,7 @@ function describeEvent(event: ActivityEvent, actorName: string): string {
     case 'started':
       return `${actorName} started "${title}"${under}`
     case 'paused':
-      // Timer stops that weren't the assignee pausing: an owner's emergency
+      // Timer stops that weren't the assignee pausing: an Admin's emergency
       // stop, and the automatic stop when a running task is reassigned.
       if (event.metadata.reason === 'emergency_stop')
         return `${actorName} stopped ${event.metadata.stopped_user_name || 'a member'}'s timer on "${title}"${under}`
@@ -90,6 +90,12 @@ function describeEvent(event: ActivityEvent, actorName: string): string {
       return event.metadata.self_removed
         ? `${actorName} left the workspace`
         : `${actorName} removed ${event.metadata.removed_display_name} from the workspace`
+    case 'member_role_changed':
+      return event.metadata.to_role === 'admin'
+        ? `${actorName} made ${event.metadata.member_name} an Admin`
+        : `${actorName} made ${event.metadata.member_name} a Member again`
+    case 'ownership_transferred':
+      return `${actorName} handed the workspace over to ${event.metadata.member_name}`
     case 'goal_created':
       return `${actorName} created the goal "${event.metadata.name}"`
     case 'goal_updated':

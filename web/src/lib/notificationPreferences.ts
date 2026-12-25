@@ -141,7 +141,8 @@ export const NOTIFICATION_PREFERENCE_GROUPS: {
       {
         key: 'members',
         title: 'Members',
-        description: 'When someone joins, or answers an invitation you sent.',
+        description:
+          'When someone joins, answers an invitation you sent, or changes what you can do.',
       },
       {
         key: 'daily_reports',

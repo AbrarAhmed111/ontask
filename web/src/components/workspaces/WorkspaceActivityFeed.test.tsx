@@ -137,3 +137,25 @@ describe('WorkspaceActivityFeed — task blockers', () => {
     expect(html).not.toContain('blocker')
   })
 })
+
+describe('WorkspaceActivityFeed: roles', () => {
+  it('says who was made an Admin, who is one no longer, and who owns it now', () => {
+    const about = { member_user_id: 'u-araysh', member_name: 'Araysh' }
+    expect(
+      feed([
+        event('member_role_changed', 'u-abrar', { ...about, to_role: 'admin' }),
+      ]),
+    ).toContain('Abrar made Araysh an Admin')
+    expect(
+      feed([
+        event('member_role_changed', 'u-abrar', {
+          ...about,
+          to_role: 'member',
+        }),
+      ]),
+    ).toContain('Abrar made Araysh a Member again')
+    expect(feed([event('ownership_transferred', 'u-abrar', about)])).toContain(
+      'Abrar handed the workspace over to Araysh',
+    )
+  })
+})

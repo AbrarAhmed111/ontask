@@ -42,9 +42,12 @@ export type NotificationRow = {
 // Where a notification leads. Always its workspace; for one about a task, also
 // that task, so the page can bring it into view (and open the Goal it's in);
 // for a Daily Update mention, the Daily Updates page; for GitHub progress on a
-// Development Task, that task opened in the Overview's Development section.
+// Development Task, that task opened in the Overview's Development section; for
+// a change in what this person may do, where the workspace says what that is.
 // Routing is slug-based -- the notification's workspaceSlug is already the
 // personal alias for a personal workspace.
+const ACCESS_TYPES = ['role_changed', 'access_changed', 'ownership_received']
+
 export function notificationHref(
   notification: Pick<
     NotificationWithWorkspace,
@@ -61,6 +64,11 @@ export function notificationHref(
     return notification.entityId
       ? `${base}/events?event=${encodeURIComponent(notification.entityId)}`
       : `${base}/events`
+  if (
+    notification.notificationType &&
+    ACCESS_TYPES.includes(notification.notificationType)
+  )
+    return `${base}/settings?team-settings`
   if (
     notification.notificationType?.startsWith('development_') &&
     notification.entityId

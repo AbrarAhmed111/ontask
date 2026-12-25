@@ -221,6 +221,21 @@ describe('notificationHref', () => {
     ).toBe('/workspaces/team-alpha?task=a%26b%3Dc%23d')
   })
 
+  it.each(['role_changed', 'access_changed', 'ownership_received'] as const)(
+    'opens Team access for %s',
+    notificationType => {
+      expect(
+        notificationHref(
+          notification({
+            notificationType,
+            entityType: 'workspace',
+            entityId: null,
+          }),
+        ),
+      ).toBe('/workspaces/team-alpha/settings?team-settings')
+    },
+  )
+
   it('opens the Daily Updates page for a Daily Update mention', () => {
     expect(
       notificationHref(

@@ -504,8 +504,13 @@ export type NotificationType =
   | 'invitation_rejected'
   | 'member_joined'
   | 'member_removed'
+  // This person was made an Admin or is one no longer; what they may do here
+  // was changed; the workspace was handed over to them.
+  | 'role_changed'
+  | 'access_changed'
+  | 'ownership_received'
   | 'daily_report_ready'
-  // The workspace owner emergency-stopped this member's running task timer.
+  // The Owner or an Admin emergency-stopped this member's running task timer.
   | 'timer_stopped'
   // Named in a task blocker, so able to resolve it — and someone else
   // resolved a blocker on a task this member is assigned to.
