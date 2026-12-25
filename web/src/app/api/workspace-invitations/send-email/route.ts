@@ -4,7 +4,7 @@ import { sendMail } from '@/lib/email/mailer'
 import { buildInvitationEmail } from '@/lib/email/templates/invitationEmail'
 
 // Sends the invitation notification email. The DB insert (done client-side,
-// RLS-protected to workspace owners) is the source of truth for the
+// RLS-protected to those who may invite people) is the source of truth for the
 // invitation itself — this route only re-reads that same row server-side
 // and treats it as authoritative, rather than trusting any workspace/inviter
 // details the client might pass directly, so this endpoint can't be used to

@@ -98,24 +98,24 @@ users, while Shared Workspace tours are available through manual replay.
 Everything below lives in one of the three places above. Here is what each one
 includes:
 
-| Feature                                                      |     Guest      |            Personal            |         Shared         |
-| ------------------------------------------------------------ | :------------: | :----------------------------: | :--------------------: |
-| Where your data lives                                        |    Browser     |            Supabase            |        Supabase        |
-| Tasks with planned durations and a one-at-a-time focus timer |       ✓        |               ✓                |           ✓            |
-| Subtasks                                                     | Under any task |          Inside Goals          |      Inside Goals      |
-| Due dates, reminders, priority, labels and repeating tasks   |       —        |               ✓                |           ✓            |
-| Search, filters, sorting and saved views                     |       —        |               ✓                |     ✓ (shareable)      |
-| Daily focus target                                           |       ✓        |               —                |           —            |
-| Goals and task dependencies                                  |       —        |               ✓                |           ✓            |
-| Shared notes on tasks                                        |       —        |               ✓                |           ✓            |
-| Resources (file uploads)                                     |       —        |               ✓                |           ✓            |
-| Activity feed                                                |       —        |               ✓                |           ✓            |
-| Notifications                                                |       —        | Own + every shared workspace's |    That workspace's    |
-| Automatic AI Daily Report                                    |       —        |   Opt-in; days with activity   | ✓ (owner can turn off) |
-| Slack Integration                                            |       —        |               —                |           ✓            |
-| Members, invitations, assignments, live presence             |       —        |               —                |           ✓            |
-| Task blockers                                                |       —        |               —                |           ✓            |
-| Guided tour                                                  |       —        |  Once on sign-up, then replay  |  Replay from Settings  |
+| Feature                                                      |     Guest      |            Personal            |         Shared          |
+| ------------------------------------------------------------ | :------------: | :----------------------------: | :---------------------: |
+| Where your data lives                                        |    Browser     |            Supabase            |        Supabase         |
+| Tasks with planned durations and a one-at-a-time focus timer |       ✓        |               ✓                |            ✓            |
+| Subtasks                                                     | Under any task |          Inside Goals          |      Inside Goals       |
+| Due dates, reminders, priority, labels and repeating tasks   |       —        |               ✓                |            ✓            |
+| Search, filters, sorting and saved views                     |       —        |               ✓                |      ✓ (shareable)      |
+| Daily focus target                                           |       ✓        |               —                |            —            |
+| Goals and task dependencies                                  |       —        |               ✓                |            ✓            |
+| Shared notes on tasks                                        |       —        |               ✓                |            ✓            |
+| Resources (file uploads)                                     |       —        |               ✓                |            ✓            |
+| Activity feed                                                |       —        |               ✓                |            ✓            |
+| Notifications                                                |       —        | Own + every shared workspace's |    That workspace's     |
+| Automatic AI Daily Report                                    |       —        |   Opt-in; days with activity   | ✓ (Admins can turn off) |
+| Slack Integration                                            |       —        |               —                |            ✓            |
+| Members, invitations, assignments, live presence             |       —        |               —                |            ✓            |
+| Task blockers                                                |       —        |               —                |            ✓            |
+| Guided tour                                                  |       —        |  Once on sign-up, then replay  |  Replay from Settings   |
 
 ### Guest Dashboard
 
@@ -159,8 +159,8 @@ includes:
   Workspaces can each have an independent focus timer.
 - Starting another task pauses the user's active task in that same workspace,
   preserving recorded focused time.
-- Assigned members control Shared Workspace timers; owners can emergency-stop a
-  member's running timer without taking ownership of the work.
+- Assigned members control Shared Workspace timers; the Owner and Admins can
+  emergency-stop a member's running timer without taking ownership of the work.
 - Working Now excludes paused, blocked, completed, and skipped tasks.
 - Reassigning a running task stops its timer and keeps the time already recorded
   with whoever worked it; the new assignee resumes it. A Shared Workspace task
@@ -187,8 +187,9 @@ includes:
 - Search resources and filter them by Documents, Images, PDFs, or Other. Cards
   preview images and the first lines of text and CSV files, and label Word,
   Excel, PowerPoint, and PDF files with a type badge.
-- Download files through short-lived signed links. Only the uploader or the
-  workspace owner can delete a file, and deleting removes the stored file too.
+- Download files through short-lived signed links. The uploader, the Owner,
+  Admins, and Members allowed to delete other people's work can delete a file,
+  and deleting removes the stored file too.
 - Files sit in a private Supabase Storage bucket and are isolated per workspace
   by storage policies, so Personal and Shared Workspaces never see each other's.
 
@@ -211,14 +212,14 @@ includes:
 - Create workspaces with a name, description, timezone, and accent color; the
   accent themes the workspace for everyone in it. Each one has a readable URL
   (`/workspaces/<slug>`) with separate Overview, Members, and Settings pages.
-- Invite teammates by email (owners only). Invitations move through pending,
-  accepted, rejected, expired, and cancelled, expire after 14 days, and arrive
-  as an email whose link picks up where the invitee left off once they sign in.
-  Invitees accept or reject from **All workspaces**, optionally giving the owner
-  a reason; owners can cancel or clear invitations, and other members only see
-  the pending ones.
-- Owner and member roles per workspace. Owners can remove members; members can
-  leave.
+- Invite teammates by email (the Owner, Admins, and Members allowed to invite;
+  only the Owner invites somebody as an Admin). Invitations move through
+  pending, accepted, rejected, expired, and cancelled, expire after 14 days, and
+  arrive as an email whose link picks up where the invitee left off once they
+  sign in. Invitees accept or reject from **All workspaces**, optionally giving
+  a reason; whoever can invite can cancel or clear invitations, and other
+  members only see the pending ones.
+- Roles, permissions and job titles: see [Team Access](#team-access).
 - Flat workspace tasks, each with a planned duration, an assignee, and an
   optional progress label, reordered by dragging. Nesting is reserved for
   [Goals](#goals-and-dependencies).
@@ -237,6 +238,35 @@ includes:
   and moved; progress changes; Goals and dependencies; blockers; notes;
   resources; and invitations and membership changes.
 
+### Team Access
+
+- **Three roles.** Each Shared Workspace has one **Owner**, any number of
+  **Admins**, and **Members**. Admins can do everything the Owner can except
+  make or remove other Admins and hand over the workspace.
+- **What Members can do** (Settings → Team access) is a switch each for inviting
+  people, creating and editing Goals, assigning work to other people, editing
+  other people's tasks, deleting other people's work, managing labels, templates
+  and shared views, and creating team events. A new workspace starts with Goals,
+  assigning, editing and events on, which is what Members could always do.
+- **Exceptions for one person** — "..." → **Access** on the Members page changes
+  any of these for a single Member, or (Owner only) makes them an Admin.
+- **Always allowed** for everybody: creating tasks, working on, editing and
+  deleting their own, taking an unassigned task, notes, blockers, ideas and
+  daily updates.
+- **Job titles** — people write their own on the Members page ("Software
+  Engineer"), and it shows wherever they are picked or listed. It is a label and
+  gives no access. The Owner and Admins can correct one.
+- **Handing over** (Settings → Team access, Owner only) — choose a person and
+  type the workspace's name. They become the Owner and you become an Admin; only
+  the new Owner can undo it. The Owner can leave after handing over.
+- A change applies at once, also on pages that are already open. The person it
+  is about is notified; role changes and handing over also appear in Activity.
+
+The rules are enforced in Postgres
+([`20261226130000_team_access.sql`](supabase/migrations/20261226130000_team_access.sql)),
+not only in the UI: [`src/lib/access.ts`](src/lib/access.ts) repeats them to
+hide what the database would refuse. Keep the two in step.
+
 ### Planning Tasks
 
 Every task in a Personal or Shared Workspace, inside a Goal or not, can carry a
@@ -251,7 +281,8 @@ plan. It is set in the add/edit form and shown on the task's card.
   database sends them, so no tab has to be open.
 - **Priority** — Low, Medium, High or Urgent.
 - **Labels** — shared by the workspace, each with a colour. Anyone can add one;
-  only the owner can rename, recolour or delete them (Settings → Workspace).
+  the Owner, Admins and Members allowed to manage labels can rename, recolour or
+  delete them (Settings → Workspace).
 - **Repeats** — daily, every weekday, weekly or monthly. Finishing or skipping
   the task creates the next one, always due in the future. Development Tasks
   don't repeat: each is one branch and one Pull Request.
@@ -284,8 +315,8 @@ plan. It is set in the add/edit form and shown on the task's card.
   they never reach activity, reports, Slack or the AI.
 - **Templates** — save a task, or a Goal with its tasks and subtasks, and start
   new ones from it. A template keeps the plan, not the people, exact dates or
-  progress; a due date becomes a number of days. The creator and the workspace
-  owner can rename or delete it.
+  progress; a due date becomes a number of days. Its creator, the Owner, Admins
+  and Members allowed to manage templates can rename or delete it.
 - **Ctrl+K** (Command+K on a Mac), or the search button, finds tasks, Goals,
   events, ideas and pages by name in all your workspaces, adds a task to the
   workspace you pick, and switches workspace.
@@ -352,15 +383,15 @@ Notifications are in-app only and are created by database triggers reacting to
 workspace activity, never by a client insert. Each one opens the task, Goal, or
 page it is about and is marked read when opened. They cover tasks assigned or
 reassigned, tasks completed or reopened, tasks unblocked, new notes, Goals
-completed, invitation responses, members joining or leaving, a Daily Report
-becoming ready, an owner stopping your timer, blocker mentions and resolutions,
-Development Task progress, tasks that are due or overdue, and Event reminders,
-changes and cancellations.
+completed, invitation responses, members joining or leaving, a change to your
+role or access, a Daily Report becoming ready, somebody stopping your timer,
+blocker mentions and resolutions, Development Task progress, tasks that are due
+or overdue, and Event reminders, changes and cancellations.
 
 **Your notification settings** (Settings → Notifications) are per person and the
 same in every workspace: each category can be switched off, and "Browser
-notifications" also pops a desktop notification while an OnTask tab is open.
-Workspace owners decide what a workspace sends; members decide what reaches
+notifications" also pops a desktop notification while an OnTask tab is open. The
+Owner and Admins decide what a workspace sends; members decide what reaches
 them. The choice is enforced in one place in the database — a trigger on
 `notifications` drops a row whose category the recipient switched off
 (`20260926210000_notification_preferences.sql`) — so every sender respects it.
@@ -394,20 +425,20 @@ that migration runs.
 - A workspace's **Daily Report** is written automatically **at a configured time
   of day (12:00 PM by default) in its own configured timezone**, covering the
   exact previous rolling 24 hours (not a calendar day) — no one has to click
-  "Generate," and OnTask doesn't need to be open. The owner can change both the
-  timezone and the report time per workspace at any time (workspace settings). A
-  Supabase `pg_cron` job ticks every 5 minutes, finds workspaces whose
-  configured local time has arrived, and calls the Next.js app server-side to
-  build and save the report; a secondary "Regenerate" action stays available to
-  any workspace member for the current report.
+  "Generate," and OnTask doesn't need to be open. The Owner and Admins can
+  change both the timezone and the report time per workspace at any time
+  (workspace settings). A Supabase `pg_cron` job ticks every 5 minutes, finds
+  workspaces whose configured local time has arrived, and calls the Next.js app
+  server-side to build and save the report; a secondary "Regenerate" action
+  stays available to any workspace member for the current report.
 - **Daily Reports can be turned On or Off per workspace** (Settings → Daily
-  Reports, owner only). A Shared Workspace starts **On**; a Personal Workspace
-  starts **Off**, so nobody gets an AI report they didn't ask for. Off means no
-  new reports are generated (the scheduler skips the workspace, so no AI call is
-  made), the Daily Report section is hidden — no empty card, no "no reports yet"
-  placeholder — and reports already written are kept. Turning it back On resumes
-  future reports; it doesn't back-fill the one missed while it was off. It is
-  enforced in the database, not just hidden in the UI.
+  Reports, Owner and Admins). A Shared Workspace starts **On**; a Personal
+  Workspace starts **Off**, so nobody gets an AI report they didn't ask for. Off
+  means no new reports are generated (the scheduler skips the workspace, so no
+  AI call is made), the Daily Report section is hidden — no empty card, no "no
+  reports yet" placeholder — and reports already written are kept. Turning it
+  back On resumes future reports; it doesn't back-fill the one missed while it
+  was off. It is enforced in the database, not just hidden in the UI.
 - The report reads as a **short narrative, not an activity log**: the AI turns
   the verified facts into one short paragraph (Personal) or one to three
   (Shared) about what actually got done — the tasks worked on, by their real
@@ -472,9 +503,9 @@ and Daily Reports directly inside a chosen Slack channel:
 ### Development & GitHub
 
 An optional module for Shared Workspaces that connects development work to
-OnTask tasks while developers keep working in GitHub as usual. The owner turns
-it on in **Settings → Modules**; turning it off hides it and keeps every
-Development Task and its tracking.
+OnTask tasks while developers keep working in GitHub as usual. The Owner or an
+Admin turns it on in **Settings → Modules**; turning it off hides it and keeps
+every Development Task and its tracking.
 
 - **Development Tasks** are always created new, and are ordinary workspace tasks
   underneath (timers, notes, blockers, Goals and Activity all work unchanged).
@@ -497,8 +528,8 @@ Development Task and its tracking.
 - The **Development** section on the Overview, right after Goals, shows every
   Development Task by stage; each task has a Code Tracking panel with the
   branch, the Pull Request and short "how does tracking work?" help.
-- **GitHub connection** (Settings → GitHub, owner only) installs the OnTask
-  GitHub App on the repositories the owner picks. OnTask stores only the
+- **GitHub connection** (Settings → GitHub, Owner and Admins) installs the
+  OnTask GitHub App on the repositories they pick. OnTask stores only the
   installation id and the chosen repository; short-lived tokens are minted on
   the server when needed, and no GitHub credential ever reaches the browser or
   the database. Webhooks are signature-verified and processed idempotently, and
@@ -519,7 +550,7 @@ month grid.
   page lists all of them.
 - **Workspace events** belong to a Shared Workspace and every member sees them.
   Reminders go to **everyone** or to **selected members**. Every member can
-  create them unless the owner turns that off (Settings → Events).
+  create them unless that is turned off (Settings → Team access).
 - **Timing** — a date and time in a timezone (the workspace's by default), so
   9:00 AM stays 9:00 AM across daylight-saving changes. Repeats: none, daily,
   every weekday, weekly or monthly. Reminders: at event time, 5/10/15/30
@@ -534,11 +565,10 @@ month grid.
   the next occurrence. The Personal Workspace shows your next personal event.
 - **Daily Updates** — a workspace event can ask people to have their Daily
   Update ready; its reminder then links to Daily Updates.
-- Owners control Events per workspace (Settings → Events): on/off, the Overview
-  card and its countdown, event notifications, and whether members can create
-  workspace events. Creating a workspace event, and moving, cancelling or
-  deleting one, appears in Activity. Personal events never do, and events never
-  count as Daily Report activity.
+- The Owner and Admins control Events per workspace (Settings → Events): on/off,
+  the Overview card and its countdown, and event notifications. Creating a
+  workspace event, and moving, cancelling or deleting one, appears in Activity.
+  Personal events never do, and events never count as Daily Report activity.
 
 ### Settings
 
@@ -553,21 +583,23 @@ month grid.
 **Workspaces.** Every Personal and Shared Workspace has its own Settings page:
 
 - **Workspace details** — name, description (Shared Workspaces only), timezone,
-  Daily Report time, and accent theme. Only the owner can edit them; members see
-  them read-only. A Personal Workspace keeps its fixed name.
-- **Task labels** — add labels; the owner can also rename, recolour and delete
-  them.
+  Daily Report time, and accent theme. Only the Owner and Admins can edit them;
+  Members see them read-only. A Personal Workspace keeps its fixed name.
+- **Team access** — what Members can do, and handing over the workspace (Shared
+  Workspaces only; Members see it read-only).
+- **Task labels** — add labels; those who manage them can also rename, recolour
+  and delete them.
 - **Daily Reports** — an On/Off switch for the workspace's automatic Daily
-  Report. Only the owner can change it; it saves immediately.
+  Report. Only the Owner and Admins can change it; it saves immediately.
 - **Modules** — switch the optional Development module on or off (Shared
-  Workspaces only, owner only).
+  Workspaces only, Owner and Admins).
 - **Events** — turn Events on or off, show the upcoming event (and its
-  countdown) on the Overview, workspace event notifications, and whether members
-  can create workspace events (Shared Workspaces only, owner only).
+  countdown) on the Overview, and workspace event notifications (Shared
+  Workspaces only, Owner and Admins).
 - **Notifications** — your own notification categories and browser
   notifications, saved to your account and applied in every workspace.
 - **GitHub** — connect a repository for Development Task tracking (shown while
-  Development is on; owner only).
+  Development is on; Owner and Admins).
 - **Slack Integration** — connect Slack workspace, select destination channel,
   toggle notification event types, and manage authorization (Shared Workspaces
   only).
@@ -778,6 +810,14 @@ without them Today, My Work and search can't load, and templates and private
 notes stay hidden. To check them, run
 `supabase/tests/20261225120000_finish_task_status.sql` and
 `supabase/tests/20261225130000_planning.sql` against a scratch project.
+
+Team access needs two more, after those and in this order:
+`20261226120000_membership_gaps.sql`, which closes gaps in the older rules (it
+is worth applying on its own), and `20261226130000_team_access.sql`, for Admins,
+Member permissions, job titles and handing over. Apply both before deploying the
+app: without the second, the app shows only Owner and Member as before. To check
+them, run `supabase/tests/20261226120000_membership_gaps.sql` and
+`supabase/tests/20261226130000_team_access.sql` against a scratch project.
 
 Start the development server:
 
