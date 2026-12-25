@@ -4,6 +4,7 @@ import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
 import type { AuthUser } from '@/hooks/useAuth'
+import type { DriveFile } from '@/lib/google/drivePicker'
 import { mergeById } from '@/lib/realtime/mergeById'
 import {
   buildStoragePath,
@@ -30,7 +31,9 @@ type WorkspaceResourceRow = {
   file_name: string
   file_type: string
   file_size: number
-  storage_path: string
+  storage_path: string | null
+  // Absent until the Google migration is applied.
+  external_url?: string | null
   description: string | null
   created_at: string
   updated_at: string
@@ -46,7 +49,8 @@ function rowToResource(row: WorkspaceResourceRow): WorkspaceResource {
     fileName: row.file_name,
     fileType: row.file_type,
     fileSize: row.file_size,
-    storagePath: row.storage_path,
+    storagePath: row.storage_path ?? '',
+    externalUrl: row.external_url ?? null,
     description: row.description,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -259,6 +263,37 @@ export function useWorkspaceResources(
     return { succeeded, failed: jobs.length - succeeded }
   }
 
+  // Files that stay in Google Drive: only their names and links are kept.
+  const addFromDrive = async (
+    files: DriveFile[],
+    projectId: string | null = null,
+  ): Promise<{ ok: boolean }> => {
+    const { data, error: insertError } = await createClient()
+      .from('workspace_resources')
+      .insert(
+        files.map(file => ({
+          workspace_id: workspaceId,
+          ...(projectId && { project_id: projectId }),
+          uploaded_by: userId,
+          file_name: file.name,
+          file_type: file.mimeType,
+          file_size: file.size,
+          external_url: file.url,
+        })),
+      )
+      .select('*')
+    if (insertError || !data) {
+      console.error('Adding files from Google Drive failed:', insertError)
+      return { ok: false }
+    }
+    setResources(current =>
+      (data as WorkspaceResourceRow[])
+        .map(rowToResource)
+        .reduce(upsertResource, current),
+    )
+    return { ok: true }
+  }
+
   const dismissUploads = useCallback(
     () => dispatchUploads({ type: 'dismissed' }),
     [],
@@ -298,7 +333,7 @@ export function useWorkspaceResources(
       return { ok: false, message: failure.message }
     }
 
-    if (removed) {
+    if (removed?.storagePath) {
       signedUrls.current.delete(removed.storagePath)
       // The resource is already gone from the user's point of view, so a
       // storage hiccup is logged rather than reported: at worst an
@@ -350,6 +385,7 @@ export function useWorkspaceResources(
     error,
     uploads,
     uploadMany,
+    addFromDrive,
     dismissUploads,
     remove,
     getSignedUrl,

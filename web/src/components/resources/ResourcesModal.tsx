@@ -7,8 +7,10 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Modal } from '@/components/ui/Modal'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { DriveButton } from '@/components/resources/DriveButton'
 import { ResourceCard } from '@/components/resources/ResourceCard'
 import { UploadQueue } from '@/components/resources/UploadQueue'
+import type { DriveFile } from '@/lib/google/drivePicker'
 import { categorize, ResourceCategory, SignedUrlGetter } from '@/lib/resources'
 import { UploadItem } from '@/lib/resourceUploads'
 import { WorkspaceMember, WorkspaceResource } from '@/types/workspace'
@@ -39,6 +41,7 @@ type ResourcesPanelProps = {
   loading: boolean
   uploads: UploadItem[]
   onUpload: (files: File[]) => void
+  onAddFromDrive?: (files: DriveFile[]) => Promise<{ ok: boolean }>
   onDismissUploads: () => void
   onRequestDelete: (resource: WorkspaceResource) => void
   getSignedUrl: SignedUrlGetter
@@ -52,6 +55,7 @@ export function ResourcesModal({
   loading,
   uploads,
   onUpload,
+  onAddFromDrive,
   onDismissUploads,
   onDelete,
   getSignedUrl,
@@ -81,6 +85,7 @@ export function ResourcesModal({
           loading={loading}
           uploads={uploads}
           onUpload={onUpload}
+          onAddFromDrive={onAddFromDrive}
           onDismissUploads={onDismissUploads}
           onRequestDelete={setPendingDelete}
           getSignedUrl={getSignedUrl}
@@ -89,7 +94,11 @@ export function ResourcesModal({
       {pendingDelete && (
         <ConfirmModal
           title="Delete this resource?"
-          message={`"${pendingDelete.fileName}" will be permanently deleted. This can't be undone.`}
+          message={
+            pendingDelete.externalUrl
+              ? `"${pendingDelete.fileName}" is taken off this list. The file stays in Google Drive.`
+              : `"${pendingDelete.fileName}" will be permanently deleted. This can't be undone.`
+          }
           confirmLabel="Delete"
           onConfirm={() => {
             onDelete(pendingDelete.id)
@@ -114,6 +123,7 @@ export function ResourcesPanel({
   loading,
   uploads,
   onUpload,
+  onAddFromDrive,
   onDismissUploads,
   onRequestDelete,
   getSignedUrl,
@@ -176,6 +186,12 @@ export function ResourcesPanel({
             )}
             Add Resources
           </button>
+          {onAddFromDrive && (
+            <DriveButton
+              className="shrink-0 px-3.5 py-2.5"
+              onPicked={onAddFromDrive}
+            />
+          )}
         </div>
 
         <div

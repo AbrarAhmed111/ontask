@@ -3,12 +3,15 @@
 import { useRef, useState } from 'react'
 import {
   Download,
+  ExternalLink,
   FileText,
   FolderOpen,
   Loader2,
   Plus,
   Trash2,
 } from 'lucide-react'
+import { DriveButton } from '@/components/resources/DriveButton'
+import { openFile } from '@/components/resources/openFile'
 import { UploadQueue } from '@/components/resources/UploadQueue'
 import { SettingsCard } from '@/components/settings/SettingsCard'
 import { Button } from '@/components/ui/Button'
@@ -17,7 +20,6 @@ import type { useWorkspaceResources } from '@/hooks/useWorkspaceResources'
 import {
   SignedUrlGetter,
   formatFileSize,
-  resourcePreviewUrl,
   resourceTypeLabel,
 } from '@/lib/resources'
 import { timeAgo } from '@/lib/time'
@@ -26,37 +28,14 @@ import type { WorkspaceResource } from '@/types/workspace'
 
 export type ListedFile = Pick<
   WorkspaceResource,
-  'id' | 'fileName' | 'fileType' | 'fileSize' | 'storagePath' | 'createdAt'
+  | 'id'
+  | 'fileName'
+  | 'fileType'
+  | 'fileSize'
+  | 'storagePath'
+  | 'externalUrl'
+  | 'createdAt'
 >
-
-// Opens a file in a new tab, or saves it. The address is signed for a few
-// minutes, so it is asked for on the press.
-async function openFile(
-  file: ListedFile,
-  getSignedUrl: SignedUrlGetter,
-  download: boolean,
-) {
-  const url = await getSignedUrl(
-    file.storagePath,
-    download ? { download: file.fileName } : undefined,
-  )
-  if (!url) {
-    showErrorToast(
-      download ? "Couldn't download the file." : "Couldn't open the file.",
-    )
-    return
-  }
-  const link = document.createElement('a')
-  link.href = download
-    ? url
-    : resourcePreviewUrl(url, file.fileName, file.fileType)
-  if (download) link.download = file.fileName
-  else link.target = '_blank'
-  link.rel = 'noreferrer'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-}
 
 // The files of a project as a list, for the team and for a client.
 export function FileList({
@@ -74,7 +53,7 @@ export function FileList({
   const open = async (file: ListedFile, download: boolean) => {
     if (busy) return
     setBusy(file.id)
-    await openFile(file, getSignedUrl, download)
+    await openFile(file, getSignedUrl, download ? 'download' : 'preview')
     setBusy(null)
   }
   return (
@@ -91,23 +70,30 @@ export function FileList({
               {file.fileName}
             </span>
             <span className="block truncate text-[11px] text-muted">
-              {resourceTypeLabel(file.fileName)} ·{' '}
-              {formatFileSize(file.fileSize)} · {timeAgo(file.createdAt)}
+              {resourceTypeLabel(file.fileName, file.fileType)} ·{' '}
+              {file.externalUrl
+                ? 'Google Drive'
+                : formatFileSize(file.fileSize)}{' '}
+              · {timeAgo(file.createdAt)}
             </span>
           </button>
-          <button
-            type="button"
-            aria-label={`Download ${file.fileName}`}
-            title="Download"
-            onClick={() => void open(file, true)}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink"
-          >
-            {busy === file.id ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <Download size={13} />
-            )}
-          </button>
+          {file.externalUrl ? (
+            <ExternalLink size={13} aria-hidden className="mx-2 text-muted" />
+          ) : (
+            <button
+              type="button"
+              aria-label={`Download ${file.fileName}`}
+              title="Download"
+              onClick={() => void open(file, true)}
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink"
+            >
+              {busy === file.id ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Download size={13} />
+              )}
+            </button>
+          )}
           {onDelete && mayDelete?.(file) && (
             <button
               type="button"
@@ -152,19 +138,25 @@ export function ProjectFiles({
       title="Files"
       action={
         mayAdd ? (
-          <Button
-            variant="secondary"
-            className="px-3 py-1.5"
-            disabled={uploading}
-            onClick={() => input.current?.click()}
-          >
-            {uploading ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <Plus size={13} />
-            )}{' '}
-            Add
-          </Button>
+          <div className="flex gap-2">
+            <DriveButton
+              className="px-3 py-1.5"
+              onPicked={files => store.addFromDrive(files, projectId)}
+            />
+            <Button
+              variant="secondary"
+              className="px-3 py-1.5"
+              disabled={uploading}
+              onClick={() => input.current?.click()}
+            >
+              {uploading ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Plus size={13} />
+              )}{' '}
+              Add
+            </Button>
+          </div>
         ) : undefined
       }
     >
@@ -209,7 +201,11 @@ export function ProjectFiles({
       {deleting && (
         <ConfirmModal
           title="Delete this file?"
-          message={`"${deleting.fileName}" will be permanently deleted. This can't be undone.`}
+          message={
+            deleting.externalUrl
+              ? `"${deleting.fileName}" is taken off this list. The file stays in Google Drive.`
+              : `"${deleting.fileName}" will be permanently deleted. This can't be undone.`
+          }
           confirmLabel="Delete"
           onConfirm={() => {
             const { id } = deleting

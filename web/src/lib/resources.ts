@@ -76,6 +76,7 @@ export function getPreviewKind(
   fileName: string,
   fileType: string,
 ): PreviewKind {
+  if (fileType === `${GOOGLE_TYPE_PREFIX}document`) return 'word'
   const byExtension = EXTENSION_KINDS[fileExtension(fileName)]
   if (byExtension) return byExtension
 
@@ -106,8 +107,21 @@ export function resourcePreviewUrl(
   return signedUrl
 }
 
+// What Google Drive calls its own kinds of files, which have no extension.
+const GOOGLE_TYPES: Record<string, string> = {
+  document: 'Google Doc',
+  spreadsheet: 'Google Sheet',
+  presentation: 'Google Slides',
+  form: 'Google Form',
+  drawing: 'Google Drawing',
+  folder: 'Folder',
+}
+const GOOGLE_TYPE_PREFIX = 'application/vnd.google-apps.'
+
 // Short uppercase label for the metadata line and the type badge ("DOCX").
-export function resourceTypeLabel(fileName: string): string {
+export function resourceTypeLabel(fileName: string, fileType = ''): string {
+  if (fileType.startsWith(GOOGLE_TYPE_PREFIX))
+    return GOOGLE_TYPES[fileType.slice(GOOGLE_TYPE_PREFIX.length)] ?? 'FILE'
   const extension = fileExtension(fileName)
   return extension && extension.length <= 5 ? extension.toUpperCase() : 'FILE'
 }

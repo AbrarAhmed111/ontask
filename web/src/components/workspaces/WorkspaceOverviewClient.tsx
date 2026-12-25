@@ -107,6 +107,7 @@ export function WorkspaceOverviewClient() {
     error: resourcesError,
     uploads: resourceUploads,
     uploadMany: uploadResources,
+    addFromDrive,
     dismissUploads: dismissResourceUploads,
     remove: removeResource,
     getSignedUrl,
@@ -493,6 +494,7 @@ export function WorkspaceOverviewClient() {
             loading={!(ready && resourcesReady)}
             uploads={resourceUploads}
             onUpload={handleUploadResources}
+            onAddFromDrive={addFromDrive}
             onDismissUploads={dismissResourceUploads}
             onDelete={handleDeleteResource}
             getSignedUrl={getSignedUrl}

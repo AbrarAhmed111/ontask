@@ -82,7 +82,9 @@ export type ClientProjectPayload = {
         file_name: string
         file_type: string
         file_size: number
-        storage_path: string
+        storage_path: string | null
+        // Absent until the Google migration is applied.
+        external_url?: string | null
         created_at: string
       }[]
     | null
@@ -134,7 +136,8 @@ export const readClientProject = (data: ClientProjectPayload) => ({
       fileName: file.file_name,
       fileType: file.file_type,
       fileSize: file.file_size,
-      storagePath: file.storage_path,
+      storagePath: file.storage_path ?? '',
+      externalUrl: file.external_url ?? null,
       createdAt: file.created_at,
     })) ?? null,
 })

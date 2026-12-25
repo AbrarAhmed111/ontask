@@ -52,9 +52,12 @@ export function ResourcePreview({
   getSignedUrl: (storagePath: string) => Promise<string | null>
 }) {
   const kind = getPreviewKind(resource.fileName, resource.fileType)
-  const label = resourceTypeLabel(resource.fileName)
+  const label = resourceTypeLabel(resource.fileName, resource.fileType)
   const [ref, inView] = useInView<HTMLDivElement>()
-  const content = canPreviewContent(kind, resource.fileSize)
+  // Nothing of a file in Google Drive can be read here.
+  const content = resource.externalUrl
+    ? null
+    : canPreviewContent(kind, resource.fileSize)
   const fetchProps = { resource, kind, label, inView, getSignedUrl }
 
   return (

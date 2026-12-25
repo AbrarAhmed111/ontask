@@ -1,16 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { Download, Eye, Loader2, Trash2 } from 'lucide-react'
+import { Download, ExternalLink, Eye, Loader2, Trash2 } from 'lucide-react'
+import { openFile } from '@/components/resources/openFile'
 import { ResourcePreview } from '@/components/resources/ResourcePreview'
 import {
   formatFileSize,
-  resourcePreviewUrl,
   resourceTypeLabel,
   SignedUrlGetter,
 } from '@/lib/resources'
 import { timeAgo } from '@/lib/time'
-import { showErrorToast } from '@/lib/toast'
 import { WorkspaceMember, WorkspaceResource } from '@/types/workspace'
 
 const ACTION_BASE =
@@ -42,33 +41,13 @@ export function ResourceCard({
 }) {
   const [busy, setBusy] = useState<'preview' | 'download' | null>(null)
 
-  const openFile = async (mode: 'preview' | 'download') => {
+  const inDrive = Boolean(resource.externalUrl)
+
+  const open = async (mode: 'preview' | 'download') => {
     if (busy) return
     setBusy(mode)
-    const url = await getSignedUrl(
-      resource.storagePath,
-      mode === 'download' ? { download: resource.fileName } : undefined,
-    )
+    await openFile(resource, getSignedUrl, mode)
     setBusy(null)
-    if (!url) {
-      showErrorToast(
-        mode === 'download'
-          ? "Couldn't download the file."
-          : "Couldn't open the file.",
-      )
-      return
-    }
-    const link = document.createElement('a')
-    link.href =
-      mode === 'preview'
-        ? resourcePreviewUrl(url, resource.fileName, resource.fileType)
-        : url
-    if (mode === 'download') link.download = resource.fileName
-    else link.target = '_blank'
-    link.rel = 'noreferrer'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
   }
 
   return (
@@ -77,8 +56,12 @@ export function ResourceCard({
           Preview button below is the keyboard/screen-reader route, so this
           isn't a second tab stop doing the same thing. */}
       <div
-        onClick={() => void openFile('preview')}
-        title={`Preview ${resource.fileName}`}
+        onClick={() => void open('preview')}
+        title={
+          inDrive
+            ? `Open ${resource.fileName} in Google Drive`
+            : `Preview ${resource.fileName}`
+        }
         className="cursor-pointer border-b border-line/70"
       >
         <ResourcePreview resource={resource} getSignedUrl={getSignedUrl} />
@@ -93,8 +76,8 @@ export function ResourceCard({
             {resource.fileName}
           </p>
           <p className="mt-0.5 truncate text-[11px] font-medium text-muted">
-            {resourceTypeLabel(resource.fileName)} ·{' '}
-            {formatFileSize(resource.fileSize)}
+            {resourceTypeLabel(resource.fileName, resource.fileType)} ·{' '}
+            {inDrive ? 'Google Drive' : formatFileSize(resource.fileSize)}
           </p>
           <p className="mt-0.5 truncate text-[10px] text-muted/80">
             {uploader?.fullName || uploader?.email || 'Someone'} ·{' '}
@@ -105,32 +88,40 @@ export function ResourceCard({
         <div className="mt-auto flex min-w-0 items-center gap-1.5">
           <button
             type="button"
-            aria-label={`Preview ${resource.fileName}`}
+            aria-label={
+              inDrive
+                ? `Open ${resource.fileName} in Google Drive`
+                : `Preview ${resource.fileName}`
+            }
             disabled={busy !== null}
-            onClick={() => void openFile('preview')}
+            onClick={() => void open('preview')}
             className={`${ACTION_BASE} ${ACTION_ACCENT} min-w-0 flex-1 gap-1 px-2 text-[11px] font-semibold`}
           >
             {busy === 'preview' ? (
               <Loader2 size={12} className="shrink-0 animate-spin" />
+            ) : inDrive ? (
+              <ExternalLink size={12} className="shrink-0" />
             ) : (
               <Eye size={12} className="shrink-0" />
             )}
-            <span className="truncate">Preview</span>
+            <span className="truncate">{inDrive ? 'Open' : 'Preview'}</span>
           </button>
-          <button
-            type="button"
-            aria-label={`Download ${resource.fileName}`}
-            title="Download"
-            disabled={busy !== null}
-            onClick={() => void openFile('download')}
-            className={`${ACTION_BASE} ${ACTION_ACCENT} w-8 shrink-0`}
-          >
-            {busy === 'download' ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <Download size={13} />
-            )}
-          </button>
+          {!inDrive && (
+            <button
+              type="button"
+              aria-label={`Download ${resource.fileName}`}
+              title="Download"
+              disabled={busy !== null}
+              onClick={() => void open('download')}
+              className={`${ACTION_BASE} ${ACTION_ACCENT} w-8 shrink-0`}
+            >
+              {busy === 'download' ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Download size={13} />
+              )}
+            </button>
+          )}
           {canDelete && (
             <button
               type="button"
