@@ -68,7 +68,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 // `?github_choose=<signed list>`: after authorizing, the callback found several
 // GitHub accounts with the OnTask app that this GitHub user can access, and the
-// owner picks one. Read once, then dropped from the URL. Its own component so
+// person picks one. Read once, then dropped from the URL. Its own component so
 // `useSearchParams` sits inside its own Suspense boundary.
 function InstallationChoiceFromUrl({
   onChoice,
@@ -128,7 +128,7 @@ export function GithubIntegrationOffCard({
           )
         ) : (
           <p className="text-[10px] leading-4 text-muted">
-            Only the workspace owner can turn Development on.
+            The Owner or an Admin can turn Development on.
           </p>
         )}
       </div>
@@ -138,7 +138,7 @@ export function GithubIntegrationOffCard({
 
 type GithubHook = ReturnType<typeof useWorkspaceGithub>
 
-// One linked GitHub account: its repositories, status and what the owner can
+// One linked GitHub account: its repositories, status and what an Admin can
 // change about it. Keeps its own busy/error state, so one account's work never
 // blocks another's.
 function AccountSection({
@@ -476,7 +476,7 @@ function AccountSection({
 // renders it keyed by workspace, so nothing carries over from another one).
 // A workspace can link several GitHub accounts (or organisations); each one
 // shows its own repositories. Every member can see what is tracked; only the
-// owner links accounts, picks repositories or disconnects -- the server routes
+// Owner and Admins link accounts, pick repositories or disconnect -- the server routes
 // check that again. Linking goes through GitHub's authorize screen and, only if
 // needed, installing the OnTask app; no token is ever pasted or stored.
 export function GithubIntegrationCard({
@@ -599,7 +599,7 @@ export function GithubIntegrationCard({
             </a>
           ) : (
             <p className="text-[10px] text-muted">
-              Only the workspace owner can connect GitHub.
+              The Owner or an Admin can connect GitHub.
             </p>
           )}
         </div>

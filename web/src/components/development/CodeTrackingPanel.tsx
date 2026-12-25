@@ -204,7 +204,7 @@ export function CodeTrackingPanel({
             ) : (
               <p className="text-[11px] leading-5 text-muted">
                 GitHub isn&apos;t connected to this workspace yet, so the branch
-                can&apos;t be tracked. The workspace owner can connect a
+                can&apos;t be tracked. The Owner or an Admin can connect a
                 repository in Settings.
               </p>
             ))}

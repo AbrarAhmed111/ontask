@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import { connectStateSecret } from '@/lib/integrations/github/githubApp'
 import { decodeInstallationChoice } from '@/lib/integrations/github/signatures'
-import { requireWorkspaceOwner } from '@/lib/integrations/github/routeAuth'
+import { requireWorkspaceAdmin } from '@/lib/integrations/github/routeAuth'
 import { connectWorkspaceInstallation } from '@/lib/integrations/github/connectWorkspace'
 
-// The owner picks which GitHub account's installation this workspace uses,
+// The Owner or an Admin picks which GitHub account's installation this workspace uses,
 // when their GitHub user can access more than one (the callback sent them to
 // Settings with a signed list). The installation id from the browser is only
 // accepted if it is in that list, and the list only for the same OnTask user
@@ -15,8 +15,8 @@ export async function POST(request: Request) {
     installationId?: number
     token?: string
   } | null
-  const owner = await requireWorkspaceOwner(body?.workspaceId)
-  if (owner instanceof NextResponse) return owner
+  const admin = await requireWorkspaceAdmin(body?.workspaceId)
+  if (admin instanceof NextResponse) return admin
 
   const choice = decodeInstallationChoice(
     connectStateSecret(),
@@ -24,8 +24,8 @@ export async function POST(request: Request) {
   )
   if (
     !choice ||
-    choice.userId !== owner.userId ||
-    choice.workspaceId !== owner.workspace.id
+    choice.userId !== admin.userId ||
+    choice.workspaceId !== admin.workspace.id
   ) {
     return NextResponse.json(
       { error: 'This choice has expired. Connect GitHub again.' },
@@ -41,8 +41,8 @@ export async function POST(request: Request) {
 
   try {
     const result = await connectWorkspaceInstallation({
-      workspaceId: owner.workspace.id,
-      userId: owner.userId,
+      workspaceId: admin.workspace.id,
+      userId: admin.userId,
       installationId: body!.installationId!,
     })
     if (!result.ok) {

@@ -4,7 +4,7 @@ import {
   getInstallation,
   listInstallationRepositories,
 } from '@/lib/integrations/github/githubApp'
-import { requireWorkspaceOwner } from '@/lib/integrations/github/routeAuth'
+import { requireWorkspaceAdmin } from '@/lib/integrations/github/routeAuth'
 import { isMissingRepositoryTable } from '@/lib/integrations/github/repositoryList'
 
 type InstallationChoice =
@@ -56,11 +56,11 @@ function requestedInstallation(value: string | number | null | undefined) {
 // afterwards.
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
-  const owner = await requireWorkspaceOwner(params.get('workspace_id'))
-  if (owner instanceof NextResponse) return owner
+  const admin = await requireWorkspaceAdmin(params.get('workspace_id'))
+  if (admin instanceof NextResponse) return admin
 
   const choice = await installationFor(
-    owner.workspace.id,
+    admin.workspace.id,
     requestedInstallation(params.get('installation_id')),
   )
   if (!choice.ok) {
@@ -92,8 +92,8 @@ export async function POST(request: Request) {
     repositoryId?: number
     remove?: boolean
   } | null
-  const owner = await requireWorkspaceOwner(body?.workspaceId)
-  if (owner instanceof NextResponse) return owner
+  const admin = await requireWorkspaceAdmin(body?.workspaceId)
+  if (admin instanceof NextResponse) return admin
 
   const service = createServiceRoleClient()
 
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     const { error } = await service
       .from('workspace_github_repositories')
       .delete()
-      .eq('workspace_id', owner.workspace.id)
+      .eq('workspace_id', admin.workspace.id)
       .eq('repository_id', body.repositoryId)
     if (error) {
       console.error('[GitHub] Removing the repository failed:', error)
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
   }
 
   const choice = await installationFor(
-    owner.workspace.id,
+    admin.workspace.id,
     requestedInstallation(body?.installationId),
   )
   if (!choice.ok) {
@@ -140,13 +140,13 @@ export async function POST(request: Request) {
       .from('workspace_github_repositories')
       .upsert(
         {
-          workspace_id: owner.workspace.id,
+          workspace_id: admin.workspace.id,
           installation_id: installationId,
           repository_id: repository.id,
           repository_full_name: repository.fullName,
           repository_url: repository.htmlUrl,
           status: 'connected',
-          added_by: owner.userId,
+          added_by: admin.userId,
         },
         { onConflict: 'workspace_id,repository_id' },
       )
@@ -159,7 +159,7 @@ export async function POST(request: Request) {
             repository_url: repository.htmlUrl,
             status: 'connected',
           })
-          .eq('workspace_id', owner.workspace.id)
+          .eq('workspace_id', admin.workspace.id)
           .eq('installation_id', installationId)
       : { error: addError }
     if (error) {

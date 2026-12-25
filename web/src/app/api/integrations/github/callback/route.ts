@@ -9,7 +9,7 @@ import {
   decodeConnectState,
   encodeInstallationChoice,
 } from '@/lib/integrations/github/signatures'
-import { requireWorkspaceOwner } from '@/lib/integrations/github/routeAuth'
+import { requireWorkspaceAdmin } from '@/lib/integrations/github/routeAuth'
 import {
   STATE_COOKIE,
   STATE_COOKIE_OPTIONS,
@@ -33,7 +33,7 @@ import { getBaseUrl } from '@/lib/integrations/slack/slackUrl'
 //     dropped. An installation id from the URL is used only if it is in that
 //     list.
 //
-// Then: one accessible installation -> connected; several -> the owner picks
+// Then: one accessible installation -> connected; several -> they pick
 // one (signed list, api/integrations/github/installation); none -> on to
 // installing the app.
 export async function GET(request: NextRequest) {
@@ -58,9 +58,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${base}/workspaces?github_error=expired`)
   }
 
-  const owner = await requireWorkspaceOwner(urlState.workspaceId)
-  if (owner instanceof NextResponse) return owner
-  const settingsUrl = `${base}/workspaces/${owner.workspace.slug}/settings`
+  const admin = await requireWorkspaceAdmin(urlState.workspaceId)
+  if (admin instanceof NextResponse) return admin
+  const settingsUrl = `${base}/workspaces/${admin.workspace.slug}/settings`
   const done = (query: string) => {
     // Back on the Integrations tab, where the GitHub card is.
     const response = NextResponse.redirect(
@@ -75,8 +75,8 @@ export async function GET(request: NextRequest) {
   const fail = (reason: string) =>
     done(`github_error=${encodeURIComponent(reason)}`)
 
-  if (owner.userId !== urlState.userId) return fail('different_user')
-  const workspaceId = owner.workspace.id
+  if (admin.userId !== urlState.userId) return fail('different_user')
+  const workspaceId = admin.workspace.id
   const userId = urlState.userId
   const state = rawState
   const finish = async (id: number) => {

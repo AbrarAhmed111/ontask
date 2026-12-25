@@ -72,15 +72,16 @@ function DetailBlock({ label, value }: { label: string; value: ReactNode }) {
 //
 //  - Workspace details (name, timezone, Daily Report time, accent): a property
 //    of the workspace, stored on its row and shared by everyone in it. Only
-//    the owner can edit them (`canManage`); everyone else sees them read-only.
+//    the Owner and Admins can edit them (`canManage`); everyone else sees them
+//    read-only.
 //  - Your preferences (appearance, completion sound): a property of the
 //    person on this device, kept in localStorage. Available to every member.
 //
 // Plus "Help & guidance", which replays this workspace's onboarding tour.
 //
-// The Daily Report switch is a property of the workspace too (owner only), but
-// it is a plain on/off with an immediate effect, so it has its own card and
-// saves on the spot rather than going through the Edit dialog.
+// The Daily Report switch is a property of the workspace too (Owner and Admins
+// only), but it is a plain on/off with an immediate effect, so it has its own
+// card and saves on the spot rather than going through the Edit dialog.
 //
 // A personal workspace keeps its fixed name and has no description.
 export function WorkspaceSettingsSection({
@@ -104,7 +105,7 @@ export function WorkspaceSettingsSection({
   error?: string | null
   workspace: Workspace | null
   isPersonal?: boolean
-  // Whether to offer editing the workspace itself (owner only).
+  // Whether to offer editing the workspace itself (Owner and Admins).
   canManage: boolean
   preferences: {
     ready: boolean
@@ -127,7 +128,7 @@ export function WorkspaceSettingsSection({
     saving: boolean
     onDevelopmentChange: (enabled: boolean) => void
   }
-  // The workspace's Events switches (owner only); shared workspaces only.
+  // The workspace's Events switches (Owner and Admins); shared workspaces only.
   // Omit to leave the tab out.
   events?: { saving: boolean; onChange: (patch: WorkspacePatch) => void }
   // The signed-in user's own notification preferences (a user setting, the
@@ -306,7 +307,7 @@ export function WorkspaceSettingsSection({
             />
             <p className="text-[10px] leading-4 text-muted">
               {!canManage
-                ? 'Only the workspace owner can change this.'
+                ? 'The Owner or an Admin can change this.'
                 : workspace.dailyReportsEnabled
                   ? 'Turning this off hides the Daily Report and stops new reports. Reports already written are kept.'
                   : 'Turn this on to start receiving a Daily Report. Reports already written are kept, and nothing is written for the time it was off.'}
@@ -331,7 +332,7 @@ export function WorkspaceSettingsSection({
               />
               <p className="text-[10px] leading-4 text-muted">
                 {!canManage
-                  ? 'Only the workspace owner can change this.'
+                  ? 'The Owner or an Admin can change this.'
                   : workspace.developmentEnabled
                     ? 'Turning this off hides Development from the workspace. Development Tasks and their tracking are kept, and come back when it is turned on again.'
                     : 'Tasks, Goals, Resources, Activity and Notifications are always on.'}
@@ -404,7 +405,7 @@ export function WorkspaceSettingsSection({
               )}
               <p className="text-[10px] leading-4 text-muted">
                 {!canManage
-                  ? 'Only the workspace owner can change this.'
+                  ? 'The Owner or an Admin can change this.'
                   : workspace.eventsEnabled
                     ? 'Turning Events off hides the page and stops every reminder here. Events are kept and come back when it is turned on again.'
                     : 'Events are kept while this is off; nobody is reminded about them.'}

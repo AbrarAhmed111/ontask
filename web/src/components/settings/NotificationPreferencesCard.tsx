@@ -81,8 +81,8 @@ export function NotificationPreferencesView({
       ) : (
         <div className="space-y-6 px-5 py-4">
           <p className="text-xs leading-5 text-muted">
-            What you personally receive, in every workspace. Workspace owners
-            decide what a workspace sends; you decide what reaches you.
+            What you personally receive, in every workspace. The Owner and
+            Admins decide what a workspace sends; you decide what reaches you.
           </p>
 
           <section>

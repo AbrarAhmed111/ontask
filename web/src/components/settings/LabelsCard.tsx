@@ -21,7 +21,7 @@ const INPUT_CLASS =
   'min-w-0 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15'
 
 // The workspace's task labels. Everyone can add one; renaming, recolouring and
-// deleting change other people's tasks, so those are the owner's.
+// deleting change other people's tasks, so those take a permission.
 export function LabelsCard({
   workspaceId,
   userId,
@@ -115,8 +115,8 @@ export function LabelsCard({
             {!isPersonal && (
               <p className="text-[11px] text-muted">
                 {canManage
-                  ? 'Anyone in the workspace can add labels. Only you can change or delete them.'
-                  : 'Anyone can add labels. The workspace owner can change or delete them.'}
+                  ? 'Anyone in the workspace can add labels. Changing or deleting one changes it on every task.'
+                  : 'Anyone can add labels. Changing or deleting them is up to an Admin.'}
               </p>
             )}
           </>

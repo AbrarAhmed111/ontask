@@ -6,14 +6,14 @@ import {
   installUrl,
 } from '@/lib/integrations/github/githubApp'
 import { encodeConnectState } from '@/lib/integrations/github/signatures'
-import { requireWorkspaceOwner } from '@/lib/integrations/github/routeAuth'
+import { requireWorkspaceAdmin } from '@/lib/integrations/github/routeAuth'
 import {
   STATE_COOKIE,
   STATE_COOKIE_OPTIONS,
 } from '@/lib/integrations/github/connectWorkspace'
 import { getBaseUrl } from '@/lib/integrations/slack/slackUrl'
 
-// Step 1 of connecting GitHub to THIS workspace (workspace_id, owner only).
+// Step 1 of connecting GitHub to THIS workspace (workspace_id; Owner and Admins only).
 // The signed state names the workspace; everything after trusts only that.
 //
 // Default: GitHub's OAuth authorize screen. It works whether or not the app is
@@ -23,13 +23,13 @@ import { getBaseUrl } from '@/lib/integrations/slack/slackUrl'
 // another account or organisation.
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
-  const owner = await requireWorkspaceOwner(params.get('workspace_id'))
-  if (owner instanceof NextResponse) return owner
+  const admin = await requireWorkspaceAdmin(params.get('workspace_id'))
+  if (admin instanceof NextResponse) return admin
 
   try {
     const state = encodeConnectState(connectStateSecret(), {
-      userId: owner.userId,
-      workspaceId: owner.workspace.id,
+      userId: admin.userId,
+      workspaceId: admin.workspace.id,
       issuedAt: Date.now(),
     })
     const destination =

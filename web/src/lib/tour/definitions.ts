@@ -163,7 +163,7 @@ const DEVELOPMENT_TOUR: TourDefinition = {
       target: 'dev-connection',
       title: 'Connected repository',
       description:
-        'The workspace owner connects one GitHub repository in Settings. Its branches and Pull Requests are what OnTask watches.',
+        'The Owner or an Admin connects one GitHub repository in Settings. Its branches and Pull Requests are what OnTask watches.',
     },
     {
       target: 'dev-branch-name',

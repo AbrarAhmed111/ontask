@@ -1,18 +1,19 @@
 import { NextResponse } from 'next/server'
+import { isAdminRole } from '@/lib/access'
 import { createClient } from '@/lib/supabase/server'
 
-type OwnerContext = {
+type AdminContext = {
   userId: string
   workspace: { id: string; slug: string; type: string }
 }
 
-// The GitHub connection is configured only by the workspace owner, and only
+// The GitHub connection is configured only by the Owner and Admins, and only
 // for a shared workspace (the Development module doesn't exist in a personal
 // one). Checked with the caller's own session, so row-level security decides
 // what they can see before the role is even read.
-export async function requireWorkspaceOwner(
+export async function requireWorkspaceAdmin(
   workspaceId: string | null | undefined,
-): Promise<OwnerContext | NextResponse> {
+): Promise<AdminContext | NextResponse> {
   if (!workspaceId) {
     return NextResponse.json(
       { error: 'workspace_id is required' },
@@ -41,9 +42,9 @@ export async function requireWorkspaceOwner(
       .maybeSingle(),
   ])
 
-  if (!workspace || member?.role !== 'owner') {
+  if (!workspace || !isAdminRole(member?.role)) {
     return NextResponse.json(
-      { error: 'Only the workspace owner can manage the GitHub connection.' },
+      { error: 'Only the Owner or an Admin can manage the GitHub connection.' },
       { status: 403 },
     )
   }

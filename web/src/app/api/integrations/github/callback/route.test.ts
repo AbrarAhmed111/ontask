@@ -15,9 +15,9 @@ const USER = 'user-1'
 const WS_A = { id: 'ws-a', slug: 'team-a', type: 'shared' }
 const WS_B = { id: 'ws-b', slug: 'team-b', type: 'shared' }
 
-const requireWorkspaceOwner = vi.fn()
+const requireWorkspaceAdmin = vi.fn()
 vi.mock('@/lib/integrations/github/routeAuth', () => ({
-  requireWorkspaceOwner: (id: string) => requireWorkspaceOwner(id),
+  requireWorkspaceAdmin: (id: string) => requireWorkspaceAdmin(id),
 }))
 
 const listUserInstallations = vi.fn()
@@ -62,8 +62,8 @@ function callback(
 const location = (response: Response) => response.headers.get('location') ?? ''
 
 beforeEach(() => {
-  requireWorkspaceOwner.mockReset()
-  requireWorkspaceOwner.mockImplementation(async (id: string) => ({
+  requireWorkspaceAdmin.mockReset()
+  requireWorkspaceAdmin.mockImplementation(async (id: string) => ({
     userId: USER,
     workspace: id === WS_A.id ? WS_A : WS_B,
   }))
@@ -76,7 +76,7 @@ describe('GitHub connect callback — workspace scoping', () => {
   it('connects the workspace named in the signed state (B), and only B', async () => {
     listUserInstallations.mockResolvedValue([{ id: 77, account: 'abrar' }])
     const response = await callback({ code: 'c', state: stateFor(WS_B.id) })
-    expect(requireWorkspaceOwner).toHaveBeenCalledWith(WS_B.id)
+    expect(requireWorkspaceAdmin).toHaveBeenCalledWith(WS_B.id)
     expect(connectWorkspaceInstallation).toHaveBeenCalledTimes(1)
     expect(connectWorkspaceInstallation).toHaveBeenCalledWith({
       workspaceId: WS_B.id,
@@ -108,8 +108,8 @@ describe('GitHub connect callback — workspace scoping', () => {
     expect(listUserInstallations).not.toHaveBeenCalled()
   })
 
-  it('stops at the owner check (a non-owner gets its 403)', async () => {
-    requireWorkspaceOwner.mockResolvedValue(
+  it('stops at the role check (a plain Member gets its 403)', async () => {
+    requireWorkspaceAdmin.mockResolvedValue(
       NextResponse.json({ error: 'no' }, { status: 403 }),
     )
     const response = await callback({ code: 'c', state: stateFor(WS_B.id) })

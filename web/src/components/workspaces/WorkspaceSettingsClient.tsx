@@ -40,7 +40,7 @@ export function WorkspaceSettingsClient() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { requestReplay } = useTour()
-  const { workspace, ready, isOwner, isPersonal, updateWorkspace, user } =
+  const { workspace, ready, isAdmin, can, isPersonal, updateWorkspace, user } =
     useWorkspaceDetail()
   const { settings, ready: settingsReady, updateSettings } = useSettings()
   const [editing, setEditing] = useState(false)
@@ -137,7 +137,7 @@ export function WorkspaceSettingsClient() {
         error={settingsError}
         workspace={workspace}
         isPersonal={isPersonal}
-        canManage={isOwner}
+        canManage={isAdmin}
         preferences={{
           ready: settingsReady,
           soundEnabled: settings.soundEnabled,
@@ -169,7 +169,7 @@ export function WorkspaceSettingsClient() {
               workspaceId={workspace.id}
               userId={user.id}
               isPersonal={isPersonal}
-              canManage={isOwner}
+              canManage={can('manage_library')}
             />
           )
         }
@@ -186,7 +186,7 @@ export function WorkspaceSettingsClient() {
         }}
       />
 
-      {editing && isOwner && workspace && (
+      {editing && isAdmin && workspace && (
         <EditWorkspaceModal
           workspace={workspace}
           isPersonal={isPersonal}

@@ -60,7 +60,7 @@ describe('WorkspaceSettingsSection', () => {
     expect(html).toContain('space-y-5')
   })
 
-  it('offers editing the workspace to its owner only', () => {
+  it('offers editing the workspace only to those who manage it', () => {
     expect(render({ canManage: true })).toContain('>Edit<')
     expect(render({ canManage: false })).not.toContain('>Edit<')
   })
@@ -260,7 +260,7 @@ describe('WorkspaceSettingsSection — Daily Reports', () => {
     expect(html).toContain('Turn this on to start receiving a Daily Report')
   })
 
-  it('lets the owner change it, and only the owner', () => {
+  it('lets those who manage the workspace change it, and nobody else', () => {
     const disabledFor = (canManage: boolean) => {
       const html = renderDaily({ canManage })
       // the only checkbox that is disabled here is the Daily Reports one
@@ -269,7 +269,7 @@ describe('WorkspaceSettingsSection — Daily Reports', () => {
     expect(disabledFor(true)).toBe(false)
     expect(disabledFor(false)).toBe(true)
     expect(renderDaily({ canManage: false })).toContain(
-      'Only the workspace owner can change this.',
+      'The Owner or an Admin can change this.',
     )
   })
 
@@ -309,7 +309,7 @@ describe('WorkspaceSettingsSection — Modules', () => {
       activeTab: 'modules-settings',
     })
     expect(html).toMatch(/type="checkbox"[^>]*disabled/)
-    expect(html).toContain('Only the workspace owner can change this.')
+    expect(html).toContain('The Owner or an Admin can change this.')
   })
 
   it('has no Modules card in a personal workspace', () => {
@@ -330,7 +330,7 @@ describe('WorkspaceSettingsSection — Modules', () => {
     })
     expect(off).toContain('GitHub')
     expect(off).toContain('Development is off for this workspace')
-    expect(off).toContain('Only the workspace owner can turn Development on.')
+    expect(off).toContain('The Owner or an Admin can turn Development on.')
     const owner = render({
       modules,
       canManage: true,
@@ -338,7 +338,7 @@ describe('WorkspaceSettingsSection — Modules', () => {
       activeTab: 'integrations-settings',
     })
     expect(owner).toContain('Go to Modules')
-    expect(owner).not.toContain('Only the workspace owner')
+    expect(owner).not.toContain('The Owner or an Admin')
     const on = render({
       modules,
       workspace: workspace({ developmentEnabled: true }),
@@ -372,7 +372,7 @@ describe('WorkspaceSettingsSection: Events and Notifications', () => {
       activeTab: 'events-settings',
     })
     expect(html).toMatch(/type="checkbox"[^>]*disabled/)
-    expect(html).toContain('Only the workspace owner can change this.')
+    expect(html).toContain('The Owner or an Admin can change this.')
   })
 
   it('hides the other switches while Events is off', () => {

@@ -296,7 +296,7 @@ export const ATTENTION_NEXT_STEPS: Record<AttentionReason, string> = {
   pr_closed:
     'Open a new Pull Request from the branch (or reopen this one) when the work is ready.',
   repository_inaccessible:
-    'The workspace owner can grant the OnTask GitHub App access to the repository again, or connect another one in Settings.',
+    'The Owner or an Admin can grant the OnTask GitHub App access to the repository again, or connect another one in Settings.',
 }
 
 type ConnectionForAttention = Pick<

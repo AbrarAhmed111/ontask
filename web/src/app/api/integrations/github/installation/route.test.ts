@@ -8,9 +8,9 @@ import { encodeInstallationChoice } from '@/lib/integrations/github/signatures'
 const SECRET = 'client-secret'
 const USER = 'user-1'
 
-const requireWorkspaceOwner = vi.fn()
+const requireWorkspaceAdmin = vi.fn()
 vi.mock('@/lib/integrations/github/routeAuth', () => ({
-  requireWorkspaceOwner: (id: string) => requireWorkspaceOwner(id),
+  requireWorkspaceAdmin: (id: string) => requireWorkspaceAdmin(id),
 }))
 vi.mock('@/lib/integrations/github/githubApp', () => ({
   connectStateSecret: () => SECRET,
@@ -43,8 +43,8 @@ const pick = (body: Record<string, unknown>) =>
   )
 
 beforeEach(() => {
-  requireWorkspaceOwner.mockReset()
-  requireWorkspaceOwner.mockImplementation(async (id: string) => ({
+  requireWorkspaceAdmin.mockReset()
+  requireWorkspaceAdmin.mockImplementation(async (id: string) => ({
     userId: USER,
     workspace: { id, slug: id, type: 'shared' },
   }))

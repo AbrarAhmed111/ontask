@@ -340,7 +340,7 @@ export function SlackIntegrationCard({
             </button>
           ) : (
             <p className="text-[10px] text-muted">
-              Only workspace owners and admins can connect Slack.
+              The Owner or an Admin can connect Slack.
             </p>
           )}
         </div>

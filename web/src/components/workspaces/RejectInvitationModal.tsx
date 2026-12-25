@@ -43,7 +43,7 @@ export function RejectInvitationModal({
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <label className="block text-xs font-semibold text-muted">
-          Reason (optional, shown to the workspace owner)
+          Reason (optional, shown to those who can invite people there)
           <textarea
             value={reason}
             onChange={event => setReason(event.target.value)}
