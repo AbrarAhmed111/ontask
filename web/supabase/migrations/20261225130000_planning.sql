@@ -427,6 +427,8 @@ as $$
       t.workspace_id, t.updated_at, t.status in ('completed', 'skipped') as is_over
     from mine join public.workspace_tasks t on t.workspace_id = mine.id
     left join public.goals g on g.id = t.goal_id
+    -- One put away with "Clear completed" is on no page a result could open.
+    where t.completed_cleared_at is null
     union all
     select 'goal', g.id, g.name, g.status, g.id, null, g.workspace_id, g.updated_at,
       g.status <> 'active'

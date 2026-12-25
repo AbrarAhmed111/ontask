@@ -311,6 +311,12 @@ select pg_temp.check(pg_temp.found('nothing like this') is null, 'S6 no match, n
 select pg_temp.check((select count(*) between 10 and 20 from public.search_my_workspaces()), 'S7 with no query, recent items');
 select pg_temp.check((select count(*) = 2 from public.search_my_workspaces('', 2)), 'S8 the limit');
 select pg_temp.check((select count(*) = 1 from public.search_my_workspaces('', -5)), 'S9 a silly limit');
+reset role;
+insert into public.workspace_tasks (workspace_id, title, status, created_by, completed_at, completed_cleared_at) values
+  (pg_temp.tid('ws'), 'Zebra done', 'completed', pg_temp.tid('amy'), now(), null),
+  (pg_temp.tid('ws'), 'Zebra cleared', 'completed', pg_temp.tid('amy'), now(), now());
+select pg_temp.act('amy');
+select pg_temp.check(pg_temp.found('zebra') = 'task:Zebra done', 'S9b a finished task until it is cleared');
 select pg_temp.act('ben');
 select pg_temp.check(pg_temp.found('dentist') is null, 'S10 amy''s personal event is amy''s');
 select pg_temp.act('out');
