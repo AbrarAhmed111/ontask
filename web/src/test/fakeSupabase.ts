@@ -85,6 +85,7 @@ export function createFakeSupabase() {
       },
       // Accepted, not applied: no test depends on a time window.
       gte: () => builder,
+      gt: () => builder,
       order: () => builder,
       limit: () => builder,
       range: () => builder,
