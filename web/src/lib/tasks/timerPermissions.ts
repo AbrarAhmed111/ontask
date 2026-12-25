@@ -36,8 +36,15 @@ export function canReopenTask(
   task: Pick<WorkspaceTask, 'assignedTo' | 'status' | 'collaborators'>,
   actor: Pick<TimerActor, 'userId' | 'isPersonal'>,
 ): boolean {
-  if (task.status !== 'completed' && task.status !== 'skipped') return false
-  return canControlTimer(task, actor)
+  if (!canControlTimer(task, actor)) return false
+  // On a shared task each person reopens their own part, which can be finished
+  // while the task is still going.
+  const status =
+    task.collaborators?.find(
+      collaborator =>
+        collaborator.userId === actor.userId && collaborator.removedAt === null,
+    )?.participationStatus ?? task.status
+  return status === 'completed' || status === 'skipped'
 }
 
 // The owner's separate override for someone else's running timer. It can only

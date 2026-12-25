@@ -3,6 +3,7 @@ import {
   TimerActor,
   canControlTimer,
   canEmergencyStop,
+  canReopenTask,
   timerLockReason,
 } from '@/lib/tasks/timerPermissions'
 import type { WorkspaceTask } from '@/types/workspace'
@@ -126,6 +127,39 @@ describe('timerLockReason', () => {
   it('names the assignee rule when someone else holds the timer', () => {
     expect(timerLockReason(task('alice'), member('bob'))).toMatch(
       /only the assigned member/i,
+    )
+  })
+})
+
+describe('canReopenTask', () => {
+  const shared = (
+    status: WorkspaceTask['status'],
+    own: WorkspaceTask['status'],
+  ) => ({
+    ...task('alice', status),
+    collaborators: [
+      { userId: 'alice', participationStatus: own, removedAt: null },
+      { userId: 'bob', participationStatus: 'working', removedAt: null },
+    ] as WorkspaceTask['collaborators'],
+  })
+
+  it('reopens a finished task for the people on it', () => {
+    expect(canReopenTask(task('alice', 'completed'), member('alice'))).toBe(
+      true,
+    )
+    expect(canReopenTask(task('alice', 'completed'), member('bob'))).toBe(false)
+    expect(canReopenTask(task('alice', 'paused'), member('alice'))).toBe(false)
+  })
+
+  it('reopens a part that is done while the task goes on', () => {
+    expect(canReopenTask(shared('working', 'completed'), member('alice'))).toBe(
+      true,
+    )
+    expect(canReopenTask(shared('working', 'paused'), member('alice'))).toBe(
+      false,
+    )
+    expect(canReopenTask(shared('working', 'completed'), member('bob'))).toBe(
+      false,
     )
   })
 })
