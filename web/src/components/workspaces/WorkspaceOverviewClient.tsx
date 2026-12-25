@@ -339,7 +339,7 @@ export function WorkspaceOverviewClient() {
       <div className="space-y-8">
         {/* The next event and its countdown; renders nothing when the owner
           has it off (or, in the Personal Workspace, when nothing is coming). */}
-        <UpcomingEventCard key={workspaceId} />
+        <UpcomingEventCard key={`event-${workspaceId}`} />
 
         <TaskBlockerActionsContext.Provider value={blockerActions}>
           <WorkspaceTasksSection
@@ -405,7 +405,10 @@ export function WorkspaceOverviewClient() {
 
         {/* Only renders while the workspace has the Development module on (or
           while the Development tour shows its sample board). */}
-        <WorkspaceDevelopmentSection key={workspaceId} goals={goals} />
+        <WorkspaceDevelopmentSection
+          key={`development-${workspaceId}`}
+          goals={goals}
+        />
 
         <WorkspaceResourcesSection
           ready={ready && resourcesReady}
