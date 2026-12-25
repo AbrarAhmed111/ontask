@@ -262,6 +262,36 @@ plan. It is set in the add/edit form and shown on the task's card.
 - **Saved views** keep a set of filters under a name. A view is private unless
   you share it with the workspace; "Me" in a shared view means whoever opens it.
 
+### Planning Pages
+
+- **Tasks** (every workspace) shows all tasks, in and out of Goals, as a
+  **Board** or a **Calendar**, with the filters and saved views above.
+  - The board's columns are To do, In progress, Blocked and Done. They come from
+    the task's status, so dragging a card is the same as pressing Start, Finish
+    or Continue, with the same rules: only people on a task may move it, or
+    anyone when nobody is assigned. A card that can't be moved says why.
+  - The calendar shows a month or a week with due tasks and events. Dragging a
+    task to another day changes its due date and keeps its time.
+- **Today** (Personal Workspace) lists what is overdue, due today and not
+  planned yet, from every workspace you belong to, beside a timeline of the day
+  with your events. Drag a task onto the timeline, or across empty time, to set
+  time aside. A time block never starts a timer or changes a due date, and only
+  you can see it.
+- **My Work** (Personal Workspace) lists every open task you are on in all your
+  workspaces, grouped by due date, workspace or priority.
+- **Private notes** — a second tab, "Only you", in a task's notes, and loose
+  notes on Today. Nobody else can read them, the workspace owner included, and
+  they never reach activity, reports, Slack or the AI.
+- **Templates** — save a task, or a Goal with its tasks and subtasks, and start
+  new ones from it. A template keeps the plan, not the people, exact dates or
+  progress; a due date becomes a number of days. The creator and the workspace
+  owner can rename or delete it.
+- **Ctrl+K** (Command+K on a Mac), or the search button, finds tasks, Goals,
+  events, ideas and pages by name in all your workspaces, adds a task to the
+  workspace you pick, and switches workspace.
+
+Dragging also works by touch and by keyboard.
+
 ### Task Blockers
 
 A blocker answers _why can't this task move forward?_ It is not a paused task
@@ -561,11 +591,10 @@ a colour that can't follow the mode.
 OnTask is not intended to become a general productivity suite. It does not
 include:
 
-- A calendar view
 - Pomodoro sessions
 - Habit tracking or streaks
 - Productivity scores or analytics dashboards
-- Kanban boards or general project management
+- General project management
 - Gantt charts, dependency graphs, or critical-path planning
 - Public/social features beyond invited workspace members
 
@@ -617,6 +646,7 @@ src/
 │   ├── layout/                     # Header, footer, account menu, workspace shell
 │   ├── mentions/                   # @mention picker for workspace members
 │   ├── notifications/              # Notification bell and panel
+│   ├── planning/                   # Board, calendar, Today, My Work, templates, Ctrl+K
 │   ├── resources/                  # Resource cards, previews, upload queue
 │   ├── settings/                   # Guest settings modal
 │   ├── tasks/                      # Task forms, notes panel, and modals
@@ -625,7 +655,7 @@ src/
 │   └── workspaces/                 # Workspace cards, members, tasks, activity, Daily Report
 ├── hooks/                          # useAuth, useTasks, useTimer, useWorkspace*, ...
 ├── lib/
-│   ├── auth/, email/, goals/, realtime/, redux/, supabase/, tasks/
+│   ├── auth/, email/, goals/, planning/, realtime/, redux/, supabase/, tasks/
 │   ├── notifications.ts, storage.ts, time.ts, dailyReportWindow.ts
 │   ├── mentions.ts, resources.ts, resourceUploads.ts
 │   ├── tour/                       # Tour definitions, layout maths, persistence
@@ -739,6 +769,15 @@ Due dates, reminders, labels, repeating tasks and saved views need migration
 configure. Apply it before deploying the app: without it, labels and saved views
 stay hidden and saving a due date fails. To check it, run
 `supabase/tests/20261224180000_task_planning.sql` against a scratch project.
+
+The planning pages need two more migrations, after that one and in this order:
+`20261225120000_finish_without_starting.sql`, which lets a task be finished that
+nobody started, and `20261225130000_planning.sql`, for time blocks, private
+notes, templates, My Work and search. Apply both before deploying the app:
+without them Today, My Work and search can't load, and templates and private
+notes stay hidden. To check them, run
+`supabase/tests/20261225120000_finish_task_status.sql` and
+`supabase/tests/20261225130000_planning.sql` against a scratch project.
 
 Start the development server:
 
