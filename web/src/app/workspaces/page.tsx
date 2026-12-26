@@ -9,6 +9,7 @@ import { PersonalWorkspaceCard } from '@/components/workspaces/PersonalWorkspace
 import { CreateWorkspaceModal } from '@/components/workspaces/CreateWorkspaceModal'
 import { RejectInvitationModal } from '@/components/workspaces/RejectInvitationModal'
 import { ClientProjectCard } from '@/components/projects/ClientProjectCard'
+import { PushPrompt } from '@/components/alerts/PushPrompt'
 import { InstallBanner } from '@/components/install/InstallBanner'
 import { GuestWorkPrompt } from '@/components/auth/GuestWorkPrompt'
 import { Button } from '@/components/ui/Button'
@@ -210,6 +211,7 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
       )}
 
       <InstallBanner />
+      <PushPrompt userId={user.id} />
 
       {invitationsReady && invitations.length > 0 && (
         <section

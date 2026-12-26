@@ -18,6 +18,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
 import { WorkspaceSidebar } from '@/components/workspaces/WorkspaceSidebar'
+import { PushPrompt } from '@/components/alerts/PushPrompt'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { PhoneBarStart, PhoneTabBar } from '@/components/workspaces/PhoneBars'
 import { CommandPalette } from '@/components/planning/CommandPalette'
@@ -547,6 +548,7 @@ export function WorkspaceShell({
                   {sectionLabel(section)}
                 </h1>
               )}
+              {section !== 'messages' && <PushPrompt userId={user.id} />}
               {children}
             </div>
           </div>
