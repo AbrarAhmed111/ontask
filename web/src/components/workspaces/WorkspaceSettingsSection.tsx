@@ -4,6 +4,7 @@ import {
   BellRing,
   Blocks,
   CalendarClock,
+  CalendarRange,
   CircleHelp,
   FileText,
   GitBranch,
@@ -94,6 +95,7 @@ export function WorkspaceSettingsSection({
   canManage,
   preferences,
   dailyReports,
+  ai,
   modules,
   events,
   google,
@@ -126,6 +128,9 @@ export function WorkspaceSettingsSection({
   }
   // Turning the Daily Report on or off; omit to leave the card out.
   dailyReports?: { saving: boolean; onChange: (enabled: boolean) => void }
+  // The Weekly Report and "AI features", beside it. Each is left out while the
+  // workspace has no such setting (its migration is not applied).
+  ai?: { saving: boolean; onChange: (patch: WorkspacePatch) => void }
   // Switching optional modules (Development) on or off; shared workspaces
   // only. Omit to leave the card out.
   modules?: {
@@ -171,7 +176,7 @@ export function WorkspaceSettingsSection({
     },
     {
       id: 'reports-settings',
-      label: 'Reports',
+      label: 'Reports & AI',
       icon: Sparkles,
       visible: Boolean(dailyReports && workspace),
     },
@@ -309,7 +314,7 @@ export function WorkspaceSettingsSection({
       {selectedTab === 'team-settings' && teamAccess}
 
       {selectedTab === 'reports-settings' && dailyReports && workspace && (
-        <SettingsCard icon={Sparkles} title="Daily Reports">
+        <SettingsCard icon={FileText} title="Reports">
           <div className="space-y-3 px-5 py-4">
             <PreferenceToggle
               icon={FileText}
@@ -330,9 +335,46 @@ export function WorkspaceSettingsSection({
                   ? 'Turning this off hides the Daily Report and stops new reports. Reports already written are kept.'
                   : 'Turn this on to start receiving a Daily Report. Reports already written are kept, and nothing is written for the time it was off.'}
             </p>
+            {ai && workspace.weeklyReportEnabled != null && (
+              <PreferenceToggle
+                icon={CalendarRange}
+                title="Weekly Report"
+                description={`On Monday at 9:00 AM: how the week before went, what is late or stuck, and what comes next. ${
+                  isPersonal ? 'You get' : 'Every member gets'
+                } a notification.`}
+                checked={workspace.weeklyReportEnabled}
+                disabled={!ready || !canManage || ai.saving}
+                onChange={weeklyReportEnabled =>
+                  ai.onChange({ weeklyReportEnabled })
+                }
+              />
+            )}
           </div>
         </SettingsCard>
       )}
+      {selectedTab === 'reports-settings' &&
+        ai &&
+        workspace?.aiEnabled != null && (
+          <SettingsCard icon={Sparkles} title="AI">
+            <div className="space-y-3 px-5 py-4">
+              <PreferenceToggle
+                icon={Sparkles}
+                title="AI features"
+                description="Written summaries, Ask OnTask, suggested tasks and drafted project updates. What they are about is sent to the AI service to be put into words; nothing is changed or posted by itself."
+                checked={workspace.aiEnabled}
+                disabled={!ready || !canManage || ai.saving}
+                onChange={aiEnabled => ai.onChange({ aiEnabled })}
+              />
+              <p className="text-[10px] leading-4 text-muted">
+                {!canManage
+                  ? 'The Owner or an Admin can change this.'
+                  : workspace.aiEnabled
+                    ? 'With this off, summaries are made of fixed sentences and the rest is gone. The Daily Report has its own switch.'
+                    : 'Nothing but the Daily Report, if it is on, is sent to the AI service.'}
+              </p>
+            </div>
+          </SettingsCard>
+        )}
 
       {selectedTab === 'modules-settings' &&
         modules &&

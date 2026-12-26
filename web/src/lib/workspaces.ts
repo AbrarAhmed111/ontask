@@ -25,6 +25,9 @@ export type WorkspaceRow = {
   report_time: string
   // Absent until migration 0042 is applied; see rowToWorkspace.
   daily_reports_enabled?: boolean
+  // Absent until the AI migration is applied.
+  ai_enabled?: boolean
+  weekly_report_enabled?: boolean
   // Absent until the Development module migration is applied.
   development_enabled?: boolean
   // Absent until the Events migration is applied; all default to on.
@@ -57,6 +60,8 @@ export function rowToWorkspace(row: WorkspaceRow): Workspace {
     // Until the migration is applied there is no column: report the product
     // default (a personal workspace opt-in, a shared one on) rather than guess.
     dailyReportsEnabled: row.daily_reports_enabled ?? row.type !== 'personal',
+    aiEnabled: row.ai_enabled ?? null,
+    weeklyReportEnabled: row.weekly_report_enabled ?? null,
     developmentEnabled: row.development_enabled ?? false,
     eventsEnabled: row.events_enabled ?? true,
     eventsOverviewEnabled: row.events_overview_enabled ?? true,
@@ -81,6 +86,8 @@ export type WorkspacePatch = Partial<
     | 'reportTime'
     | 'accent'
     | 'dailyReportsEnabled'
+    | 'aiEnabled'
+    | 'weeklyReportEnabled'
     | 'developmentEnabled'
     | 'eventsEnabled'
     | 'eventsOverviewEnabled'
@@ -104,6 +111,9 @@ export function workspacePatchToRow(
   if (patch.accent !== undefined) row.accent = patch.accent
   if (patch.dailyReportsEnabled !== undefined)
     row.daily_reports_enabled = patch.dailyReportsEnabled
+  if (patch.aiEnabled != null) row.ai_enabled = patch.aiEnabled
+  if (patch.weeklyReportEnabled != null)
+    row.weekly_report_enabled = patch.weeklyReportEnabled
   if (patch.developmentEnabled !== undefined)
     row.development_enabled = patch.developmentEnabled
   if (patch.eventsEnabled !== undefined)

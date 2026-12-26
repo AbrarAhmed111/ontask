@@ -39,6 +39,12 @@ export type Workspace = {
   // (supabase/migrations/0042). Turning it off hides the report section and
   // stops new reports, and keeps the ones already stored.
   dailyReportsEnabled: boolean
+  // "AI features" (supabase/migrations/20261231120000_ai.sql): off means nothing
+  // but the Daily Report, which has its own switch, is sent to the AI service.
+  // Null until that migration is applied: then there is nothing to use or set.
+  aiEnabled?: boolean | null
+  // The report of the week before, ready on Monday morning. Null as above.
+  weeklyReportEnabled?: boolean | null
   // Whether the optional Development module (GitHub branch/PR tracking) is on.
   // Owner-configurable, shared workspaces only, off by default. Turning it off
   // hides the module; its tasks and tracking data are kept.
@@ -593,6 +599,8 @@ export type NotificationType =
   // Written in a conversation this person is in; one per conversation until read.
   | 'message_received'
   | 'daily_report_ready'
+  // The report of the week before; `metadata.week` is its Monday.
+  | 'weekly_report_ready'
   // The Owner or an Admin emergency-stopped this member's running task timer.
   | 'timer_stopped'
   // Named in a task blocker, so able to resolve it — and someone else

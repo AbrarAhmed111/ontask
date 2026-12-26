@@ -109,6 +109,8 @@ describe('workspacePatchToRow', () => {
         reportTime: '09:00:00',
         accent: 'ocean',
         dailyReportsEnabled: true,
+        weeklyReportEnabled: false,
+        aiEnabled: false,
       }),
     ).toEqual({
       name: 'A',
@@ -117,6 +119,8 @@ describe('workspacePatchToRow', () => {
       report_time: '09:00:00',
       accent: 'ocean',
       daily_reports_enabled: true,
+      weekly_report_enabled: false,
+      ai_enabled: false,
     })
   })
 })

@@ -229,10 +229,8 @@ describe('WorkspaceSettingsSection — Daily Reports', () => {
       ...props,
     })
 
-  it('offers the switch on its own card', () => {
-    const html = renderDaily()
-    expect(html).toContain('Daily Reports')
-    expect(html).toContain('AI Daily Report')
+  it('offers the switch', () => {
+    expect(renderDaily()).toContain('AI Daily Report')
   })
 
   it('leaves the card out when the page does not offer it', () => {
@@ -258,6 +256,35 @@ describe('WorkspaceSettingsSection — Daily Reports', () => {
     expect(html).not.toContain('checked=""')
     expect(html).toContain('A short written summary of your work,')
     expect(html).toContain('Turn this on to start receiving a Daily Report')
+  })
+
+  it('offers the Weekly Report and the AI switch once the workspace has them', () => {
+    const ai = { saving: false, onChange: () => {} }
+    const has = (html: string) => ({
+      weekly: html.includes('Weekly Report'),
+      ai: html.includes('AI features'),
+      on: html.split('checked=""').length - 1,
+    })
+    const dailyOff = { dailyReportsEnabled: false }
+    // Before their migration there is nothing to set.
+    expect(has(renderDaily({ ai, workspace: workspace(dailyOff) }))).toEqual({
+      weekly: false,
+      ai: false,
+      on: 0,
+    })
+    const settings = { aiEnabled: true, weeklyReportEnabled: false }
+    expect(
+      has(
+        renderDaily({ ai, workspace: workspace({ ...dailyOff, ...settings }) }),
+      ),
+    ).toEqual({ weekly: true, ai: true, on: 1 })
+    expect(
+      renderDaily({
+        ai,
+        canManage: false,
+        workspace: workspace(settings),
+      }).split('disabled=""').length - 1,
+    ).toBe(3)
   })
 
   it('lets those who manage the workspace change it, and nobody else', () => {

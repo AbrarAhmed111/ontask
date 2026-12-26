@@ -63,6 +63,7 @@ export function WorkspaceSettingsClient() {
   const [editing, setEditing] = useState(false)
   const [settingsError, setSettingsError] = useState<string | null>(null)
   const [dailyReportsSaving, setDailyReportsSaving] = useState(false)
+  const [aiSaving, setAiSaving] = useState(false)
   const [modulesSaving, setModulesSaving] = useState(false)
   const [eventsSaving, setEventsSaving] = useState(false)
   const google = useGoogleStatus()
@@ -122,6 +123,19 @@ export function WorkspaceSettingsClient() {
     }
   }
 
+  const handleAiChange = async (
+    patch: Parameters<typeof updateWorkspace>[0],
+  ) => {
+    setAiSaving(true)
+    const result = await handleUpdateWorkspace(patch)
+    setAiSaving(false)
+    if (!result.success) return
+    const on = patch.aiEnabled ?? patch.weeklyReportEnabled
+    showSuccessToast(
+      `${patch.aiEnabled !== undefined ? 'AI features' : 'Weekly Report'} turned ${on ? 'on' : 'off'}.`,
+    )
+  }
+
   const handleDevelopmentChange = async (enabled: boolean) => {
     setModulesSaving(true)
     const result = await handleUpdateWorkspace({ developmentEnabled: enabled })
@@ -176,6 +190,10 @@ export function WorkspaceSettingsClient() {
         dailyReports={{
           saving: dailyReportsSaving,
           onChange: handleDailyReportsChange,
+        }}
+        ai={{
+          saving: aiSaving,
+          onChange: patch => void handleAiChange(patch),
         }}
         modules={{
           saving: modulesSaving,

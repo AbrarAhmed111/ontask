@@ -124,7 +124,8 @@ export async function POST(request: Request) {
     }),
     supabase
       .from('workspaces')
-      .select('name')
+      // All of it: before its migration there is no ai_enabled to name.
+      .select('*')
       .eq('id', workspaceId)
       .maybeSingle(),
   ])
@@ -170,12 +171,15 @@ export async function POST(request: Request) {
     days,
     previous.error ? null : parseWorkspaceReport(previous.data),
   )
-  const generated = await fetchMemberInsights({
-    workspace_name: workspaceResult.data.name,
-    period_label: phrase,
-    members: facts,
-    max_insights: 6,
-  })
+  const generated =
+    workspaceResult.data.ai_enabled === false
+      ? null
+      : await fetchMemberInsights({
+          workspace_name: workspaceResult.data.name,
+          period_label: phrase,
+          members: facts,
+          max_insights: 6,
+        })
   const insights: Insight[] = generated
     ? generated.insights.map(item => ({
         userId: item.user_id,

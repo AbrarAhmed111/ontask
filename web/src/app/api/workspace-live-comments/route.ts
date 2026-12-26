@@ -60,7 +60,8 @@ export async function POST(request: Request) {
   }
   const { data: workspace } = await supabase
     .from('workspaces')
-    .select('id, name, type, timezone')
+    // All of it: before its migration there is no ai_enabled to name.
+    .select('*')
     .eq('id', workspaceId)
     .maybeSingle()
   if (!workspace) {
@@ -227,19 +228,22 @@ export async function POST(request: Request) {
   }))
 
   const tod = timeOfDay(new Date(now), workspace.timezone || 'UTC')
-  const generated = await fetchLiveComments({
-    workspace_name: workspace.name,
-    moments: moments.map(m => ({
-      key: m.key,
-      user_id: m.userId,
-      display_name: m.displayName,
-      moment: m.moment,
-      task_title: m.taskTitle,
-      on_a_roll: m.onARoll,
-      long_break: m.longBreak,
-      local_time_of_day: tod,
-    })),
-  })
+  const generated =
+    workspace.ai_enabled === false
+      ? null
+      : await fetchLiveComments({
+          workspace_name: workspace.name,
+          moments: moments.map(m => ({
+            key: m.key,
+            user_id: m.userId,
+            display_name: m.displayName,
+            moment: m.moment,
+            task_title: m.taskTitle,
+            on_a_roll: m.onARoll,
+            long_break: m.longBreak,
+            local_time_of_day: tod,
+          })),
+        })
   const byKey = new Map((generated ?? []).map(c => [c.key, c]))
 
   const written = await Promise.all(
