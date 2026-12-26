@@ -35,6 +35,13 @@ vi.mock('@/lib/supabase/service', () => ({
 
 const { POST } = await import('@/app/api/integrations/slack/dispatch/route')
 
+// What the database sends along with every event.
+vi.stubEnv('CRON_SECRET', 'test-cron-secret')
+const HEADERS = {
+  'Content-Type': 'application/json',
+  'x-cron-secret': 'test-cron-secret',
+}
+
 type Row = Record<string, unknown>
 
 const WORKSPACE_ID = fixture.events[0].payload.workspaceId
@@ -139,7 +146,7 @@ async function deliver(payload: Record<string, unknown>): Promise<SlackCall> {
   const response = await POST(
     new Request('http://localhost/api/integrations/slack/dispatch', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: HEADERS,
       body: JSON.stringify(payload),
     }),
   )
@@ -543,7 +550,7 @@ describe('the Daily Report', () => {
     POST(
       new Request('http://localhost/api/integrations/slack/dispatch', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: HEADERS,
         body: JSON.stringify(payload),
       }),
     )
@@ -662,7 +669,7 @@ describe('preferences and duplicate delivery, on the same real payloads', () => 
     const again = await POST(
       new Request('http://localhost/api/integrations/slack/dispatch', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: HEADERS,
         body: JSON.stringify(payload),
       }),
     )
@@ -697,7 +704,7 @@ describe('preferences and duplicate delivery, on the same real payloads', () => 
       const response = await POST(
         new Request('http://localhost/api/integrations/slack/dispatch', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: HEADERS,
           body: JSON.stringify(payloadFor(step)),
         }),
       )

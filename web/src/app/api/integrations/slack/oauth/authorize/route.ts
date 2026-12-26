@@ -1,4 +1,10 @@
 import { NextResponse } from 'next/server'
+import {
+  SLACK_HANDSHAKE_COOKIE,
+  SLACK_HANDSHAKE_COOKIE_OPTIONS,
+  newSlackHandshake,
+  writeSlackHandshake,
+} from '@/lib/integrations/slack/oauthHandshake'
 import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: Request) {
@@ -47,20 +53,21 @@ export async function GET(request: Request) {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
   const redirectUri = `${baseUrl}/api/integrations/slack/oauth/callback`
 
-  // Build CSRF state containing user and workspace context
-  const statePayload = {
-    userId: user.id,
-    workspaceId,
-    timestamp: Date.now(),
-  }
-  const state = Buffer.from(JSON.stringify(statePayload)).toString('base64url')
+  // What comes back is only accepted in this browser.
+  const handshake = newSlackHandshake(user.id, workspaceId)
 
   const scopes = ['chat:write', 'channels:read', 'groups:read'].join(',')
   const slackAuthUrl = `https://slack.com/oauth/v2/authorize?client_id=${encodeURIComponent(
     clientId,
   )}&scope=${encodeURIComponent(scopes)}&redirect_uri=${encodeURIComponent(
     redirectUri,
-  )}&state=${encodeURIComponent(state)}`
+  )}&state=${encodeURIComponent(handshake.state)}`
 
-  return NextResponse.redirect(slackAuthUrl)
+  const response = NextResponse.redirect(slackAuthUrl)
+  response.cookies.set(
+    SLACK_HANDSHAKE_COOKIE,
+    writeSlackHandshake(handshake),
+    SLACK_HANDSHAKE_COOKIE_OPTIONS,
+  )
+  return response
 }

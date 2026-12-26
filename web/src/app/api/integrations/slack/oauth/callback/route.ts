@@ -1,9 +1,26 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { isAdminRole } from '@/lib/access'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceRoleClient } from '@/lib/supabase/service'
+import {
+  SLACK_HANDSHAKE_COOKIE,
+  SLACK_HANDSHAKE_COOKIE_OPTIONS,
+  readSlackHandshake,
+} from '@/lib/integrations/slack/oauthHandshake'
 import { exchangeOAuthCode } from '@/lib/integrations/slack/slackClient'
 
-export async function GET(request: Request) {
+// Where Slack sends the person back to. The handshake is good for one use,
+// however this ends.
+export async function GET(request: NextRequest) {
+  const response = await finishConnecting(request)
+  response.cookies.set(SLACK_HANDSHAKE_COOKIE, '', {
+    ...SLACK_HANDSHAKE_COOKIE_OPTIONS,
+    maxAge: 0,
+  })
+  return response
+}
+
+async function finishConnecting(request: NextRequest): Promise<NextResponse> {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
   const state = searchParams.get('state')
@@ -26,20 +43,13 @@ export async function GET(request: Request) {
     )
   }
 
-  let statePayload: { userId: string; workspaceId: string; timestamp: number }
-  try {
-    statePayload = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'))
-  } catch {
+  const handshake = readSlackHandshake(
+    request.cookies.get(SLACK_HANDSHAKE_COOKIE)?.value,
+    state,
+  )
+  if (!handshake) {
     return NextResponse.json(
-      { error: 'Invalid state parameter' },
-      { status: 400 },
-    )
-  }
-
-  // Validate state timestamp (15 minute expiration)
-  if (Date.now() - statePayload.timestamp > 15 * 60 * 1000) {
-    return NextResponse.json(
-      { error: 'OAuth state has expired' },
+      { error: 'Invalid or expired state. Please connect Slack again.' },
       { status: 400 },
     )
   }
@@ -49,10 +59,25 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user || user.id !== statePayload.userId) {
+  if (!user || user.id !== handshake.userId) {
     return NextResponse.json(
       { error: 'Unauthorized user match' },
       { status: 401 },
+    )
+  }
+
+  // Asked again: their role can have changed since they started.
+  const { data: member } = await supabase
+    .from('workspace_members')
+    .select('role')
+    .eq('workspace_id', handshake.workspaceId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (!isAdminRole(member?.role)) {
+    return NextResponse.json(
+      { error: 'Only workspace owners and admins can connect Slack.' },
+      { status: 403 },
     )
   }
 
@@ -60,7 +85,7 @@ export async function GET(request: Request) {
   const { data: workspace, error: wsError } = await supabase
     .from('workspaces')
     .select('id, slug, name')
-    .eq('id', statePayload.workspaceId)
+    .eq('id', handshake.workspaceId)
     .single()
 
   if (wsError || !workspace) {
