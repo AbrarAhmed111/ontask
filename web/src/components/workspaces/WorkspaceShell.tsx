@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
+import { WorkspaceSidebar } from '@/components/workspaces/WorkspaceSidebar'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { CommandPalette } from '@/components/planning/CommandPalette'
 import { RealtimeHealthNotice } from '@/components/realtime/RealtimeHealthNotice'
@@ -39,10 +40,6 @@ import {
 
 const HEADER_PREVIEW_COUNT = 5
 const COMPACT_PREVIEW_COUNT = 3
-
-// The sidebar itself only exists from `sm:` up (mobile gets a horizontal tab
-// bar instead), so below that breakpoint the rail column doesn't exist.
-const RAIL_WIDTH = 'w-14 sm:w-[68px]'
 
 // The "WORKSPACES" link back to the hub. A grid icon + an uppercase label (not
 // a bare "Back") so it reads as "take me to my workspace hub".
@@ -210,7 +207,7 @@ function MemberChip({
 
 // Full-bleed app-style shell for a single workspace: a workspace-context top
 // bar (WORKSPACES link back to the hub, greeting, workspace detail line,
-// member preview, quick invite, account menu) plus a collapsible icon rail
+// member preview, quick invite, account menu) plus a collapsible sidebar
 // for Overview/Daily Updates/Members/Settings — this is meant to feel like a dedicated
 // workspace, not another page of the app. It's used for both shared
 // workspaces and the user's Personal Workspace; `isPersonal` swaps the
@@ -531,32 +528,11 @@ export function WorkspaceShell({
       </header>
 
       <div className="flex">
-        <aside
-          className={`sticky top-20 hidden h-[calc(100vh-5rem)] shrink-0 flex-col gap-1 border-r border-line/70 px-2 py-4 sm:flex ${RAIL_WIDTH}`}
-        >
-          <nav className="flex flex-1 flex-col gap-1">
-            {items.map(item => {
-              const Icon = item.icon
-              const active = highlighted === item.id
-              return (
-                <button
-                  type="button"
-                  key={item.id}
-                  {...(item.tour && tourAnchor(item.tour))}
-                  onClick={() => onSectionChange(item.id)}
-                  title={item.label}
-                  className={`flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
-                    active
-                      ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm'
-                      : 'text-muted hover:bg-slate-100 hover:text-ink'
-                  }`}
-                >
-                  <Icon size={16} className="shrink-0" />
-                </button>
-              )
-            })}
-          </nav>
-        </aside>
+        <WorkspaceSidebar
+          items={items}
+          highlighted={highlighted}
+          onSectionChange={onSectionChange}
+        />
 
         <div
           // Room below for the round button of the messages, so that it never
