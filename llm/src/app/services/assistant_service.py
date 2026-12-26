@@ -60,7 +60,7 @@ projects. The reader wants to know in half a minute how it went and what matters
   "Ask [[m1]] about [[t3]]", "Find somebody for [[t4]]"; never "Call them about [[t2]]".
 - Write no numbers at all, neither digits nor words like "three": the page shows them.
 - Calm, direct and friendly. No praise nobody asked for, no jargon, no exclamation marks.
-- If little happened, say so in one sentence, kindly.""" + REFERENCE_RULES + DATA_RULES
+- If nothing was finished, say just that, kindly; it does not mean that there was no progress.""" + REFERENCE_RULES + DATA_RULES
 
 ASK_PROMPT = """You are the assistant in OnTask, an app for tasks and projects. You answer questions
 about one workspace from the facts you are given: its tasks, Goals, Projects, people, blockers,
