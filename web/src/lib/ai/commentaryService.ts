@@ -1,3 +1,5 @@
+import { callAiService } from '@/lib/ai/service'
+
 // Calls to ontask-llm's playful commentary endpoints (api/insights/members,
 // api/commentary/live). Every caller has a deterministic fallback, so these
 // return null instead of throwing when the service isn't configured, is slow,
@@ -15,31 +17,6 @@ export type ServiceLiveComment = {
   source: 'ai' | 'rules'
 }
 
-async function post<T>(
-  path: string,
-  body: unknown,
-  timeoutMs: number,
-): Promise<T | null> {
-  const serviceUrl = process.env.ONTASK_LLM_SERVICE_URL
-  if (!serviceUrl) return null
-  try {
-    const response = await fetch(`${serviceUrl.replace(/\/+$/, '')}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-    if (!response.ok) {
-      console.error(`[ai] ${path} answered ${response.status}`)
-      return null
-    }
-    return (await response.json()) as T
-  } catch (error) {
-    console.error(`[ai] ${path} failed:`, error)
-    return null
-  }
-}
-
 const KINDS = new Set(['praise', 'workload', 'fun', 'team'])
 
 export async function fetchMemberInsights(input: {
@@ -48,7 +25,7 @@ export async function fetchMemberInsights(input: {
   members: unknown[]
   max_insights?: number
 }): Promise<{ insights: ServiceInsight[]; source: 'ai' | 'rules' } | null> {
-  const data = await post<{ insights?: unknown; source?: unknown }>(
+  const data = await callAiService<{ insights?: unknown; source?: unknown }>(
     '/api/insights/members',
     input,
     25_000,
@@ -69,7 +46,7 @@ export async function fetchLiveComments(input: {
   workspace_name: string
   moments: unknown[]
 }): Promise<ServiceLiveComment[] | null> {
-  const data = await post<{ comments?: unknown }>(
+  const data = await callAiService<{ comments?: unknown }>(
     '/api/commentary/live',
     input,
     12_000,

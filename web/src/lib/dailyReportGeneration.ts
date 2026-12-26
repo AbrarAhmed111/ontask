@@ -1,3 +1,4 @@
+import { aiServiceHeaders } from '@/lib/ai/service'
 import {
   SummaryGenerationMeta,
   SummaryNarrative,
@@ -126,7 +127,7 @@ export async function generateDailyReportNarrative({
   try {
     response = await fetch(`${serviceUrl}/api/summary/generate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: aiServiceHeaders(),
       body: JSON.stringify({ snapshot }),
       signal: AbortSignal.timeout(timeoutMs),
     })
