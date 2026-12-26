@@ -1,6 +1,8 @@
 'use client'
 
+import { turnPushOff } from '@/lib/alerts/device'
 import { clearAllCache } from '@/lib/cache/cacheStore'
+import { rememberLastUser } from '@/lib/offline/lastUser'
 
 // Clear browser storage (localStorage, sessionStorage, cookies)
 async function clearBrowserStorage(): Promise<void> {
@@ -44,6 +46,11 @@ export async function clientSignout() {
   try {
     const { createClient } = await import('@/lib/supabase/client')
     const supabase = createClient()
+    // First, because it needs the session. Never in the way of signing out.
+    await Promise.race([
+      turnPushOff(),
+      new Promise(resolve => setTimeout(resolve, 3000)),
+    ])
     const { error } = await supabase.auth.signOut()
     if (error) {
       console.error('Error signing out from Supabase:', error)
@@ -53,6 +60,7 @@ export async function clientSignout() {
     // The signed-in user's cached workspaces/tasks are theirs alone: they don't
     // outlive the session on a device someone else may sign in on next.
     await clearAllCache()
+    rememberLastUser(null)
     // Prevent Google One Tap from silently re-selecting the same account on
     // the next page load right after an explicit sign-out.
     window.google?.accounts.id.disableAutoSelect()

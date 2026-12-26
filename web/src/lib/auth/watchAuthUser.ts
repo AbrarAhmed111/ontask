@@ -4,6 +4,8 @@ import {
 } from '@supabase/supabase-js'
 import { AuthUser, toAuthUser } from '@/lib/auth/authUser'
 import { reconcileCacheOwner } from '@/lib/cache/cacheStore'
+import { isOffline } from '@/lib/offline/connection'
+import { readLastUser, rememberLastUser } from '@/lib/offline/lastUser'
 
 // Who is signed in, from two sources of different strength:
 //
@@ -34,15 +36,22 @@ type AuthClient = Pick<SupabaseClient['auth'], 'getUser' | 'onAuthStateChange'>
 export function watchAuthUser(auth: AuthClient, watcher: AuthWatcher) {
   let active = true
 
+  // Offline: whoever used this device last. A session that has expired cannot be
+  // renewed now, and Supabase tries for half a minute before it says so. Once
+  // back online the session is renewed, or ends.
+  const lastUser = isOffline() ? readLastUser() : null
+  if (lastUser) watcher.onUser(lastUser)
+
   auth.getUser().then(({ data, error }) => {
     if (!active) return
-    if (isAuthRetryableFetchError(error)) return
+    if (isAuthRetryableFetchError(error) || isOffline()) return
 
     const user = toAuthUser(data.user)
     // Before anyone can read the local cache as this user, make sure it holds
     // nobody else's data (a different account signed in last, or a session that
     // ended without a logout). Idempotent per page load.
     void reconcileCacheOwner(user?.id ?? null)
+    rememberLastUser(user)
     watcher.onUser(user)
     watcher.onServerChecked()
   })
@@ -58,8 +67,9 @@ export function watchAuthUser(auth: AuthClient, watcher: AuthWatcher) {
     // erase the cache; the server check above settles that case when it can.
     if (user || event === 'SIGNED_OUT') {
       void reconcileCacheOwner(user?.id ?? null)
+      rememberLastUser(user)
     }
-    watcher.onUser(user)
+    watcher.onUser(user ?? (isOffline() ? readLastUser() : null))
   })
 
   return () => {

@@ -61,4 +61,33 @@ describe('clientSignout', () => {
     expect(rpc).not.toHaveBeenCalled()
     expect(order).toEqual(['signOut', 'clearAllCache'])
   })
+
+  it('stops the push alerts of this device while the session still allows it', async () => {
+    const values = new Map([
+      [
+        'ontask-push-v1',
+        JSON.stringify({ userId: 'user-a', endpoint: 'https://push/1' }),
+      ],
+      ['ontask-last-user-v1', JSON.stringify({ id: 'user-a' })],
+    ])
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+        removeItem: (key: string) => values.delete(key),
+      },
+    })
+
+    await clientSignout()
+
+    expect(rpc).toHaveBeenCalledWith('remove_push_subscription', {
+      p_endpoint: 'https://push/1',
+    })
+    expect(order).toEqual([
+      'rpc:remove_push_subscription',
+      'signOut',
+      'clearAllCache',
+    ])
+    expect(values.size).toBe(0)
+  })
 })

@@ -12,6 +12,7 @@ import { LabelsCard } from '@/components/settings/LabelsCard'
 import { TeamPermissionsCard } from '@/components/settings/TeamPermissionsCard'
 import { TransferOwnershipCard } from '@/components/settings/TransferOwnershipCard'
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard'
+import { ThisDeviceCard } from '@/components/settings/ThisDeviceCard'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useTour } from '@/components/tour/TourProvider'
 import { useGoogleStatus } from '@/hooks/useGoogle'
@@ -194,11 +195,14 @@ export function WorkspaceSettingsClient() {
           )
         }
         notifications={
-          <NotificationPreferencesCard
-            userId={user.id}
-            workspaceId={workspace?.id ?? ''}
-            isPersonal={isPersonal}
-          />
+          <div className="space-y-5">
+            <ThisDeviceCard userId={user.id} />
+            <NotificationPreferencesCard
+              userId={user.id}
+              workspaceId={workspace?.id ?? ''}
+              isPersonal={isPersonal}
+            />
+          </div>
         }
         labels={
           workspace && (

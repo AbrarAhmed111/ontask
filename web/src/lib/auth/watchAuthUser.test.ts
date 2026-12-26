@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AuthApiError,
   AuthRetryableFetchError,
@@ -137,6 +137,60 @@ describe('watchAuthUser', () => {
 
     expect(watcher.onUser).toHaveBeenCalledWith(null)
     expect(reconcile).not.toHaveBeenCalled()
+  })
+
+  describe('offline with a session that has expired', () => {
+    const values = new Map<string, string>()
+    beforeEach(() => {
+      values.clear()
+      vi.stubGlobal('window', {
+        localStorage: {
+          getItem: (key: string) => values.get(key) ?? null,
+          setItem: (key: string, value: string) => values.set(key, value),
+          removeItem: (key: string) => values.delete(key),
+        },
+      })
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    const signedInBefore = () => {
+      const before = setup()
+      before.emit('SIGNED_IN', { user: alice })
+      before.stop()
+    }
+
+    it('is still the person who used this device last', async () => {
+      signedInBefore()
+      vi.stubGlobal('navigator', { onLine: false })
+      const { watcher, emit, serverSays } = setup()
+
+      // At once: Supabase only gives up after half a minute.
+      expect(watcher.onUser).toHaveBeenCalledWith(aliceAuthUser)
+
+      emit('INITIAL_SESSION', null)
+      await serverSays({
+        data: { user: null },
+        error: new AuthSessionMissingError(),
+      })
+
+      expect(watcher.onUser).toHaveBeenLastCalledWith(aliceAuthUser)
+      expect(watcher.onUser).not.toHaveBeenCalledWith(null)
+      expect(reconcile).not.toHaveBeenCalledWith(null)
+    })
+
+    it('but not with a connection, or after signing out', () => {
+      signedInBefore()
+      vi.stubGlobal('navigator', { onLine: true })
+      const online = setup()
+      online.emit('INITIAL_SESSION', null)
+      expect(online.watcher.onUser).toHaveBeenCalledWith(null)
+
+      online.emit('SIGNED_OUT', null)
+      vi.stubGlobal('navigator', { onLine: false })
+      const offline = setup()
+      offline.emit('INITIAL_SESSION', null)
+      expect(offline.watcher.onUser).toHaveBeenCalledWith(null)
+    })
   })
 
   it('wipes the cache when the user signs out (here or in another tab)', () => {

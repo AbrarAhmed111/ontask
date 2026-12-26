@@ -5,6 +5,7 @@ import {
   getRealtimeHealth,
   subscribeRealtimeHealth,
 } from '@/lib/realtime/connectionStatus'
+import { useOffline } from '@/lib/offline/connection'
 
 // Waiting this long before showing it keeps a blip of a second or two (a
 // channel re-joining on its own) from flashing a notice.
@@ -19,6 +20,7 @@ export function RealtimeHealthNotice() {
     getRealtimeHealth,
     () => 'live' as const,
   )
+  const offline = useOffline()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -30,7 +32,8 @@ export function RealtimeHealthNotice() {
     }
   }, [health])
 
-  if (health !== 'reconnecting' || !visible) return null
+  // Offline has its own notice.
+  if (health !== 'reconnecting' || !visible || offline) return null
   return (
     <div
       role="status"

@@ -13,7 +13,10 @@ beforeEach(() => {
     localStorage: { getItem: () => null, setItem: () => {} },
     matchMedia: () => ({ matches: false }),
   })
-  vi.stubGlobal('document', { documentElement: { classList: { toggle } } })
+  vi.stubGlobal('document', {
+    documentElement: { classList: { toggle } },
+    querySelector: () => null,
+  })
 })
 afterEach(() => {
   vi.unstubAllGlobals()

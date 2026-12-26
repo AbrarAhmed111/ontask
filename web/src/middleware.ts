@@ -21,7 +21,8 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - public (public assets)
+     * - what the installed app loads by itself, without anybody's session
      */
-    '/((?!_next/static|_next/image|favicon.ico|public).*)',
+    '/((?!_next/static|_next/image|favicon.ico|public|sw.js|offline.html|manifest.webmanifest|icons/).*)',
   ],
 }

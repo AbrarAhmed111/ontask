@@ -8,6 +8,7 @@
 // here, so the realtime handler can check it synchronously; the settings card
 // updates it when the user flips the switch.
 
+import { pushIsOn } from '@/lib/alerts/device'
 import { isEventReminder, isEventStartAlert } from '@/lib/eventAlerts'
 
 let remembered: { userId: string; enabled: boolean } | null = null
@@ -68,6 +69,8 @@ export function showBrowserNotification(row: {
   metadata?: unknown
 }) {
   if (typeof window === 'undefined' || shown.has(row.id)) return
+  // This device gets it as a push, whether or not a tab is open.
+  if (pushIsOn(row.user_id)) return
   const enabled = browserPreferenceFor(row.user_id)
   if (
     !shouldShowBrowserNotification({

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>You’re offline · OnTask</title>
+    <!-- Kept on the device by sw.js. Whole in itself: nothing else may load. -->
+    <style>
+      :root {
+        --paper: #f5f6f1;
+        --ink: #18221f;
+        --muted: #66706a;
+        --button: #375b4b;
+        --on-button: #ffffff;
+      }
+      :root.dark {
+        color-scheme: dark;
+        --paper: #141a18;
+        --ink: #e8ede9;
+        --muted: #9faba4;
+        --button: #8fc0a6;
+        --on-button: #14201b;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Inter, system-ui, sans-serif;
+      }
+      main {
+        max-width: 24rem;
+        padding: 2rem 1.5rem;
+        text-align: center;
+      }
+      img {
+        border-radius: 14px;
+      }
+      h1 {
+        margin: 1.25rem 0 0.5rem;
+        font-size: 1.5rem;
+      }
+      p {
+        margin: 0 0 1.5rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
+      a {
+        display: inline-block;
+        margin: 0 0.25rem;
+        padding: 0.7rem 1.2rem;
+        border-radius: 0.6rem;
+        background: var(--button);
+        color: var(--on-button);
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a.second {
+        background: none;
+        color: inherit;
+        text-decoration: underline;
+      }
+    </style>
+    <script>
+      try {
+        var choice = localStorage.getItem('ontask-appearance-v1')
+        if (
+          choice === 'dark' ||
+          (choice === 'system' &&
+            matchMedia('(prefers-color-scheme: dark)').matches)
+        )
+          document.documentElement.classList.add('dark')
+      } catch (e) {}
+      // Not when somebody is on their way to another page already.
+      var leaving = false
+      addEventListener('beforeunload', function () {
+        leaving = true
+      })
+      addEventListener('online', function () {
+        if (!leaving) location.reload()
+      })
+    </script>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" width="64" height="64" alt="" />
+      <h1>You’re offline</h1>
+      <p>
+        This page has not been opened on this device before, so there is no copy
+        of it. It opens by itself once you are back online.
+      </p>
+      <a href="">Try again</a>
+      <a class="second" href="/workspaces">Your workspaces</a>
+    </main>
+  </body>
+</html>

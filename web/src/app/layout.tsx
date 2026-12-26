@@ -1,9 +1,29 @@
 import '../assets/css/globals.css' // CSS is now included here
 import { Toaster } from 'react-hot-toast'
+import type { Metadata, Viewport } from 'next'
 import { ReactNode } from 'react'
+import { AppBridge } from '@/components/alerts/AppBridge'
+import { OfflineNotice } from '@/components/alerts/OfflineNotice'
 import { AppearanceSync } from '@/components/appearance/AppearanceSync'
 import { APPEARANCE_SCRIPT } from '@/lib/appearance/appearance'
 import { ReduxProvider } from '@/lib/redux/ReduxProvider'
+
+export const metadata: Metadata = {
+  title: 'OnTask',
+  description: 'Tasks, goals and projects, for yourself and with your team.',
+  applicationName: 'OnTask',
+  appleWebApp: { title: 'OnTask', statusBarStyle: 'default' },
+  icons: {
+    icon: '/favicon.ico',
+    apple: '/icons/apple-touch-icon.png',
+  },
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#f5f6f1',
+}
 
 type RootLayoutProps = {
   children: ReactNode
@@ -19,9 +39,11 @@ export default function RootLayout({ children }: RootLayoutProps) {
       </head>
       <body suppressHydrationWarning className="antialiased">
         <AppearanceSync />
+        <AppBridge />
         <ReduxProvider>
           <Toaster position="bottom-right" reverseOrder={false} />
           {children}
+          <OfflineNotice />
         </ReduxProvider>
       </body>
     </html>

@@ -9,6 +9,7 @@ async function load() {
 
 type Browser = {
   isDark: () => boolean
+  titleBar: () => string
   stored: () => string | null
   storeElsewhere: (key: string | null, value: string | null) => void
   setSystemDark: (dark: boolean) => void
@@ -47,6 +48,7 @@ function stubBrowser({
   const matchMedia = () => media
   vi.stubGlobal('localStorage', localStorage)
   vi.stubGlobal('matchMedia', matchMedia)
+  let titleBar = ''
   vi.stubGlobal('window', {
     localStorage,
     matchMedia,
@@ -66,9 +68,13 @@ function stubBrowser({
           on ? classes.add(name) : classes.delete(name),
       },
     },
+    querySelector: () => ({
+      setAttribute: (_: string, value: string) => (titleBar = value),
+    }),
   })
   return {
     isDark: () => classes.has('dark'),
+    titleBar: () => titleBar,
     stored: () => values.get('ontask-appearance-v1') ?? null,
     storeElsewhere: (key, value) => {
       if (key === null) values.clear()
@@ -167,8 +173,10 @@ describe('while the page is open', () => {
     expect(browser.isDark()).toBe(false)
     browser.setSystemDark(true)
     expect(browser.isDark()).toBe(true)
+    expect(browser.titleBar()).toBe('#141a18')
     browser.setSystemDark(false)
     expect(browser.isDark()).toBe(false)
+    expect(browser.titleBar()).toBe('#f5f6f1')
   })
 
   it('Dark and Light ignore the computer', async () => {

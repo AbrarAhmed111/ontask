@@ -38,10 +38,15 @@ export function getAppearance(): Appearance {
 }
 
 function applyAppearance() {
-  document.documentElement.classList.toggle(
-    'dark',
-    isDark(getAppearance(), window.matchMedia(SYSTEM_DARK_QUERY).matches),
+  const dark = isDark(
+    getAppearance(),
+    window.matchMedia(SYSTEM_DARK_QUERY).matches,
   )
+  document.documentElement.classList.toggle('dark', dark)
+  // The title bar of the installed app: `paper` in lib/appearance/palette.ts.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', dark ? '#141a18' : '#f5f6f1')
 }
 
 export function setAppearance(next: Appearance) {
