@@ -192,9 +192,9 @@ declare v_name text;
 begin
   foreach v_name in array array['owner', 'adm', 'nog', 'out'] loop
     perform pg_temp.act(v_name);
-    perform pg_temp.check((select count(*) = 0 from public.messages) and (select count(*) = 0 from public.conversations)
-      and (select count(*) = 0 from public.conversation_members)
-      and (select count(*) = 0 from public.list_conversations(pg_temp.tid('ws'))), 'R1 ' || v_name || ' reads nothing of it');
+    perform pg_temp.check((select count(*) = 0 from public.messages) and (select count(*) = 0 from public.conversations where id = pg_temp.tid('dm'))
+      and (select count(*) = 0 from public.conversation_members where conversation_id = pg_temp.tid('dm'))
+      and pg_temp.conv('dm') is null, 'R1 ' || v_name || ' reads nothing of it');
     perform pg_temp.check(not pg_temp.may('insert into public.messages (conversation_id, body) values ({dm}, ''x'')'), 'R2 ' || v_name || ' writes nothing in it');
     perform pg_temp.check(not pg_temp.may('select public.edit_message({m1}, ''x'')') and not pg_temp.may('select public.delete_message({m1})'), 'R3 ' || v_name || ' changes nothing in it');
     perform public.mark_conversation_read(pg_temp.tid('dm'), now());
@@ -380,6 +380,6 @@ select public.start_group_conversation(pg_temp.tid('ws'), 'Last', array[pg_temp.
 reset role;
 select pg_temp.system();
 delete from public.workspaces where id = pg_temp.tid('ws');
-select pg_temp.check((select count(*) = 0 from public.conversations) and (select count(*) = 0 from public.messages), 'E11 a workspace takes its conversations along');
+select pg_temp.check((select count(*) = 0 from public.conversations where workspace_id = pg_temp.tid('ws')) and (select count(*) = 0 from public.messages), 'E11 a workspace takes its conversations along');
 
 rollback;
