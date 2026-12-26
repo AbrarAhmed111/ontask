@@ -112,6 +112,13 @@ includes:
 | Activity feed                                                |       —        |               ✓                |            ✓            |
 | Notifications                                                |       —        | Own + every shared workspace's |    That workspace's     |
 | Automatic AI Daily Report                                    |       —        |   Opt-in; days with activity   | ✓ (Admins can turn off) |
+| Reports with a written summary, Ask OnTask, suggested tasks  |       —        |               ✓                |            ✓            |
+| Weekly Report on Monday morning                              |       —        |             Opt-in             | ✓ (Admins can turn off) |
+| Projects, with pages for clients                             |       —        |               —                |            ✓            |
+| Messages, one to one and in groups                           |       —        |               —                |            ✓            |
+| Google Calendar meetings on Today and Events                 |       —        |               ✓                |            —            |
+| Video call links on Events, files from Google Drive          |       —        |               ✓                |            ✓            |
+| Push and email alerts                                        |       —        |               ✓                |            ✓            |
 | Slack Integration                                            |       —        |               —                |            ✓            |
 | Members, invitations, assignments, live presence             |       —        |               —                |            ✓            |
 | Task blockers                                                |       —        |               —                |            ✓            |
@@ -323,6 +330,56 @@ plan. It is set in the add/edit form and shown on the task's card.
 
 Dragging also works by touch and by keyboard.
 
+### Projects and Clients
+
+A **project** groups Goals of a Shared Workspace. It has a description, dates, a
+health (on track, at risk, off track) and its own page.
+
+- **Progress** comes from the tasks in its Goals; nobody types a percentage. The
+  page shows tasks done, overdue and blocked, time worked, a bar for each Goal,
+  and how much each person has left.
+- **People** on a project have a role in it in their own words ("Design lead"),
+  and one of them is the lead. The lead, or whoever may create and edit Goals,
+  changes the project and its people. A **private** project shows its page only
+  to the people on it, the Owner and Admins; its Goals and tasks stay part of
+  the workspace.
+- **Updates** are posts with a health, and can be marked "Only the team".
+  Everybody in the workspace can comment.
+- **Clients** are people outside of the workspace, invited by email to one
+  project. They get a page of their own at `/projects/<id>` and never see the
+  workspace. For each client you choose whether they see the tasks, the team and
+  the files, and whether they may comment.
+
+A client is never a row in `workspace_members`, so every other rule keeps
+refusing them; they read through one database function
+([`20261227120000_projects.sql`](supabase/migrations/20261227120000_projects.sql)).
+
+### Messages
+
+- **Messages** in every Shared Workspace holds conversations between two people
+  and groups with a name and chosen people. New messages appear as they are
+  written; you can correct or delete your own.
+- **Only those in a conversation can read it**: not the Owner, not an Admin, and
+  no AI feature. Clients are not part of it. Somebody added to a group later
+  sees what is written from then on, and leaving the workspace ends access.
+- Unread conversations are marked in the sidebar and in the bell, with one entry
+  for each conversation. A conversation can be muted.
+
+### Google Calendar, Meet and Drive
+
+Optional: without its settings (see [Getting Started](#getting-started)) every
+Google button stays hidden.
+
+- **Calendar** — connect your own account in Settings → Integrations. Your next
+  meetings then show on Today and on the Personal Workspace's Events page. Only
+  you see them, they are never stored, and OnTask can't change your calendar.
+- **Meet** — an Event can carry a video call link: one press makes a Google Meet
+  link, or paste any `https` link. Only whoever made the Event and the people it
+  is for get the link; everybody else is told that there is one.
+- **Drive** — "Google Drive" in Resources and in a project's files opens
+  Google's file picker and lists the chosen files with a link. OnTask doesn't
+  copy them, and Drive decides who can open them.
+
 ### Task Blockers
 
 A blocker answers _why can't this task move forward?_ It is not a paused task
@@ -379,14 +436,14 @@ only while they are a member of its workspace, and can update only its read
 state
 ([`0034_notifications_workspace_scoped_access.sql`](supabase/migrations/0034_notifications_workspace_scoped_access.sql)).
 
-Notifications are in-app only and are created by database triggers reacting to
-workspace activity, never by a client insert. Each one opens the task, Goal, or
-page it is about and is marked read when opened. They cover tasks assigned or
-reassigned, tasks completed or reopened, tasks unblocked, new notes, Goals
-completed, invitation responses, members joining or leaving, a change to your
-role or access, a Daily Report becoming ready, somebody stopping your timer,
-blocker mentions and resolutions, Development Task progress, tasks that are due
-or overdue, and Event reminders, changes and cancellations.
+Notifications are created by database triggers reacting to workspace activity,
+never by a client insert. Each one opens the task, Goal, or page it is about and
+is marked read when opened. They cover tasks assigned or reassigned, tasks
+completed or reopened, tasks unblocked, new notes, Goals completed, invitation
+responses, members joining or leaving, a change to your role or access, a Daily
+Report becoming ready, somebody stopping your timer, blocker mentions and
+resolutions, Development Task progress, tasks that are due or overdue, and Event
+reminders, changes and cancellations.
 
 **Your notification settings** (Settings → Notifications) are per person and the
 same in every workspace: each category can be switched off, and "Browser
@@ -396,6 +453,22 @@ them. The choice is enforced in one place in the database — a trigger on
 `notifications` drops a row whose category the recipient switched off
 (`20260926210000_notification_preferences.sql`) — so every sender respects it.
 Losing access to a workspace can't be switched off.
+
+**Alerts outside of OnTask.** Push and email are copies of what is in the bell,
+so whatever you switch off there reaches neither.
+
+- **Push** is turned on for each device in Settings → Notifications, and then
+  works while OnTask is closed. Signing out turns it off on that device. On an
+  iPhone or iPad, OnTask has to be added to the Home Screen first.
+- **Email** is on unless you turn it off. It covers work given to you, words
+  addressed to you, dates, changes to your access and the Weekly Report, and
+  only what is still unread after 15 minutes. Whatever waits goes into one
+  email, at most one in 30 minutes.
+
+**As an app.** OnTask can be installed from the browser on a phone or a
+computer. Pages you opened before open again without a connection, with the data
+last seen; changes can't be saved until you are back online. Signing out removes
+what was kept on the device.
 
 ### Guided Tours
 
@@ -466,6 +539,30 @@ that migration runs.
 - `ontask-llm` is a stateless FastAPI service with a multi-provider LLM gateway
   (Gemini, Groq, OpenAI, Mistral, Cerebras via LangChain) with automatic
   failover and a deterministic non-AI fallback if every provider is unavailable.
+
+### Reports and AI
+
+- **The Reports page** shows a day, week, month or any dates in numbers and
+  charts, below a **summary**: a headline, a few sentences, what needs attention
+  and what to do next. Every task, Goal and project it names is a link.
+- **Weekly Report** — on Monday at 9:00 in the workspace's timezone, the summary
+  of the week before is ready and members are notified. It is on in Shared and
+  off in Personal Workspaces, and is skipped when nothing happened.
+- **Ask OnTask** (Ctrl+K, or the Reports page) answers questions such as "What
+  is late?" or "What should I do first?" from the workspace's records, with
+  links. It uses only what you can see yourself, and it changes nothing.
+- **Suggest tasks** on a Goal proposes tasks to pick from, correct and add.
+  **Draft it for me** on a project writes an update for you to correct and post.
+- **AI features** (Settings → Reports & AI, Owner and Admins) turns all of this
+  off for a workspace. Nothing of it is then sent to the AI service, and
+  summaries are written from fixed sentences. The Daily Report has its own
+  switch.
+
+What needs attention is computed by the database, never written by a model. The
+model gets references instead of people's names, and never gets messages, notes,
+files or code. A model that is unavailable, or that says something the facts
+don't, is replaced by fixed sentences or an honest "not available". Each person
+can ask 40 questions and get 20 suggestions and 20 drafts an hour.
 
 ### Slack Integration
 
@@ -625,10 +722,11 @@ include:
 
 - Pomodoro sessions
 - Habit tracking or streaks
-- Productivity scores or analytics dashboards
-- General project management
+- Productivity scores or rankings of people
+- Budgets, invoices or billing
 - Gantt charts, dependency graphs, or critical-path planning
-- Public/social features beyond invited workspace members
+- Public/social features beyond invited workspace members and clients
+- Changes made while offline and sent later
 
 ## Technology
 
@@ -663,12 +761,15 @@ src/
 ├── app/
 │   ├── page.tsx                    # Guest dashboard (signed-in users are redirected away)
 │   ├── reset-password/             # Where the link in a password reset email leads
+│   ├── projects/                   # What an invited client sees of a project
 │   ├── workspaces/                 # Workspace hub + per-workspace pages (shared and personal)
 │   │   └── [workspaceSlug]/        # Overview, plus members/ and settings/ routes
 │   └── api/
 │       ├── workspace-invitations/  # Invitation email delivery
 │       ├── workspace-summaries/    # Manual "Regenerate" route (secondary to the scheduler)
-│       └── cron/daily-reports/     # Automatic Daily Report scheduler entry point (pg_cron -> here)
+│       ├── ask/, goal-tasks/, project-update/, workspace-brief/   # AI features
+│       ├── integrations/           # Slack, GitHub and Google
+│       └── cron/                   # daily-reports, weekly-reports and alerts (pg_cron -> here)
 ├── middleware.ts                   # Session refresh and sign-in / Personal Workspace redirects
 ├── components/
 │   ├── auth/                       # Sign-in/sign-up, Google One Tap, visitor welcome, guest-work prompt
@@ -687,6 +788,7 @@ src/
 │   └── workspaces/                 # Workspace cards, members, tasks, activity, Daily Report
 ├── hooks/                          # useAuth, useTasks, useTimer, useWorkspace*, ...
 ├── lib/
+│   ├── ai/                         # Facts, references, limits and fallbacks of the AI features
 │   ├── auth/, email/, goals/, planning/, realtime/, redux/, supabase/, tasks/
 │   ├── notifications.ts, storage.ts, time.ts, dailyReportWindow.ts
 │   ├── mentions.ts, resources.ts, resourceUploads.ts
@@ -728,6 +830,7 @@ SMTP_USER=
 SMTP_PASS=
 SMTP_FROM_EMAIL=
 ONTASK_LLM_SERVICE_URL=
+ONTASK_LLM_SERVICE_TOKEN=
 SUPABASE_SERVICE_ROLE_KEY=
 CRON_SECRET=
 ```
@@ -742,6 +845,18 @@ string you generate) are required for the automatic scheduler
 (`/api/cron/daily-reports`); without them the Daily Report feature falls back to
 being unavailable rather than insecure. `SMTP_REPLY_TO` is optional: it sets the
 reply-to address on those emails and defaults to `SMTP_FROM_EMAIL`.
+
+`ONTASK_LLM_SERVICE_TOKEN` has to be the same as `SERVICE_TOKEN` in the AI
+service, so that nobody else can use it. Both are optional; set them together.
+
+Two more groups of variables are optional, and [`.env.example`](.env.example)
+explains each:
+
+- **Google** — `GOOGLE_CLIENT_SECRET` and `INTEGRATION_ENCRYPTION_KEY` turn on
+  Calendar and Meet; `NEXT_PUBLIC_GOOGLE_API_KEY` and
+  `NEXT_PUBLIC_GOOGLE_PROJECT_NUMBER` turn on Drive.
+- **Push** — `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, made once
+  with `npx web-push generate-vapid-keys`.
 
 Password reset also needs `SUPABASE_SERVICE_ROLE_KEY`, and in production
 `NEXT_PUBLIC_BASE_URL`, which is the address its links point to. Sign-up
@@ -818,6 +933,23 @@ Member permissions, job titles and handing over. Apply both before deploying the
 app: without the second, the app shows only Owner and Member as before. To check
 them, run `supabase/tests/20261226120000_membership_gaps.sql` and
 `supabase/tests/20261226130000_team_access.sql` against a scratch project.
+
+Then five more, in this order, each before deploying the app that uses it:
+
+| Migration                      | For                                        |
+| ------------------------------ | ------------------------------------------ |
+| `20261227120000_projects.sql`  | Projects and clients                       |
+| `20261228120000_google.sql`    | Google accounts, video call links          |
+| `20261229120000_messaging.sql` | Messages                                   |
+| `20261230120000_alerts.sql`    | Push and email alerts                      |
+| `20261231120000_ai.sql`        | Summaries, Weekly Report and the assistant |
+
+Each has a test of the same name in [`supabase/tests`](supabase/tests). The last
+two add the `alerts-tick` (every minute) and `weekly-reports-tick` (every 15
+minutes) `pg_cron` jobs. They call the site through the same `app_cron_config`
+row as the Daily Report, so there is nothing more to configure. **Once that row
+is set and the app is deployed, alert emails and Weekly Reports start for
+everybody who has not turned them off.**
 
 Start the development server:
 

@@ -6,9 +6,9 @@
 
 # 🧠 ontask-llm
 
-**OnTask's AI microservice** — turns an already-computed structured snapshot of a workspace's
-daily focus-time activity into a validated, grounded narrative, using a multi-provider LLM
-Gateway (LangChain) with automatic failover.
+**OnTask's AI microservice** — turns facts that OnTask already computed into short, validated
+prose: Daily Reports, summaries, answers, suggested tasks and drafts. It uses a multi-provider
+LLM Gateway (LangChain) with automatic failover.
 
 Built by **[Abrar Ahmed](https://www.abrarahmed.pro)** | Managed with [uv](https://docs.astral.sh/uv/)
 
@@ -22,8 +22,20 @@ Built by **[Abrar Ahmed](https://www.abrarahmed.pro)** | Managed with [uv](https
 
 ---
 
-This service exists for exactly one feature in [OnTask](https://www.abrarahmed.pro): the
-**automatic Daily Report** — a rolling 24-hour reporting window, generated server-side every
+This service writes the words of the AI features in [OnTask](https://www.abrarahmed.pro). It never
+reads a database and decides nothing: each request carries all the facts it may use.
+
+| Feature | Endpoint |
+| --- | --- |
+| Daily Report | `POST /api/summary/generate` |
+| Summary of a day, week, month or any dates, and the Weekly Report | `POST /api/brief` |
+| Ask OnTask | `POST /api/ask` |
+| Suggested tasks for a Goal | `POST /api/goal-tasks` |
+| Drafted project update | `POST /api/project-update` |
+| Team pulse on the Reports page | `POST /api/insights/members` |
+| Live comments in a workspace | `POST /api/commentary/live` |
+
+The first of them, the **automatic Daily Report**, covers a rolling 24-hour reporting window, generated server-side every
 day at a workspace-configured time (12:00 PM by default) in each workspace's own timezone
 (formerly an on-demand, calendar-day "Yesterday's Work" summary). A workspace's reporting-window
 activity is already fully computed elsewhere (in the Next.js app, from `task_time_entries`)
@@ -57,6 +69,22 @@ What makes that hold up:
   window are rendered by OnTask from the snapshot; the model writes none (validation rejects
   digits and spelled-out counts, while ignoring digits inside emails, URLs, UUIDs, timestamps and
   quoted titles).
+
+### Summaries, answers, suggested tasks and drafts
+
+These four follow the same principle with less machinery (`services/assistant_service.py` and
+`services/grounded.py`):
+
+- Tasks, Goals and projects reach the model with a short reference (`t1`, `g1`, `p1`), people only
+  as `m1`, never by name. The model writes `[[t1]]`, and OnTask turns that into a link. An unknown
+  reference is a validation failure, so a model can't invent or misspell anything it links to.
+- Text inside the facts is data. Instructions in a task title are not followed, and there is nothing
+  to follow them with: the model has no tools.
+- Summaries and drafts contain no numbers. An answer may contain a number only if it was given.
+- After one corrective retry the service answers `source: "none"`, and OnTask uses its own fixed
+  sentences or says that the feature is not available right now.
+
+### How a Daily Report is written
 
 ```
 Caller (Next.js) aggregates task_time_entries for one workspace's rolling 24h reporting window
@@ -102,9 +130,12 @@ src/
 │   ├── main.py                       # FastAPI app: CORS, route mounting, root index
 │   │
 │   ├── api/
-│   │   ├── router.py                 # Mounts /api/summary and /health
+│   │   ├── auth.py                   # Checks SERVICE_TOKEN
+│   │   ├── router.py                 # Mounts the routes below
 │   │   └── routes/
 │   │       ├── summary.py            # POST /api/summary/generate
+│   │       ├── assistant.py          # POST /api/brief, /ask, /goal-tasks, /project-update
+│   │       ├── insights.py           # POST /api/insights/members, /api/commentary/live
 │   │       └── health.py             # GET /health — gateway deployment status
 │   │
 │   ├── core/
@@ -119,9 +150,14 @@ src/
 │   │
 │   ├── schemas/
 │   │   ├── common.py                 # UsageInfo, ProviderStatusEventSchema
+│   │   ├── assistant.py              # Briefs, questions, suggested tasks, project updates
+│   │   ├── insights.py               # Team pulse and live comments
 │   │   └── summary.py                # StructuredSnapshot, DailyReportDraft, SummaryNarrative, response models
 │   │
 │   └── services/
+│       ├── grounded.py               # Generate, check, correct once: used by assistant_service
+│       ├── assistant_service.py      # Prompts and checks for briefs, answers, tasks and updates
+│       ├── insights_service.py       # Prompts and checks for team pulse and live comments
 │       ├── report_context.py         # Deterministic: stories, person references, rendering, fallback prose
 │       └── summary_service.py        # Context → prompt → generate → validate → render → response
 │
@@ -130,6 +166,9 @@ src/
 │   ├── test_summary_service.py       # Narrative rules, validation, retry, fallback
 │   ├── test_report_context.py        # Stories, references, prioritisation, fallback prose
 │   ├── test_blockers_summary.py      # Blockers in the narrative
+│   ├── test_daily_updates_summary.py # Daily Updates in the narrative
+│   ├── test_assistant.py             # Briefs, answers, suggested tasks, project updates
+│   ├── test_insights.py              # Team pulse and live comments
 │   ├── test_numeric_validation.py    # What counts as a numeric claim (and what doesn't)
 │   └── test_api.py                   # /, /health, /api/summary/generate
 │
@@ -254,6 +293,10 @@ Steps:
    `https://ontask-by-abrar.vercel.app`), not just `localhost`.
 4. Point the Next.js app's own `ONTASK_LLM_SERVICE_URL` (in *its* Vercel
    project's env vars) at this service's deployed URL.
+5. Set `SERVICE_TOKEN` here and the same value as `ONTASK_LLM_SERVICE_TOKEN`
+   there (`openssl rand -hex 32`). Deploy the Next.js app first: as soon as this
+   service has a token, it refuses callers that don't send it. Without a token,
+   anybody who knows the URL can use your provider keys.
 
 Two things worth knowing about running this specific service on Vercel's
 serverless runtime, rather than as a long-lived process:
@@ -280,6 +323,7 @@ serverless runtime, rather than as a long-lived process:
 - No cross-workspace data ever enters this service — the caller is responsible for only
   sending a snapshot for a workspace the requesting user belongs to (Phase 10.7).
 - Type validation with Pydantic on every request and every model response.
+- Every `/api` route that calls a model asks for `SERVICE_TOKEN` when it is set (see Deploying).
 - CORS restricted to `ALLOWED_ORIGINS`.
 
 ---

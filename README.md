@@ -8,7 +8,7 @@ FastAPI service that writes its AI narratives.
 ```text
 OnTask/
   web/    Next.js app — UI, API routes, Supabase migrations
-  llm/    FastAPI service — Daily Report and insight narration, LLM provider gateway
+  llm/    FastAPI service — words of the reports, summaries and answers, LLM provider gateway
 ```
 
 ## How the pieces fit together
@@ -50,7 +50,7 @@ OnTask/
     supabase/tests        SQL tests for the database rules
   llm/
     api/index.py          Vercel entrypoint
-    src/app/api/routes    summary, insights, and health endpoints
+    src/app/api/routes    summary, insights, assistant, and health endpoints
     src/app/gateway       Multi-provider routing, cooldown, fallback
     src/app/services      Report context, generation, validation
     tests                 Unit and API tests
@@ -119,6 +119,8 @@ Each app is its own Vercel project, connected to this repo with a different
 | AI      | `llm`          |
 
 Set `ONTASK_LLM_SERVICE_URL` in the app's project to the AI project's URL.
+Set the same random value as `ONTASK_LLM_SERVICE_TOKEN` there and as
+`SERVICE_TOKEN` in the AI project, or anybody who knows its URL can use it.
 
 ## Related docs
 
