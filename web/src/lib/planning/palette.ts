@@ -13,7 +13,7 @@ import type { Workspace } from '@/types/workspace'
 
 export type PaletteWorkspace = Pick<
   Workspace,
-  'id' | 'name' | 'slug' | 'type' | 'accent' | 'eventsEnabled'
+  'id' | 'name' | 'slug' | 'type' | 'accent' | 'eventsEnabled' | 'aiEnabled'
 >
 
 export type FoundRow = {
@@ -35,14 +35,19 @@ export type PaletteStep = 'add' | 'switch'
 
 export type PaletteEntry = {
   key: string
-  kind: FoundRow['kind'] | 'page' | 'workspace' | PaletteStep
+  kind: FoundRow['kind'] | 'page' | 'workspace' | 'ask' | PaletteStep
   label: string
   // Where it is; empty when there is nothing to say.
   detail: string
   accent?: string
   // For a page, which one.
   section?: WorkspaceSection
-} & ({ href: string } | { step: PaletteStep })
+} & (
+  | { href: string }
+  | { step: PaletteStep }
+  // Opens Ask OnTask, with this question if there is one.
+  | { ask: string }
+)
 
 const GO_TO_LIMIT = 5
 
@@ -170,6 +175,26 @@ export function goToEntries(
     ...found.filter(startsWithIt),
     ...found.filter(entry => !startsWithIt(entry)),
   ].slice(0, GO_TO_LIMIT)
+}
+
+// Ask OnTask, about the workspace on screen: what is typed may be a question.
+export function askEntries(
+  query: string,
+  workspaces: PaletteWorkspace[],
+  currentId?: string,
+): PaletteEntry[] {
+  const current = workspaces.find(w => w.id === currentId)
+  if (!current?.aiEnabled) return []
+  const question = query.trim()
+  return [
+    {
+      key: 'ask',
+      kind: 'ask',
+      label: question ? `Ask “${question}”` : 'Ask OnTask a question',
+      detail: nameOf(current),
+      ask: question,
+    },
+  ]
 }
 
 // The workspaces to pick from, after "Add a task" or "Switch workspace".

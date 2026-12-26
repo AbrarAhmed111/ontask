@@ -19,14 +19,18 @@ import {
   Lightbulb,
   ListTodo,
   Search,
+  Sparkles,
   Target,
   X,
 } from 'lucide-react'
+import { AskModal } from '@/components/ai/AskModal'
 import { Modal } from '@/components/ui/Modal'
 import { usePaletteSearch } from '@/hooks/usePaletteSearch'
 import {
   PaletteEntry,
   PaletteStep,
+  PaletteWorkspace,
+  askEntries,
   chooseEntries,
   foundEntry,
   goToEntries,
@@ -43,6 +47,7 @@ const ICONS = {
   workspace: LayoutGrid,
   add: CirclePlus,
   switch: ArrowLeftRight,
+  ask: Sparkles,
 }
 // Said by a screen reader before the name; the others speak for themselves.
 const KIND_NAMES: Partial<Record<PaletteEntry['kind'], string>> = {
@@ -80,6 +85,10 @@ export function CommandPalette({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [asking, setAsking] = useState<{
+    workspace: PaletteWorkspace
+    question: string
+  } | null>(null)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !isShortcut(event)) return
@@ -110,8 +119,20 @@ export function CommandPalette({
             userId={userId}
             workspaceId={workspaceId}
             onClose={() => setOpen(false)}
+            onAsk={(workspace, question) => {
+              setOpen(false)
+              setAsking({ workspace, question })
+            }}
           />
         </Modal>
+      )}
+      {asking && (
+        <AskModal
+          userId={userId}
+          workspace={asking.workspace}
+          firstQuestion={asking.question}
+          onClose={() => setAsking(null)}
+        />
       )}
     </>
   )
@@ -121,10 +142,12 @@ function Palette({
   userId,
   workspaceId,
   onClose,
+  onAsk,
 }: {
   userId: string
   workspaceId?: string
   onClose: () => void
+  onAsk: (workspace: PaletteWorkspace, question: string) => void
 }) {
   const router = useRouter()
   const listId = useId()
@@ -154,6 +177,10 @@ function Palette({
             label: query.trim() ? 'Found' : 'Recent',
             entries: rows.map(foundEntry),
           },
+          {
+            label: 'Ask',
+            entries: askEntries(query, workspaces, workspaceId),
+          },
         ]
   ).filter(group => group.entries.length > 0)
   const entries = groups.flatMap(group => group.entries)
@@ -169,6 +196,11 @@ function Palette({
     setStep(next)
     search('')
     inputRef.current?.focus()
+  }
+  const choose = (entry: PaletteEntry) => {
+    if ('step' in entry) goToStep(entry.step)
+    const current = workspaces.find(w => w.id === workspaceId)
+    if ('ask' in entry && current) onAsk(current, entry.ask)
   }
   const move = (by: number) => {
     if (!active) return
@@ -188,7 +220,7 @@ function Palette({
     } else if (event.key === 'Enter') {
       event.preventDefault()
       if (!active) return
-      if ('step' in active) return goToStep(active.step)
+      if (!('href' in active)) return choose(active)
       onClose()
       router.push(active.href)
     } else if (event.key === 'Backspace' && step && !query) {
@@ -197,8 +229,9 @@ function Palette({
     }
   }
 
-  const nothing =
-    entries.length === 0 && (step ? workspaces.length > 0 : !searching)
+  // Asking is always there and is no result.
+  const found = entries.filter(entry => entry.kind !== 'ask').length
+  const nothing = found === 0 && (step ? workspaces.length > 0 : !searching)
   return (
     <>
       <div className="flex shrink-0 items-center gap-3 border-b border-line pl-4 pr-3">
@@ -263,7 +296,7 @@ function Palette({
                 entry={entry}
                 active={entry === active}
                 onPoint={() => setActiveKey(entry.key)}
-                onStep={goToStep}
+                onChoose={choose}
                 onFollow={onClose}
               />
             ))}
@@ -281,7 +314,7 @@ function Palette({
         >
           {nothing
             ? `Nothing is called “${query.trim()}”.`
-            : `${entries.length} ${entries.length === 1 ? 'result' : 'results'}`}
+            : `${found} ${found === 1 ? 'result' : 'results'}`}
         </p>
       )}
     </>
@@ -293,14 +326,14 @@ function PaletteRow({
   entry,
   active,
   onPoint,
-  onStep,
+  onChoose,
   onFollow,
 }: {
   id: string
   entry: PaletteEntry
   active: boolean
   onPoint: () => void
-  onStep: (step: PaletteStep) => void
+  onChoose: (entry: PaletteEntry) => void
   onFollow: () => void
 }) {
   const Icon =
@@ -341,8 +374,8 @@ function PaletteRow({
       </span>
     </>
   )
-  return 'step' in entry ? (
-    <button type="button" {...shared} onClick={() => onStep(entry.step)}>
+  return !('href' in entry) ? (
+    <button type="button" {...shared} onClick={() => onChoose(entry)}>
       {content}
     </button>
   ) : (

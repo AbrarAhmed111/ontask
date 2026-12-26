@@ -3,6 +3,7 @@ import {
   FoundRow,
   PaletteEntry,
   PaletteWorkspace,
+  askEntries,
   chooseEntries,
   fitsTitle,
   foundEntry,
@@ -163,6 +164,28 @@ describe('foundEntry', () => {
     )
     expect(href(entry)).toBe('/workspaces/personal-workspace/tasks?task=x')
     expect(entry.detail).toBe('Personal Workspace')
+  })
+})
+
+describe('askEntries', () => {
+  const withAi = [workspace('Acme', { aiEnabled: true }), workspace('Zebra')]
+
+  it('turns what is typed into a question about the workspace on screen', () => {
+    expect(askEntries(' what is late? ', withAi, 'Acme')).toEqual([
+      expect.objectContaining({
+        label: 'Ask “what is late?”',
+        detail: 'Acme',
+        ask: 'what is late?',
+      }),
+    ])
+    expect(lines(askEntries('', withAi, 'Acme'))).toEqual([
+      'Ask OnTask a question @ Acme',
+    ])
+  })
+
+  it('offers nothing where there is no AI', () => {
+    expect(askEntries('late', withAi, 'Zebra')).toEqual([])
+    expect(askEntries('late', withAi)).toEqual([])
   })
 })
 
