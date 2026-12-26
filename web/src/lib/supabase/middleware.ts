@@ -37,17 +37,20 @@ export async function updateSession(request: NextRequest) {
     },
   )
 
-  // Do not add logic between createServerClient and auth.getUser() — this
+  // Do not add logic between createServerClient and auth.getClaims() — this
   // call is what actually refreshes the session token, and anything in
   // between risks skipping it on early return.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  //
+  // It checks the token's signature here instead of asking the auth server,
+  // which every page would wait for. A session that was ended elsewhere
+  // therefore passes until its token runs out (an hour at most): the page then
+  // asks the auth server itself (lib/auth/watchAuthUser.ts).
+  const { data } = await supabase.auth.getClaims()
 
   const destination = resolveRouteRedirect({
     pathname: request.nextUrl.pathname,
     search: request.nextUrl.searchParams,
-    isAuthenticated: Boolean(user),
+    isAuthenticated: Boolean(data?.claims),
   })
   if (!destination) return supabaseResponse
 

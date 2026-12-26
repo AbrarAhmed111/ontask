@@ -3,6 +3,7 @@ import {
   type SupabaseClient,
 } from '@supabase/supabase-js'
 import { AuthUser, toAuthUser } from '@/lib/auth/authUser'
+import { readStoredUser } from '@/lib/auth/storedUser'
 import { reconcileCacheOwner } from '@/lib/cache/cacheStore'
 import { isOffline } from '@/lib/offline/connection'
 import { readLastUser, rememberLastUser } from '@/lib/offline/lastUser'
@@ -12,6 +13,7 @@ import { readLastUser, rememberLastUser } from '@/lib/offline/lastUser'
 //  - the LOCAL session (onAuthStateChange's INITIAL_SESSION, and every later
 //    sign-in / sign-out event): read from browser storage with no network, so
 //    it is available immediately, even offline;
+//    (who that session is for is read even before it: lib/auth/storedUser.ts);
 //  - the SERVER check (getUser()): a network round trip that confirms the
 //    session is still valid (not revoked, account not deleted).
 //
@@ -35,17 +37,24 @@ type AuthClient = Pick<SupabaseClient['auth'], 'getUser' | 'onAuthStateChange'>
 // Returns the function that stops watching.
 export function watchAuthUser(auth: AuthClient, watcher: AuthWatcher) {
   let active = true
+  // Whether Supabase has said who is signed in.
+  let answered = false
 
   // Offline: whoever used this device last. A session that has expired cannot be
   // renewed now, and Supabase tries for half a minute before it says so. Once
   // back online the session is renewed, or ends.
   const lastUser = isOffline() ? readLastUser() : null
   if (lastUser) watcher.onUser(lastUser)
+  else
+    void readStoredUser().then(stored => {
+      if (active && !answered && stored) watcher.onUser(stored)
+    })
 
   auth.getUser().then(({ data, error }) => {
     if (!active) return
     if (isAuthRetryableFetchError(error) || isOffline()) return
 
+    answered = true
     const user = toAuthUser(data.user)
     // Before anyone can read the local cache as this user, make sure it holds
     // nobody else's data (a different account signed in last, or a session that
@@ -60,6 +69,7 @@ export function watchAuthUser(auth: AuthClient, watcher: AuthWatcher) {
     data: { subscription },
   } = auth.onAuthStateChange((event, session) => {
     if (!active) return
+    answered = true
     const user = toAuthUser(session?.user ?? null)
     // A null session is only proof of a sign-out for an actual SIGNED_OUT (here
     // or in another tab). INITIAL_SESSION is also null when the stored session
