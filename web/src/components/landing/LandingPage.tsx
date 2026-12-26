@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Gabarito } from 'next/font/google'
 import fullLogo from '@/assets/img/Full-logo.png'
 import { AuthModal } from '@/components/auth/AuthModal'
 import { GoogleOneTap } from '@/components/auth/GoogleOneTap'
 import { InstallButton } from '@/components/install/InstallButton'
 import { ChatSection } from '@/components/landing/ChatSection'
 import { DayStory } from '@/components/landing/DayStory'
+import { displayFont } from '@/components/landing/displayFont'
 import { Hero } from '@/components/landing/Hero'
 import { InstallSection } from '@/components/landing/InstallSection'
 import { TimeSection } from '@/components/landing/TimeSection'
@@ -18,12 +18,6 @@ import { useLandingAuth } from '@/components/landing/useLandingAuth'
 import { Footer } from '@/components/layout/Footer'
 import { WORKSPACES_PATH } from '@/lib/auth/routing'
 import { loadUnresolvedGuestTasks } from '@/lib/storage'
-
-const display = Gabarito({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  variable: '--font-display',
-})
 
 // Tasks from the guest mode this page used to be. Signing in still offers to
 // save them (GuestWorkPrompt).
@@ -64,7 +58,7 @@ export function LandingPage() {
       </button>
     )
   return (
-    <div className={`${display.variable} ${styles.page}`}>
+    <div className={`${displayFont.variable} ${styles.page}`}>
       <header className={styles.nav}>
         <div className={styles.navInner}>
           <a href="#top" aria-label="OnTask, top of the page">

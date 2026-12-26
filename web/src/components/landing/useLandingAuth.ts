@@ -97,10 +97,11 @@ export function useLandingAuth() {
   }, [ready, user])
 
   // Somebody who signs in here is sent where they belong; somebody who was
-  // signed in already came to see this page, so they stay. An invitation they arrived through always wins (it must be
-  // answered on /workspaces); otherwise the database decides — first login
-  // without invitations opens the Personal Workspace (with its welcome),
-  // everyone else lands on their /workspaces hub.
+  // signed in already came to see this page, so they stay. An invitation they
+  // arrived through always wins (it must be answered on /workspaces);
+  // otherwise the database decides — first login without invitations opens the
+  // Personal Workspace (with its welcome), everyone else lands on their
+  // /workspaces hub.
   useEffect(() => {
     if (!ready || redirectingRef.current) return
     if (!user) {

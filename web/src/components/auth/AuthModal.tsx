@@ -6,21 +6,33 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { FcGoogle } from 'react-icons/fc'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
+import { AuthPanel, AuthTask } from '@/components/auth/AuthPanel'
+import { PasswordField } from '@/components/auth/PasswordField'
 import {
   RequestResetForm,
   SentNotice,
   authInputClass as inputClass,
 } from '@/components/auth/RequestResetForm'
-import { newPasswordProblem } from '@/lib/auth/passwordReset'
+import {
+  MIN_PASSWORD_LENGTH,
+  newPasswordProblem,
+} from '@/lib/auth/passwordReset'
+import { signInErrorText } from '@/lib/auth/signInError'
 import { createClient } from '@/lib/supabase/client'
 
 export type AuthStep = 'login' | 'signup' | 'forgot'
 
-const STEP_COPY: Record<AuthStep, { eyebrow: string; title: string }> = {
-  login: { eyebrow: 'Welcome back', title: 'Sign in to OnTask' },
-  signup: { eyebrow: 'Create your account', title: 'Join OnTask' },
-  forgot: { eyebrow: 'Reset password', title: 'Forgot your password?' },
+const STEP_COPY: Record<AuthStep, { title: string; headline: string }> = {
+  login: { title: 'Sign in to OnTask', headline: 'Your first task today.' },
+  signup: { title: 'Create your account', headline: 'Your first three tasks.' },
+  forgot: {
+    title: 'Forgot your password?',
+    headline: 'Back in, in three tasks.',
+  },
 }
+
+const linkClass =
+  'font-semibold text-forest underline-offset-4 transition hover:underline'
 
 export function AuthModal({
   initialStep = 'login',
@@ -53,10 +65,10 @@ export function AuthModal({
   const [step, setStep] = useState<AuthStep>(initialStep)
   const [email, setEmail] = useState(prefillEmail ?? '')
   const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const [fullName, setFullName] = useState('')
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState<{
     title: string
@@ -66,6 +78,7 @@ export function AuthModal({
   const switchStep = (next: AuthStep) => {
     setError('')
     setSuccess(null)
+    setResetSent(false)
     setStep(next)
   }
 
@@ -78,7 +91,7 @@ export function AuthModal({
       options: { redirectTo: `${window.location.origin}/` },
     })
     if (oauthError) {
-      setError(oauthError.message)
+      setError(signInErrorText(oauthError))
       setGoogleLoading(false)
     }
     // On success the browser navigates to Google, so no further state
@@ -96,7 +109,7 @@ export function AuthModal({
     })
     setLoading(false)
     if (signInError) {
-      setError(signInError.message)
+      setError(signInErrorText(signInError))
       return
     }
     onAuthenticated()
@@ -105,7 +118,7 @@ export function AuthModal({
   const handleSignup = async (event: FormEvent) => {
     event.preventDefault()
     setError('')
-    const problem = newPasswordProblem(password, confirmPassword)
+    const problem = newPasswordProblem(password, password)
     if (problem) {
       setError(problem)
       return
@@ -125,7 +138,7 @@ export function AuthModal({
     })
     setLoading(false)
     if (signUpError) {
-      setError(signUpError.message)
+      setError(signInErrorText(signUpError))
       return
     }
     if (data.session) {
@@ -138,211 +151,198 @@ export function AuthModal({
     })
   }
 
-  const copy =
-    inviteWorkspaceName && (step === 'login' || step === 'signup')
-      ? {
-          eyebrow: "You've been invited",
-          title:
-            step === 'login'
-              ? `Log in to join ${inviteWorkspaceName}`
-              : `Create an account to join ${inviteWorkspaceName}`,
-        }
-      : STEP_COPY[step]
+  const joining = step !== 'forgot' ? inviteWorkspaceName : undefined
+  const title = !joining
+    ? STEP_COPY[step].title
+    : step === 'login'
+      ? `Log in to join ${joining}`
+      : `Create an account to join ${joining}`
+
+  const hasEmail = /^\S+@\S+\.\S+$/.test(email)
+  const tasks: AuthTask[] =
+    step === 'forgot'
+      ? [
+          { name: 'Ask for a link', done: resetSent },
+          { name: 'Open it in your email', done: false },
+          { name: 'Choose a new password', done: false },
+        ]
+      : [
+          { name: 'Enter your email', done: hasEmail },
+          step === 'login'
+            ? { name: 'Enter your password', done: password.length > 5 }
+            : {
+                name: 'Choose a password',
+                done: password.length >= MIN_PASSWORD_LENGTH,
+              },
+          success
+            ? { name: 'Confirm your email', done: false }
+            : {
+                name: joining ? `Join ${joining}` : 'Open your workspaces',
+                done: false,
+              },
+        ]
+
+  const busy = loading || googleLoading
+  const emailField = (autoFocus: boolean) => (
+    <label className="block text-xs font-semibold text-ink">
+      Email
+      <input
+        required
+        autoFocus={autoFocus}
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={event => setEmail(event.target.value)}
+        placeholder="you@example.com"
+        className={inputClass}
+      />
+    </label>
+  )
 
   return (
-    <Modal eyebrow={copy.eyebrow} title={copy.title} onClose={onClose}>
-      {inviteWorkspaceName && (step === 'login' || step === 'signup') ? (
-        <p className="mb-4 text-xs leading-5 text-muted">
-          Once you&apos;re signed in, you&apos;ll be connected to{' '}
-          <strong className="font-semibold text-ink">
-            {inviteWorkspaceName}
-          </strong>
-          .
-        </p>
-      ) : (
-        subtitle &&
-        (step === 'login' || step === 'signup') && (
-          <p className="mb-4 text-xs leading-5 text-muted">{subtitle}</p>
-        )
+    <Modal
+      title={title}
+      onClose={onClose}
+      aside={
+        <AuthPanel
+          headline={
+            joining
+              ? `${joining} is waiting for you.`
+              : STEP_COPY[step].headline
+          }
+          tasks={tasks}
+          busy={busy}
+        />
+      }
+    >
+      {subtitle && !joining && step !== 'forgot' && (
+        <p className="mb-5 text-sm leading-6 text-muted">{subtitle}</p>
       )}
       {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
 
       {success ? (
         <SentNotice {...success} onDone={onClose} />
+      ) : step === 'forgot' ? (
+        <RequestResetForm
+          initialEmail={email}
+          onDone={onClose}
+          onSent={() => setResetSent(true)}
+        >
+          <button
+            type="button"
+            onClick={() => switchStep('login')}
+            className={`flex items-center gap-1.5 text-xs ${linkClass}`}
+          >
+            <ArrowLeft size={13} /> Back to sign in
+          </button>
+        </RequestResetForm>
       ) : (
-        <div className="space-y-4">
-          {step !== 'forgot' && (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full"
-                onClick={handleGoogle}
-                disabled={loading || googleLoading}
-              >
-                {googleLoading ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <FcGoogle size={16} />
-                )}{' '}
-                Continue with Google
-              </Button>
-              <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-                <span className="h-px flex-1 bg-line" />
-                or
-                <span className="h-px flex-1 bg-line" />
-              </div>
-            </>
-          )}
+        <>
+          <button
+            type="button"
+            onClick={handleGoogle}
+            disabled={busy}
+            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-line bg-surface text-sm font-semibold text-ink transition hover:border-sage hover:bg-sage/5 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {googleLoading ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <FcGoogle size={18} />
+            )}
+            Continue with Google
+          </button>
+          <div className="my-5 flex items-center gap-3 text-xs text-muted">
+            <span className="h-px flex-1 bg-line" />
+            or with your email
+            <span className="h-px flex-1 bg-line" />
+          </div>
 
-          {step === 'login' && (
-            <form onSubmit={handleLogin} className="space-y-4">
-              <label className="block text-xs font-semibold text-muted">
-                Email
-                <input
-                  required
-                  autoFocus
-                  type="email"
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  className={inputClass}
-                />
-              </label>
-              <label className="block text-xs font-semibold text-muted">
-                Password
-                <input
-                  required
-                  type="password"
-                  value={password}
-                  onChange={event => setPassword(event.target.value)}
-                  className={inputClass}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => switchStep('forgot')}
-                className="text-[11px] font-semibold text-forest transition hover:text-coral"
-              >
-                Forgot password?
-              </button>
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={loading || googleLoading}
-              >
-                {loading && <Loader2 size={15} className="animate-spin" />}
-                Sign in
-              </Button>
-              <p className="text-center text-[11px] text-muted">
-                New to OnTask?{' '}
-                <button
-                  type="button"
-                  onClick={() => switchStep('signup')}
-                  className="font-semibold text-forest transition hover:text-coral"
-                >
-                  Create an account
-                </button>
-              </p>
-            </form>
-          )}
-
-          {step === 'signup' && (
-            <form onSubmit={handleSignup} className="space-y-4">
-              <label className="block text-xs font-semibold text-muted">
-                Name
+          <form
+            key={step}
+            onSubmit={step === 'login' ? handleLogin : handleSignup}
+            className="space-y-4"
+          >
+            {step === 'signup' && (
+              <label className="block text-xs font-semibold text-ink">
+                Name <span className="font-normal text-muted">(optional)</span>
                 <input
                   autoFocus
+                  autoComplete="name"
                   value={fullName}
                   onChange={event => setFullName(event.target.value)}
-                  placeholder="Optional"
                   className={inputClass}
                 />
               </label>
-              <label className="block text-xs font-semibold text-muted">
-                Email
-                <input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  className={inputClass}
-                />
-              </label>
-              <label className="block text-xs font-semibold text-muted">
-                Password
-                <input
-                  required
-                  type="password"
+            )}
+            {emailField(step === 'login' && !prefillEmail)}
+            {step === 'login' ? (
+              <div>
+                <PasswordField
+                  label="Password"
+                  autoFocus={Boolean(prefillEmail)}
+                  autoComplete="current-password"
                   value={password}
-                  onChange={event => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
-                  className={inputClass}
+                  onChange={setPassword}
                 />
-              </label>
-              <label className="block text-xs font-semibold text-muted">
-                Confirm password
-                <input
-                  required
-                  type="password"
-                  value={confirmPassword}
-                  onChange={event => setConfirmPassword(event.target.value)}
-                  className={inputClass}
-                />
-              </label>
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={loading || googleLoading}
-              >
-                {loading && <Loader2 size={15} className="animate-spin" />}
-                Create account
-              </Button>
-              <p className="text-center text-[11px] leading-5 text-muted">
-                By creating an account you agree to the{' '}
-                <a
-                  href="/terms"
-                  target="_blank"
-                  className="font-semibold text-forest underline"
-                >
-                  Terms
-                </a>{' '}
-                and the{' '}
-                <a
-                  href="/privacy"
-                  target="_blank"
-                  className="font-semibold text-forest underline"
-                >
-                  Privacy Policy
-                </a>
-                .
-              </p>
-              <p className="text-center text-[11px] text-muted">
-                Already have an account?{' '}
                 <button
                   type="button"
-                  onClick={() => switchStep('login')}
-                  className="font-semibold text-forest transition hover:text-coral"
+                  onClick={() => switchStep('forgot')}
+                  className={`mt-2.5 text-xs ${linkClass}`}
                 >
-                  Sign in
+                  Forgot password?
                 </button>
-              </p>
-            </form>
-          )}
+              </div>
+            ) : (
+              <PasswordField
+                label="Password"
+                hint={`at least ${MIN_PASSWORD_LENGTH} characters`}
+                autoComplete="new-password"
+                value={password}
+                onChange={setPassword}
+              />
+            )}
+            <Button
+              type="submit"
+              className="h-11 w-full !text-sm"
+              disabled={busy}
+            >
+              {loading && <Loader2 size={16} className="animate-spin" />}
+              {step === 'login' ? 'Sign in' : 'Create account'}
+            </Button>
+          </form>
 
-          {step === 'forgot' && (
-            <RequestResetForm initialEmail={email} onDone={onClose}>
-              <button
-                type="button"
-                onClick={() => switchStep('login')}
-                className="flex items-center gap-1.5 text-[11px] font-semibold text-forest transition hover:text-coral"
+          {step === 'signup' && (
+            <p className="mt-4 text-center text-xs leading-5 text-muted">
+              By creating an account you agree to the{' '}
+              <a
+                href="/terms"
+                target="_blank"
+                className={`${linkClass} underline`}
               >
-                <ArrowLeft size={13} /> Back to sign in
-              </button>
-            </RequestResetForm>
+                Terms
+              </a>{' '}
+              and the{' '}
+              <a
+                href="/privacy"
+                target="_blank"
+                className={`${linkClass} underline`}
+              >
+                Privacy Policy
+              </a>
+              .
+            </p>
           )}
-        </div>
+          <p className="mt-5 text-center text-xs text-muted">
+            {step === 'login' ? 'New to OnTask?' : 'Already have an account?'}{' '}
+            <button
+              type="button"
+              onClick={() => switchStep(step === 'login' ? 'signup' : 'login')}
+              className={linkClass}
+            >
+              {step === 'login' ? 'Create an account' : 'Sign in'}
+            </button>
+          </p>
+        </>
       )}
     </Modal>
   )

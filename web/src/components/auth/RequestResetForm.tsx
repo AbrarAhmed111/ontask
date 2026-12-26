@@ -7,7 +7,8 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { requestPasswordReset } from '@/lib/auth/passwordReset'
 
 export const authInputClass =
-  'mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15'
+  // 16px on phones: iOS zooms into anything smaller.
+  'mt-1.5 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base sm:text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15'
 
 // "We sent you an email", for the sign-in dialogs and the reset page.
 export function SentNotice({
@@ -41,12 +42,14 @@ export function RequestResetForm({
   initialEmail = '',
   initialError = '',
   onDone,
+  onSent,
   children,
 }: {
   initialEmail?: string
   // Why the person is here, until they ask for a new link.
   initialError?: string
   onDone?: () => void
+  onSent?: () => void
   // Shown under the button, e.g. a way back to sign in.
   children?: ReactNode
 }) {
@@ -62,7 +65,10 @@ export function RequestResetForm({
     const problem = await requestPasswordReset(email)
     setSending(false)
     if (problem) setError(problem)
-    else setSent(true)
+    else {
+      setSent(true)
+      onSent?.()
+    }
   }
 
   if (sent)
@@ -77,11 +83,11 @@ export function RequestResetForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && <ErrorBanner>{error}</ErrorBanner>}
-      <p className="text-xs leading-5 text-muted">
+      <p className="text-sm leading-6 text-muted">
         Enter your account email and we&apos;ll send you a link to reset your
         password.
       </p>
-      <label className="block text-xs font-semibold text-muted">
+      <label className="block text-xs font-semibold text-ink">
         Email
         <input
           required
@@ -94,7 +100,7 @@ export function RequestResetForm({
           className={authInputClass}
         />
       </label>
-      <Button type="submit" className="w-full" disabled={sending}>
+      <Button type="submit" className="h-11 w-full !text-sm" disabled={sending}>
         {sending && <Loader2 size={15} className="animate-spin" />}
         Send reset link
       </Button>

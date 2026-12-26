@@ -1,0 +1,84 @@
+/* The same deep green in light and dark, as on the landing page. */
+.panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 32px 28px;
+  background: #1d4636;
+  color: #fff;
+}
+.headline {
+  margin: auto 0 28px;
+  padding-top: 48px;
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.tasks {
+  display: grid;
+  gap: 6px;
+  margin: 0 -12px;
+}
+.tasks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    background-color 240ms ease-out,
+    color 240ms ease-out;
+}
+.tasks li[data-state='later'],
+.tasks li[data-state='done'] {
+  color: rgb(255 255 255 / 78%);
+}
+.tasks li[data-state='current'] {
+  background: #fff;
+  color: #1d2b25;
+}
+.box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 2px solid currentcolor;
+}
+li[data-state='done'] .box {
+  border-color: #a9dcb4;
+  background: #a9dcb4;
+  color: #1d4636;
+  animation: tick 280ms ease-out;
+}
+.name {
+  background: linear-gradient(currentcolor, currentcolor) no-repeat 0 55% / 0
+    1.5px;
+  transition: background-size 280ms ease-out;
+}
+li[data-state='done'] .name {
+  background-size: 100% 1.5px;
+}
+@keyframes tick {
+  from {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tasks li,
+  .box,
+  .name {
+    animation: none !important;
+    transition: none !important;
+  }
+}

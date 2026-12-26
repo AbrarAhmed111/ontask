@@ -4,10 +4,8 @@ import { FormEvent, useRef, useState } from 'react'
 import Link from 'next/link'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { Check, Loader2 } from 'lucide-react'
-import {
-  RequestResetForm,
-  authInputClass,
-} from '@/components/auth/RequestResetForm'
+import { PasswordField } from '@/components/auth/PasswordField'
+import { RequestResetForm } from '@/components/auth/RequestResetForm'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { newPasswordProblem } from '@/lib/auth/passwordReset'
@@ -91,31 +89,25 @@ export function ResetPassword({ tokenHash }: { tokenHash: string | null }) {
         ) : canChoose ? (
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && <ErrorBanner>{error}</ErrorBanner>}
-            <label className="block text-xs font-semibold text-muted">
-              New password
-              <input
-                required
-                autoFocus
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={event => setPassword(event.target.value)}
-                placeholder="At least 8 characters"
-                className={authInputClass}
-              />
-            </label>
-            <label className="block text-xs font-semibold text-muted">
-              Confirm new password
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                value={confirmation}
-                onChange={event => setConfirmation(event.target.value)}
-                className={authInputClass}
-              />
-            </label>
-            <Button type="submit" className="w-full" disabled={saving}>
+            <PasswordField
+              label="New password"
+              hint="at least 8 characters"
+              autoFocus
+              autoComplete="new-password"
+              value={password}
+              onChange={setPassword}
+            />
+            <PasswordField
+              label="Confirm new password"
+              autoComplete="new-password"
+              value={confirmation}
+              onChange={setConfirmation}
+            />
+            <Button
+              type="submit"
+              className="h-11 w-full !text-sm"
+              disabled={saving}
+            >
               {saving && <Loader2 size={15} className="animate-spin" />}
               Update password
             </Button>
