@@ -15,7 +15,7 @@ export async function withToken<T>(
   service: SupabaseClient,
   userId: string,
   scope: string,
-  use: (token: string) => Promise<T>,
+  call: (token: string) => Promise<T>,
 ): Promise<{ body: T | { error: string; reason: string }; status?: number }> {
   const access = await accessToken(service, userId, scope)
   if (access.token === null)
@@ -24,7 +24,7 @@ export async function withToken<T>(
       status: 409,
     }
   try {
-    return { body: await use(access.token) }
+    return { body: await call(access.token) }
   } catch (error) {
     if (!(error instanceof GoogleUnauthorized)) throw error
     // A token that should still work does not: the access was taken back.
