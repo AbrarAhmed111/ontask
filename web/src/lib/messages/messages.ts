@@ -447,6 +447,59 @@ export const firstUnread = (
       Date.parse(message.createdAt) > Date.parse(readUntil),
   )?.id ?? null
 
+export type Delivery = {
+  state: 'sending' | 'sent' | 'seen'
+  label: string
+  // Who has read it.
+  seenBy: ConversationPerson[]
+}
+
+// How far one's own last message got. Null when the last thing written is
+// somebody else's, or it failed and says so itself.
+export function deliveryOf(
+  conversation: Conversation,
+  messages: Message[],
+  meId: string,
+): Delivery | null {
+  const last = messages.filter(m => m.kind === 'text').at(-1)
+  if (!last || last.authorId !== meId || last.deletedAt) return null
+  if (last.state === 'failed') return null
+  if (last.state) return { state: 'sending', label: 'Sending…', seenBy: [] }
+  const label = seenLabel(conversation, messages, meId)
+  if (!label) return { state: 'sent', label: 'Sent', seenBy: [] }
+  return {
+    state: 'seen',
+    label,
+    seenBy: conversation.people.filter(
+      p =>
+        p.userId !== meId &&
+        Date.parse(p.lastReadAt) >= Date.parse(last.createdAt),
+    ),
+  }
+}
+
+// How many by somebody else came after `since`.
+export const countNewer = (
+  messages: Message[],
+  since: string | null,
+  meId: string,
+) =>
+  since === null
+    ? 0
+    : messages.filter(
+        m =>
+          m.kind === 'text' &&
+          !m.deletedAt &&
+          m.authorId !== meId &&
+          Date.parse(m.createdAt) > Date.parse(since),
+      ).length
+
+// The last thing this person wrote, for correcting it with the up arrow.
+export const lastOwn = (messages: Message[], meId: string) =>
+  messages
+    .filter(m => m.kind === 'text' && !m.deletedAt && m.authorId === meId)
+    .at(-1)
+
 // Under one's own last message: who has read as far as that. Null when the last
 // thing written is not one's own, or nobody has.
 export function seenLabel(

@@ -1,28 +1,38 @@
 'use client'
 
-import { ReactNode, useMemo, useState } from 'react'
+import {
+  ReactNode,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import {
   Archive,
   AtSign,
   BellOff,
   Bookmark,
+  MoreHorizontal,
   Pin,
   SquarePen,
 } from 'lucide-react'
 import { useChatHere } from '@/components/messages/ChatContext'
+import { ConversationRowsSkeleton } from '@/components/messages/ChatSkeletons'
 import {
   ConversationFace,
   PersonFace,
 } from '@/components/messages/ConversationFace'
+import { ConversationMenu } from '@/components/messages/ConversationMenu'
 import { FoundMessages } from '@/components/messages/FoundMessages'
 import { NewConversationModal } from '@/components/messages/NewConversationModal'
 import { matchesPerson } from '@/components/messages/PeoplePicker'
 import { SearchField } from '@/components/messages/SearchField'
 import { StatusMenu } from '@/components/messages/StatusMenu'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
-import { Skeleton } from '@/components/ui/Skeleton'
 import type { ChatPerson } from '@/hooks/useChat'
 import { useFoundMessages } from '@/hooks/useFoundMessages'
+import { useListMotion } from '@/hooks/useListMotion'
+import { draftPreview, subscribeToDrafts } from '@/lib/messages/drafts'
 import {
   Conversation,
   InboxFilter,
@@ -64,80 +74,124 @@ function Row({
   onOpen: () => void
 }) {
   const { me, isClient } = useChatHere()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const row = useRef<HTMLDivElement>(null)
+  // What was typed and not sent; while it is open that is on screen anyway.
+  const draftKey = `${me.id}|${conversation.id}`
+  const draft = useSyncExternalStore(
+    subscribeToDrafts,
+    () => draftPreview(draftKey),
+    () => '',
+  )
   const isUnread = conversation.unread > 0
   const isQuiet =
     conversation.muted ||
     (conversation.notify === 'mentions' && conversation.unreadMentions === 0)
   return (
-    <button
-      type="button"
-      aria-current={isOpen || undefined}
-      onClick={onOpen}
-      className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${
-        isOpen ? 'bg-[var(--ws-accent-soft,#e9f0ec)]' : 'hover:bg-slate-100'
-      }`}
+    <div
+      ref={row}
+      className="group relative"
+      onContextMenu={event => {
+        event.preventDefault()
+        setMenuOpen(true)
+      }}
     >
-      <ConversationFace conversation={conversation} />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-1.5">
-          <span
-            className={`min-w-0 truncate text-xs text-ink ${isUnread ? 'font-bold' : 'font-semibold'}`}
-          >
-            {conversationTitle(conversation, me.id)}
-          </span>
-          {!isClient && hasClients(conversation) && (
-            <span className="shrink-0 rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-800">
-              {conversation.kind === 'group' ? 'Clients' : 'Client'}
-            </span>
-          )}
-          <span className="flex-1" />
-          {conversation.pinned && (
-            <Pin
-              size={10}
-              aria-label="Pinned"
-              className="shrink-0 self-center text-muted"
-            />
-          )}
-          {conversation.muted && (
-            <BellOff
-              size={10}
-              aria-label="Muted"
-              className="shrink-0 self-center text-muted"
-            />
-          )}
-          {conversation.lastMessageAt && (
-            <span className="shrink-0 text-[10px] text-muted">
-              {listTime(conversation.lastMessageAt)}
-            </span>
-          )}
-        </span>
-        <span className="mt-0.5 flex items-center gap-1.5">
-          <span
-            className={`min-w-0 flex-1 truncate text-[11px] ${isUnread ? 'font-semibold text-ink' : 'text-muted'}`}
-          >
-            {conversationPreview(conversation, me.id)}
-          </span>
-          {conversation.unreadMentions > 0 && (
-            <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-900">
-              <AtSign size={10} />
-              <span className="sr-only">Mentions you</span>
-            </span>
-          )}
-          {isUnread && (
+      <button
+        type="button"
+        aria-current={isOpen || undefined}
+        onClick={onOpen}
+        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors ${
+          isOpen ? 'bg-[var(--ws-accent-soft,#e9f0ec)]' : 'hover:bg-slate-100'
+        }`}
+      >
+        <ConversationFace conversation={conversation} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-1.5">
             <span
-              className={`grid h-4 min-w-4 shrink-0 place-items-center rounded-full px-1 text-[10px] font-bold ${
-                isQuiet
-                  ? 'bg-slate-100 text-muted'
-                  : 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
-              }`}
+              className={`min-w-0 truncate text-xs text-ink ${isUnread ? 'font-bold' : 'font-semibold'}`}
             >
-              {conversation.unread > 99 ? '99+' : conversation.unread}
-              <span className="sr-only"> unread</span>
+              {conversationTitle(conversation, me.id)}
             </span>
-          )}
+            {!isClient && hasClients(conversation) && (
+              <span className="shrink-0 rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-800">
+                {conversation.kind === 'group' ? 'Clients' : 'Client'}
+              </span>
+            )}
+            <span className="flex-1" />
+            {conversation.pinned && (
+              <Pin
+                size={10}
+                aria-label="Pinned"
+                className="shrink-0 self-center text-muted"
+              />
+            )}
+            {conversation.muted && (
+              <BellOff
+                size={10}
+                aria-label="Muted"
+                className="shrink-0 self-center text-muted"
+              />
+            )}
+            {conversation.lastMessageAt && (
+              <span className="shrink-0 text-[10px] text-muted transition-opacity [@media(hover:hover)]:group-hover:opacity-0">
+                {listTime(conversation.lastMessageAt)}
+              </span>
+            )}
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5">
+            <span
+              className={`min-w-0 flex-1 truncate text-[11px] ${isUnread ? 'font-semibold text-ink' : 'text-muted'}`}
+            >
+              {draft && !isOpen ? (
+                <>
+                  <span className="font-semibold text-coral">Draft:</span>{' '}
+                  {draft}
+                </>
+              ) : (
+                conversationPreview(conversation, me.id)
+              )}
+            </span>
+            {conversation.unreadMentions > 0 && (
+              <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-900">
+                <AtSign size={10} />
+                <span className="sr-only">Mentions you</span>
+              </span>
+            )}
+            {isUnread && (
+              <span
+                // Anew for every message, so that it moves once.
+                key={conversation.unread}
+                className={`grid h-4 min-w-4 shrink-0 place-items-center rounded-full px-1 text-[10px] font-bold motion-safe:animate-[badgePop_260ms_ease-out] ${
+                  isQuiet
+                    ? 'bg-slate-100 text-muted'
+                    : 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
+                }`}
+              >
+                {conversation.unread > 99 ? '99+' : conversation.unread}
+                <span className="sr-only"> unread</span>
+              </span>
+            )}
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+      <button
+        type="button"
+        aria-label={`Options for ${conversationTitle(conversation, me.id)}`}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen(true)}
+        className={`absolute right-1.5 top-1 rounded-md bg-panel p-1 text-muted shadow-sm transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden ${menuOpen ? 'opacity-100' : 'opacity-0'}`}
+      >
+        <MoreHorizontal size={13} />
+      </button>
+      {menuOpen && (
+        <ConversationMenu
+          conversation={conversation}
+          anchor={row}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
+    </div>
   )
 }
 
@@ -200,6 +254,10 @@ export function ConversationSidebar({
   const shown = pinnedFirst(
     filterConversations(conversations, isMessageView ? 'all' : view),
   )
+
+  const rows = useRef<HTMLUListElement>(null)
+  useListMotion(rows, shown.map(c => c.id).join(), view)
+  const waiting = conversations.filter(c => c.unread > 0 && c.lastMessageAt)
 
   const write = async (person: ChatPerson) => {
     const result = await actions.startDirect(person.userId)
@@ -268,16 +326,19 @@ export function ConversationSidebar({
         <ErrorBanner className="mx-3 my-2">
           {chat.failed
             ? 'Couldn’t load your conversations.'
-            : 'Couldn’t refresh — you may be missing the latest messages.'}
+            : 'Couldn’t refresh — you may be missing the latest messages.'}{' '}
+          <button
+            type="button"
+            onClick={() => void actions.reload()}
+            className="font-semibold underline"
+          >
+            Try again
+          </button>
         </ErrorBanner>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {!chat.ready ? (
-          <div className="space-y-2 px-1 pt-2">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
+          <ConversationRowsSkeleton />
         ) : text ? (
           <>
             {foundConversations.length > 0 && (
@@ -351,9 +412,28 @@ export function ConversationSidebar({
               : FILTERS.find(f => f.id === view)?.empty}
           </p>
         ) : (
-          <ul className="space-y-0.5">
+          <ul
+            ref={rows}
+            key={view}
+            className="relative space-y-0.5 motion-safe:animate-[fadeIn_160ms_ease-out]"
+          >
+            {view === 'unread' && waiting.length > 1 && (
+              <li className="px-2.5 pb-1 text-right">
+                <button
+                  type="button"
+                  onClick={() =>
+                    waiting.forEach(
+                      c => void actions.markRead(c.id, c.lastMessageAt!),
+                    )
+                  }
+                  className="rounded-lg px-1.5 py-1 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
+                >
+                  Mark all as read
+                </button>
+              </li>
+            )}
             {shown.map(conversation => (
-              <li key={conversation.id}>
+              <li key={conversation.id} data-row={conversation.id}>
                 <Row
                   conversation={conversation}
                   isOpen={conversation.id === openId}

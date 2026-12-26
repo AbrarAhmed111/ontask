@@ -4,6 +4,7 @@ import {
   KeyboardEvent,
   ReactNode,
   memo,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import {
   Copy,
   CornerUpLeft,
   Forward,
+  Link2,
   MessageSquareText,
   MoreHorizontal,
   Pencil,
@@ -33,7 +35,8 @@ import {
 import { MessageBody } from '@/components/messages/MessageBody'
 import { MessageReactions } from '@/components/messages/MessageReactions'
 import { Button } from '@/components/ui/Button'
-import { QUICK_REACTIONS } from '@/lib/messages/emoji'
+import { useTouchGestures } from '@/hooks/useTouchGestures'
+import { QUICK_REACTIONS, isOnlyEmoji } from '@/lib/messages/emoji'
 import { messagePreview } from '@/lib/messages/liveList'
 import {
   ConversationPerson,
@@ -56,18 +59,17 @@ export type MessageActions = {
   pin?: (message: Message) => void
   save: (message: Message) => void
   copy: (message: Message) => void
+  copyLink: (message: Message) => void
   retry: (message: Message) => void
   discard: (message: Message) => void
   jumpTo: (message: Message) => void
 }
 
-const Rule = ({ label, isNew }: { label: string; isNew?: boolean }) => (
-  <div
-    className={`my-3 flex items-center gap-3 px-4 text-[10px] font-semibold ${isNew ? 'text-coral' : 'text-muted'}`}
-  >
-    <span className={`h-px flex-1 ${isNew ? 'bg-coral/40' : 'bg-line'}`} />
-    {label}
-    <span className={`h-px flex-1 ${isNew ? 'bg-coral/40' : 'bg-line'}`} />
+const NewRule = () => (
+  <div className="my-3 flex items-center gap-3 px-4 text-[10px] font-semibold text-coral motion-safe:animate-[fadeIn_300ms_ease-out]">
+    <span className="h-px flex-1 bg-coral/40" />
+    New
+    <span className="h-px flex-1 bg-coral/40" />
   </div>
 )
 
@@ -75,13 +77,15 @@ const toolButton =
   'p-1.5 text-muted transition first:rounded-l-lg last:rounded-r-lg hover:bg-slate-100 hover:text-ink'
 
 export const MessageItem = memo(function MessageItem({
-  line: { message, day, isFirstNew, startsGroup },
+  line: { message, isFirstNew, startsGroup },
   people,
   nameOfId,
   me,
   quoted,
   isSaved,
   isHighlighted,
+  isFresh = false,
+  isEditRequested = false,
   mayRemoveAny,
   compact,
   actions,
@@ -94,6 +98,10 @@ export const MessageItem = memo(function MessageItem({
   quoted: Message | null | undefined
   isSaved: boolean
   isHighlighted: boolean
+  // Written while the conversation is open.
+  isFresh?: boolean
+  // Turns true when it is to be corrected.
+  isEditRequested?: boolean
   // Administrators of a group.
   mayRemoveAny: boolean
   compact: boolean
@@ -114,6 +122,22 @@ export const MessageItem = memo(function MessageItem({
     ],
     [message.mentions, message.mentionsAll, nameOfId],
   )
+
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!isEditRequested) return
+    setDraft(message.body)
+    row.current?.scrollIntoView({ block: 'nearest' })
+    // Only what it was when it was asked for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditRequested])
+
+  const { reply } = actions
+  const canTouch = isThere && draft === null
+  const touch = useTouchGestures({
+    onHold: canTouch ? () => setOpen('menu') : undefined,
+    onSwipe: canTouch && reply ? () => reply(message) : undefined,
+  })
 
   const save = async () => {
     const body = draft?.trim()
@@ -177,6 +201,11 @@ export const MessageItem = memo(function MessageItem({
           },
         ]
       : []),
+    {
+      label: 'Copy link',
+      icon: <Link2 size={13} />,
+      run: () => actions.copyLink(message),
+    },
     ...(actions.pin
       ? [
           {
@@ -214,9 +243,13 @@ export const MessageItem = memo(function MessageItem({
 
   if (message.kind === 'info')
     return (
-      <li data-message={message.id}>
-        {day && <Rule label={day} />}
-        {isFirstNew && <Rule label="New" isNew />}
+      <li
+        data-message={message.id}
+        className={
+          isFresh ? 'motion-safe:animate-[messageIn_220ms_ease-out]' : ''
+        }
+      >
+        {isFirstNew && <NewRule />}
         <p className="px-4 py-1 text-center text-[11px] text-muted">
           <span className="font-semibold">{name}</span> {message.body}
         </p>
@@ -224,14 +257,37 @@ export const MessageItem = memo(function MessageItem({
     )
 
   return (
-    <li data-message={message.id}>
-      {day && <Rule label={day} />}
-      {isFirstNew && <Rule label="New" isNew />}
+    <li
+      data-message={message.id}
+      className={
+        isFresh ? 'motion-safe:animate-[messageIn_220ms_ease-out]' : ''
+      }
+    >
+      {isFirstNew && <NewRule />}
       <div
-        className={`group relative flex transition-colors duration-700 ${compact ? 'gap-2 px-3' : 'gap-3 px-4'} py-0.5 ${startsGroup ? 'mt-3' : ''} ${
+        ref={row}
+        {...touch.handlers}
+        style={
+          touch.offset > 0
+            ? { transform: `translateX(${touch.offset}px)` }
+            : undefined
+        }
+        className={`group relative flex touch-pan-y transition-[background-color,transform] [@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none] ${touch.offset > 0 ? 'duration-0' : isHighlighted ? 'duration-200' : 'duration-300'} ${compact ? 'gap-2 px-3' : 'gap-3 px-4'} py-0.5 ${startsGroup ? 'mt-3' : ''} ${
           isHighlighted ? 'bg-amber-100/70' : 'hover:bg-slate-100/60'
         }`}
       >
+        {touch.offset > 0 && (
+          <span
+            aria-hidden
+            className={`absolute -left-9 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full transition-colors ${
+              touch.isReady
+                ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
+                : 'bg-slate-100 text-muted'
+            }`}
+          >
+            <CornerUpLeft size={13} />
+          </span>
+        )}
         <span className={`shrink-0 ${compact ? 'w-7' : 'w-8'}`}>
           {startsGroup ? (
             <PersonFace
@@ -336,19 +392,29 @@ export const MessageItem = memo(function MessageItem({
               Message deleted
             </p>
           ) : (
-            <div className={message.state ? 'opacity-60' : ''}>
+            <div
+              className={`transition-opacity duration-300 ${message.state ? 'opacity-60' : ''}`}
+            >
               {message.body && (
-                <MessageBody
-                  body={message.body}
-                  mentions={mentions}
-                  myName={me.name}
+                <div
+                  className={
+                    isOnlyEmoji(message.body)
+                      ? '[&_p]:text-3xl [&_p]:leading-10'
+                      : ''
+                  }
                 >
-                  {message.editedAt && (
-                    <span className="ml-1.5 text-[10px] text-muted">
-                      (edited)
-                    </span>
-                  )}
-                </MessageBody>
+                  <MessageBody
+                    body={message.body}
+                    mentions={mentions}
+                    myName={me.name}
+                  >
+                    {message.editedAt && (
+                      <span className="ml-1.5 text-[10px] text-muted">
+                        (edited)
+                      </span>
+                    )}
+                  </MessageBody>
+                </div>
               )}
               <MessageAttachments files={message.files} />
               {message.uploads && message.uploads.length > 0 && (
@@ -414,7 +480,7 @@ export const MessageItem = memo(function MessageItem({
         {isThere && draft === null && (
           <div
             ref={tools}
-            className={`absolute -top-3 right-3 flex rounded-lg border border-line bg-panel shadow-sm transition has-[:focus-visible]:opacity-100 group-hover:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:self-start [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none ${
+            className={`absolute -top-3 right-3 flex rounded-lg border border-line bg-panel shadow-sm transition-opacity duration-150 has-[:focus-visible]:opacity-100 group-hover:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:self-start [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none ${
               open ? 'opacity-100' : 'opacity-0 [@media(hover:none)]:opacity-60'
             }`}
           >
@@ -425,7 +491,7 @@ export const MessageItem = memo(function MessageItem({
                   type="button"
                   aria-label={`React with ${emoji}`}
                   onClick={() => actions.react(message, emoji)}
-                  className={`${toolButton} text-xs leading-none [@media(hover:none)]:hidden`}
+                  className={`${toolButton} text-xs leading-none motion-safe:hover:scale-125 [@media(hover:none)]:hidden`}
                 >
                   {emoji}
                 </button>
@@ -488,7 +554,7 @@ export const MessageItem = memo(function MessageItem({
                         setOpen(null)
                         actions.react(message, emoji)
                       }}
-                      className="rounded-lg p-1 text-base leading-none transition hover:bg-slate-100"
+                      className="rounded-lg p-1 text-base leading-none transition hover:bg-slate-100 motion-safe:hover:scale-125 motion-safe:active:scale-95"
                     >
                       {emoji}
                     </button>

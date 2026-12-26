@@ -44,6 +44,7 @@ import {
   saveDraft,
 } from '@/lib/messages/drafts'
 import { acceptFiles, durationLabel, localFile } from '@/lib/messages/files'
+import { emojiAt, rememberEmoji, suggestEmoji } from '@/lib/messages/emoji'
 import { Mark, applyMark, continueList } from '@/lib/messages/format'
 import { messagePreview } from '@/lib/messages/liveList'
 import type { Draft } from '@/lib/messages/messageStore'
@@ -86,6 +87,7 @@ export type ComposerHandle = {
 type Suggestion =
   | { kind: 'person'; name: string; person: ConversationPerson }
   | { kind: 'everyone'; name: 'everyone' }
+  | { kind: 'emoji'; name: string; sign: string }
 
 export function MessageComposer({
   draftKey,
@@ -97,6 +99,7 @@ export function MessageComposer({
   onSend,
   onTyping,
   onStopTyping,
+  onEditLast,
   autoFocus = false,
   handle,
 }: {
@@ -109,13 +112,15 @@ export function MessageComposer({
   onSend: (draft: Draft) => void
   onTyping: () => void
   onStopTyping: () => void
+  // The up arrow in an empty field.
+  onEditLast: () => void
   autoFocus?: boolean
   handle?: React.Ref<ComposerHandle>
 }) {
   const [draft, setDraft] = useState<DraftState>(() => loadDraft(draftKey))
   const [caret, setCaret] = useState(0)
   const [chosen, setChosen] = useState(0)
-  // The "@" whose suggestions were closed with Escape.
+  // The "@" or ":" whose suggestions were closed with Escape.
   const [closedAt, setClosedAt] = useState<number | null>(null)
   const [isFormatting, setIsFormatting] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -167,9 +172,16 @@ export function MessageComposer({
     showErrorToast,
   )
 
-  const mention = mentionAt(draft.text, caret)
+  const mention = isGroup ? mentionAt(draft.text, caret) : null
+  const shortcode = mention ? null : emojiAt(draft.text, caret)
+  const word = mention ?? shortcode
   const suggestions = useMemo<Suggestion[]>(() => {
-    if (!mention || !isGroup || mention.from === closedAt) return []
+    if (!word || word.from === closedAt) return []
+    if (shortcode)
+      return suggestEmoji(shortcode.query, SUGGESTIONS).map(
+        ([sign, about]) => ({ kind: 'emoji' as const, name: about, sign }),
+      )
+    if (!mention) return []
     const query = mention.query.toLowerCase()
     const found: Suggestion[] = people
       .filter(p => p.userId !== meId && p.kind !== null)
@@ -189,8 +201,8 @@ export function MessageComposer({
       found.push({ kind: 'everyone', name: 'everyone' })
     return found
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mention?.from, mention?.query, isGroup, people, meId, closedAt])
-  useEffect(() => setChosen(0), [mention?.query])
+  }, [mention?.from, word?.from, word?.query, people, meId, closedAt])
+  useEffect(() => setChosen(0), [word?.query])
 
   const insert = (text: string, from: number, to: number) => {
     const next = draft.text.slice(0, from) + text + draft.text.slice(to)
@@ -201,8 +213,12 @@ export function MessageComposer({
     setCaret(at)
   }
   const pick = (suggestion: Suggestion) => {
-    if (!mention) return
-    insert(`@${suggestion.name} `, mention.from, caret)
+    if (!word) return
+    if (suggestion.kind === 'emoji') {
+      rememberEmoji(suggestion.sign)
+      return insert(`${suggestion.sign} `, word.from, caret)
+    }
+    insert(`@${suggestion.name} `, word.from, caret)
     if (suggestion.kind === 'person')
       setDraft(previous => ({
         ...previous,
@@ -264,9 +280,19 @@ export function MessageComposer({
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
-        setClosedAt(mention?.from ?? null)
+        setClosedAt(word?.from ?? null)
         return
       }
+    }
+    if (
+      event.key === 'ArrowUp' &&
+      !event.shiftKey &&
+      !draft.text &&
+      draft.files.length === 0
+    ) {
+      event.preventDefault()
+      onEditLast()
+      return
     }
     if (event.key === 'Escape' && draft.replyToId) {
       event.stopPropagation()
@@ -328,15 +354,17 @@ export function MessageComposer({
         <ul
           id={listId}
           role="listbox"
-          aria-label="People to mention"
-          className="absolute inset-x-2.5 bottom-full z-10 mb-1 max-h-56 max-w-xs overflow-y-auto rounded-xl border border-line bg-panel p-1 shadow-xl"
+          aria-label={shortcode ? 'Emoji' : 'People to mention'}
+          className="motion-safe:animate-[messageIn_140ms_ease-out] absolute inset-x-2.5 bottom-full z-10 mb-1 max-h-56 max-w-xs overflow-y-auto rounded-xl border border-line bg-panel p-1 shadow-xl"
         >
           {suggestions.map((suggestion, index) => (
             <li
               key={
                 suggestion.kind === 'person'
                   ? suggestion.person.userId
-                  : 'everyone'
+                  : suggestion.kind === 'emoji'
+                    ? suggestion.sign
+                    : 'everyone'
               }
               id={`${listId}-${index}`}
               role="option"
@@ -354,6 +382,10 @@ export function MessageComposer({
                   person={suggestion.person}
                   className="h-6 w-6 text-[9px]"
                 />
+              ) : suggestion.kind === 'emoji' ? (
+                <span className="grid h-6 w-6 place-items-center text-base leading-none">
+                  {suggestion.sign}
+                </span>
               ) : (
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-muted">
                   <Users size={12} />
@@ -371,7 +403,7 @@ export function MessageComposer({
       )}
 
       {draft.replyToId && (
-        <div className="mb-2 flex items-center gap-2 border-l-2 border-[var(--ws-accent,#375b4b)] pl-2.5">
+        <div className="mb-2 flex items-center gap-2 motion-safe:animate-[messageIn_160ms_ease-out] border-l-2 border-[var(--ws-accent,#375b4b)] pl-2.5">
           <span className="min-w-0 flex-1 text-[11px]">
             <span className="block font-semibold text-[var(--ws-accent,#375b4b)]">
               Reply to{' '}
@@ -436,7 +468,7 @@ export function MessageComposer({
             event.preventDefault()
             send()
           }}
-          className="rounded-xl border border-line bg-surface focus-within:border-[var(--ws-accent,#375b4b)]"
+          className="rounded-xl border border-line bg-surface transition-colors focus-within:border-[var(--ws-accent,#375b4b)]"
         >
           {isFormatting && (
             <div
@@ -551,7 +583,7 @@ export function MessageComposer({
               type="submit"
               aria-label="Send"
               disabled={!canSend}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--ws-accent,#375b4b)] text-on-accent transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--ws-accent,#375b4b)] text-on-accent transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 motion-safe:enabled:active:scale-90"
             >
               <SendHorizontal size={14} />
             </button>

@@ -339,6 +339,8 @@ export function useChat(workspaceId: string, me: { id: string; name: string }) {
       })
 
     return {
+      // After the list could not be loaded.
+      reload: () => reload.current(),
       startDirect: (personId: string) =>
         started('start_direct_conversation', { p_user_id: personId }),
       startGroup: (groupName: string, people: string[], description = '') =>
@@ -370,11 +372,25 @@ export function useChat(workspaceId: string, me: { id: string; name: string }) {
           '',
           { quietly: true },
         ),
-      setPreferences: (
+      setPreferences: async (
         id: string,
         preferences: { notify?: Notify; pinned?: boolean; archived?: boolean },
-      ) =>
-        inConversation(
+      ) => {
+        // Shown at once; the list is read again either way.
+        change(list =>
+          list.map(c =>
+            c.id === id
+              ? {
+                  ...c,
+                  ...preferences,
+                  ...(preferences.notify && {
+                    muted: preferences.notify === 'none',
+                  }),
+                }
+              : c,
+          ),
+        )
+        const result = await inConversation(
           'set_conversation_preferences',
           "Couldn't change that.",
           id,
@@ -383,7 +399,10 @@ export function useChat(workspaceId: string, me: { id: string; name: string }) {
             p_pinned: preferences.pinned ?? null,
             p_archived: preferences.archived ?? null,
           },
-        ),
+        )
+        if (!result.success) await reload.current()
+        return result
+      },
       update: (
         id: string,
         changes: Partial<

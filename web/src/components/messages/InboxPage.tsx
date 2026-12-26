@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { MessagesSquare } from 'lucide-react'
 import { useChatHere } from '@/components/messages/ChatContext'
+import { ConversationSkeleton } from '@/components/messages/ChatSkeletons'
 import { ConversationDetails } from '@/components/messages/ConversationDetails'
 import { ConversationHeader } from '@/components/messages/ConversationHeader'
 import { ConversationSearch } from '@/components/messages/ConversationSearch'
@@ -13,7 +14,11 @@ import {
   JumpTarget,
 } from '@/components/messages/ConversationView'
 import { Button } from '@/components/ui/Button'
-import type { Message } from '@/lib/messages/messages'
+import {
+  Message,
+  filterConversations,
+  pinnedFirst,
+} from '@/lib/messages/messages'
 import { showErrorToast } from '@/lib/toast'
 
 // Which conversation is open is in the address (`?c=`), so a refresh, a link
@@ -108,6 +113,24 @@ export function InboxPage({ className = '' }: { className?: string }) {
     window.history.replaceState(null, '', pathWith(openId))
   }, [openId, messageId, linked, openMessage])
 
+  // Alt with the up or down arrow goes through the conversations.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const step =
+        event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+      if (!step || !event.altKey || event.ctrlKey || event.metaKey) return
+      if (document.querySelector('[aria-modal=true]')) return
+      const list = pinnedFirst(filterConversations(conversations, 'all'))
+      const at = list.findIndex(c => c.id === openId)
+      const next = list[at === -1 ? 0 : at + step]
+      if (!next) return
+      event.preventDefault()
+      open(next.id)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [conversations, openId, open])
+
   const reached = useCallback(() => setTarget(null), [])
   const toggle = (next: Panel) =>
     setPanel(current => (current === next ? null : next))
@@ -155,7 +178,7 @@ export function InboxPage({ className = '' }: { className?: string }) {
             <aside
               key={`${conversation.id}-${panel}`}
               aria-label={panel === 'search' ? 'Search' : 'Details'}
-              className="absolute inset-0 z-30 flex flex-col border-line bg-panel sm:left-auto sm:w-80 sm:border-l sm:shadow-xl xl:static xl:z-auto xl:shrink-0 xl:shadow-none"
+              className="absolute inset-0 z-30 flex flex-col border-line bg-panel motion-safe:animate-[panelIn_200ms_ease-out] sm:left-auto sm:w-80 sm:border-l sm:shadow-xl xl:static xl:z-auto xl:shrink-0 xl:shadow-none"
             >
               {panel === 'search' ? (
                 <ConversationSearch
@@ -177,11 +200,13 @@ export function InboxPage({ className = '' }: { className?: string }) {
             </aside>
           )}
         </div>
+      ) : openId && !ready ? (
+        <ConversationSkeleton />
       ) : (
         <div
           className={`flex-1 flex-col items-center justify-center gap-3 px-6 text-center lg:flex ${openId ? 'flex' : 'hidden'}`}
         >
-          {openId && ready ? (
+          {openId ? (
             <>
               <p className="text-xs text-muted">
                 This conversation isn’t there any more, or you are not in it.
@@ -190,9 +215,11 @@ export function InboxPage({ className = '' }: { className?: string }) {
                 All conversations
               </Button>
             </>
-          ) : openId ? null : (
+          ) : (
             <>
-              <MessagesSquare size={24} className="text-sage" />
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)] motion-safe:animate-[popIn_220ms_ease-out]">
+                <MessagesSquare size={24} />
+              </span>
               <p className="max-w-xs text-xs leading-5 text-muted">
                 {isClient
                   ? 'Choose a conversation, or write to somebody of your project. Only those in a conversation can read it.'

@@ -18,6 +18,23 @@ export const EMPTY_DRAFT: DraftState = {
 }
 
 const drafts = new Map<string, DraftState>()
+const listeners = new Set<() => void>()
+
+export const subscribeToDrafts = (listener: () => void) => {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
+// What waits to be sent, in a few words, for the list. Empty when nothing does:
+// a reply that was only started says nothing.
+export function draftPreview(key: string): string {
+  const draft = drafts.get(key)
+  if (!draft) return ''
+  const text = draft.text.trim().replace(/\s+/g, ' ').slice(0, 120)
+  if (text) return text
+  const { length } = draft.files
+  return length === 0 ? '' : length === 1 ? '1 file' : `${length} files`
+}
 
 export const loadDraft = (key: string) => drafts.get(key) ?? EMPTY_DRAFT
 
@@ -25,6 +42,7 @@ export function saveDraft(key: string, draft: DraftState) {
   if (!draft.text && draft.files.length === 0 && !draft.replyToId)
     drafts.delete(key)
   else drafts.set(key, draft)
+  listeners.forEach(listener => listener())
 }
 
 // The "@" that is being typed at the caret, and what follows it.

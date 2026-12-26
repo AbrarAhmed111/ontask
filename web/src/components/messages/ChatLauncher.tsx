@@ -158,8 +158,8 @@ export function ChatLauncher() {
           }}
           className={`pointer-events-auto flex flex-col overflow-hidden bg-panel ${
             isPhone
-              ? 'fixed inset-0 z-50 pb-[env(safe-area-inset-bottom)]'
-              : 'mb-4 h-[min(32rem,calc(100dvh-6rem))] w-[22rem] rounded-2xl border border-line shadow-2xl motion-safe:animate-[modalIn_180ms_ease-out]'
+              ? 'fixed inset-0 z-50 pb-[env(safe-area-inset-bottom)] motion-safe:animate-[messageIn_180ms_ease-out]'
+              : 'mb-4 origin-bottom-right h-[min(32rem,calc(100dvh-6rem))] w-[22rem] rounded-2xl border border-line shadow-2xl motion-safe:animate-[modalIn_180ms_ease-out]'
           }`}
         >
           <ConversationSidebar
@@ -203,9 +203,14 @@ export function ChatLauncher() {
         }
         aria-expanded={isOpen}
         onClick={() => setIsOpen(current => !current)}
-        className="pointer-events-auto relative mb-4 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-lg transition hover:opacity-95 motion-safe:hover:-translate-y-0.5"
+        className="pointer-events-auto relative mb-4 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-lg transition hover:opacity-95 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95"
       >
-        {isOpen ? <ChevronDown size={20} /> : <MessageCircle size={20} />}
+        <span
+          key={isOpen ? 'close' : 'open'}
+          className="motion-safe:animate-[popIn_160ms_ease-out]"
+        >
+          {isOpen ? <ChevronDown size={20} /> : <MessageCircle size={20} />}
+        </span>
         {unread > 0 && !isOpen && (
           <span
             // Anew for every message, so that it moves once.

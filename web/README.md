@@ -366,6 +366,12 @@ page to page; on a phone a conversation fills the screen.
 - **Notifications** for each conversation: every message, only mentions, or
   nothing. There is a sound, which each device can turn off, and none of it
   while the conversation is on screen or during do not disturb.
+- **Small things that save time**: what is pinned stands above the conversation;
+  a draft shows in the list; a message is read once it was on screen, and a
+  button counts what came in below; the "…" of a conversation in the list pins,
+  mutes and archives it. `:heart` finds an emoji, Arrow Up in an empty field
+  corrects the last message, Alt with Arrow Up or Down changes the conversation.
+  On a phone, hold a message for its menu and swipe it right to answer.
 
 **Who can read what** is decided in the database
 ([`20270102120000_chat.sql`](supabase/migrations/20270102120000_chat.sql)), by

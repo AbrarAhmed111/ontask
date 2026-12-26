@@ -5,9 +5,12 @@ import {
   Message,
   conversationPreview,
   conversationTitle,
+  countNewer,
   dayLabel,
+  deliveryOf,
   firstUnread,
   filterConversations,
+  lastOwn,
   listTime,
   pinnedFirst,
   searchConversations,
@@ -308,6 +311,56 @@ describe('a thread', () => {
     expect(
       seen(group({ people: people(9) }), [{ ...mine[0], state: 'sending' }]),
     ).toBeNull()
+  })
+
+  it('says how far one’s own last message got', () => {
+    const mine = message('1', at(26, 9), { authorId: 'me' })
+    const me = person('me', 'Me', { lastReadAt: at(26, 9) })
+    const sara = (hour: number) =>
+      person('sara', 'Sara Khan', { lastReadAt: at(26, hour) })
+    const state = (hour: number, last: Message) =>
+      deliveryOf(conversation({ people: [me, sara(hour)] }), [last], 'me')
+    expect(state(8, { ...mine, state: 'sending' })?.state).toBe('sending')
+    expect(state(8, mine)).toMatchObject({ state: 'sent', seenBy: [] })
+    const seen = state(9, mine)
+    expect(seen).toMatchObject({ state: 'seen', label: 'Seen' })
+    expect(seen?.seenBy.map(p => p.userId)).toEqual(['sara'])
+    // It says itself that it failed; and what others wrote has no such line.
+    expect(state(9, { ...mine, state: 'failed' })).toBeNull()
+    expect(state(9, message('2', at(26, 9)))).toBeNull()
+    // Of a large group not everybody is known, so nothing is claimed.
+    expect(
+      deliveryOf(
+        group({ people: [me, sara(9)], peopleCount: 40 }),
+        [mine],
+        'me',
+      )?.state,
+    ).toBe('sent')
+  })
+
+  it('counts what came in below while somebody was reading further up', () => {
+    const messages = [
+      message('1', at(26, 9)),
+      message('2', at(26, 10)),
+      message('3', at(26, 10, 1), { authorId: 'me' }),
+      message('4', at(26, 10, 2), { kind: 'info' }),
+      message('5', at(26, 10, 3), { deletedAt: at(26, 10, 4) }),
+      message('6', at(26, 10, 5)),
+    ]
+    expect(countNewer(messages, at(26, 9), 'me')).toBe(2)
+    expect(countNewer(messages, at(26, 10, 5), 'me')).toBe(0)
+    expect(countNewer(messages, null, 'me')).toBe(0)
+  })
+
+  it('finds the last thing somebody wrote themself', () => {
+    const own = { authorId: 'me' }
+    const messages = [
+      message('1', at(26, 9), own),
+      message('2', at(26, 10), { ...own, deletedAt: at(26, 11) }),
+      message('3', at(26, 10, 1)),
+    ]
+    expect(lastOwn(messages, 'me')?.id).toBe('1')
+    expect(lastOwn(messages, 'nobody')).toBeUndefined()
   })
 })
 

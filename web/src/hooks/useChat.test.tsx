@@ -108,6 +108,18 @@ describe('the messages of a conversation', () => {
     expect(store.feed('c1').hasOlder).toBe(false)
   })
 
+  it('can be asked for again when they did not come', async () => {
+    newestFirst(row(1))
+    fakeSupabase.failReads('messages', true)
+    const { store, bodies } = await opened()
+    expect(store.feed('c1')).toMatchObject({ failed: true, messages: null })
+    fakeSupabase.failReads('messages', false)
+    store.again('c1')
+    expect(store.feed('c1').failed).toBe(false)
+    await settle()
+    expect(bodies()).toEqual(['Message 1'])
+  })
+
   it('show one’s own at once and only once', async () => {
     newestFirst(row(1))
     const { store, bodies } = await opened()
@@ -397,6 +409,28 @@ describe('the conversations of a workspace', () => {
     expect(message().reactions).toEqual({ '👍': ['me'] })
     await act(async () => void (await done))
     expect(message().reactions).toEqual({})
+  })
+
+  it('show a changed setting at once, and the old one when it is refused', async () => {
+    conversations = [conversation('c1')]
+    const result = await open()
+    let answer!: (value: { error: { message: string } }) => void
+    fakeSupabase.onRpc(
+      'set_conversation_preferences',
+      () => new Promise(resolve => (answer = resolve)),
+    )
+    const before = lists()
+    let done!: Promise<unknown>
+    act(() => {
+      done = result.current.actions.setPreferences('c1', { notify: 'none' })
+    })
+    await settle()
+    const muted = () => result.current.conversations[0].muted
+    expect(muted()).toBe(true)
+    expect(lists()).toBe(before)
+    answer({ error: { message: 'no' } })
+    await act(async () => void (await done))
+    expect(muted()).toBe(false)
   })
 
   it('look again who is there when somebody new is in one', async () => {

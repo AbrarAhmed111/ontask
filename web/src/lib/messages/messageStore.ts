@@ -191,6 +191,12 @@ export class MessageStore {
       : rows.is('thread_root_id', null)
   }
 
+  // After the messages could not be loaded.
+  again(key: string) {
+    this.update(key, feed => ({ ...feed, failed: false }))
+    void this.load(key)
+  }
+
   // The last page; or again everything that is loaded, after the connection was
   // gone and changes were missed.
   private async load(key: string) {
