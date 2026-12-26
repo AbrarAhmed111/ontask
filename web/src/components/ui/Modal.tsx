@@ -49,6 +49,9 @@ const ASIDE_CLASSES =
 const BARE_CLASSES =
   'flex max-h-[min(34rem,calc(100vh-2rem))] max-w-xl flex-col overflow-hidden supports-[height:100dvh]:max-h-[min(34rem,calc(100dvh-2rem))]'
 
+const SIDE_CLASSES =
+  'flex max-w-md flex-col overflow-hidden sm:h-full sm:rounded-r-none sm:border-y-0 sm:border-r-0 sm:motion-safe:animate-[panelIn_200ms_ease-out]'
+
 // On a phone every dialog but a bare one is a sheet: at the bottom, as wide as
 // the screen, and above the keyboard.
 const SHEET_CLASSES =
@@ -71,6 +74,8 @@ type ModalProps = {
   // Only the children, near the top of the screen: no title row and no padding.
   // `title` still names the dialog for a screen reader.
   bare?: boolean
+  // A panel along the right side, as tall as the screen.
+  side?: boolean
   // Fills the left half on screens wide enough for two halves.
   aside?: ReactNode
   // On a phone: the button at the top that sends the form with this id, across
@@ -111,6 +116,7 @@ function ModalDialog({
   size = 'md',
   fill = false,
   bare = false,
+  side = false,
   aside,
   phoneSubmit,
   theme,
@@ -279,7 +285,7 @@ function ModalDialog({
   return (
     <div
       style={theme}
-      className={`fixed inset-0 z-50 grid bg-black/50 p-4 backdrop-blur-sm animate-[fadeIn_180ms_ease-out] ${bare ? 'items-start justify-items-center max-sm:p-2 max-sm:pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-[12vh]' : 'place-items-center max-sm:items-end max-sm:p-0 max-sm:pb-[var(--keyboard)]'}`}
+      className={`fixed inset-0 z-50 grid bg-black/50 p-4 backdrop-blur-sm animate-[fadeIn_180ms_ease-out] ${bare ? 'items-start justify-items-center max-sm:p-2 max-sm:pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-[12vh]' : side ? 'items-stretch justify-items-end sm:p-0 max-sm:items-end max-sm:p-0 max-sm:pb-[var(--keyboard)]' : 'place-items-center max-sm:items-end max-sm:p-0 max-sm:pb-[var(--keyboard)]'}`}
       onMouseDown={event => event.target === event.currentTarget && onClose()}
     >
       <section
@@ -289,7 +295,7 @@ function ModalDialog({
         aria-label={bare ? title : undefined}
         aria-labelledby={bare ? undefined : titleId}
         tabIndex={-1}
-        className={`w-full rounded-2xl border border-line bg-panel shadow-2xl outline-none animate-[modalIn_220ms_ease-out] ${bare ? BARE_CLASSES : aside ? `${ASIDE_CLASSES} ${SHEET_CLASSES}` : `p-6 ${SIZE_CLASSES[size]} ${fill ? FILL_CLASSES : DIALOG_CLASSES} ${SHEET_CLASSES} ${SHEET_PADDING}`}`}
+        className={`w-full rounded-2xl border border-line bg-panel shadow-2xl outline-none animate-[modalIn_220ms_ease-out] ${bare ? BARE_CLASSES : aside ? `${ASIDE_CLASSES} ${SHEET_CLASSES}` : side ? `p-6 ${SIDE_CLASSES} ${SHEET_CLASSES} ${SHEET_PADDING}` : `p-6 ${SIZE_CLASSES[size]} ${fill ? FILL_CLASSES : DIALOG_CLASSES} ${SHEET_CLASSES} ${SHEET_PADDING}`}`}
       >
         {bare ? (
           children
