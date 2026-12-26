@@ -4,6 +4,7 @@
 // person's own.
 import type { ChatFile, FileRow, LocalFile } from '@/lib/messages/files'
 import { rowToFile } from '@/lib/messages/files'
+import { PresenceRow, presenceOf } from '@/lib/messages/presence'
 
 export type PersonKind = 'member' | 'client'
 export type Notify = 'all' | 'mentions' | 'none'
@@ -447,36 +448,56 @@ export const firstUnread = (
       Date.parse(message.createdAt) > Date.parse(readUntil),
   )?.id ?? null
 
-export type Delivery = {
-  state: 'sending' | 'sent' | 'seen'
-  label: string
-  // Who has read it.
-  seenBy: ConversationPerson[]
+export type Receipt = 'sending' | 'sent' | 'delivered' | 'seen'
+
+// How far one's own message got, for its ticks. In a group everybody counts, as
+// far as they are still in it. Null for what somebody else wrote, what was
+// deleted, and what failed and says so itself.
+//
+// Nobody confirms a delivery: a message is taken as delivered once the other
+// person's app was open at that time or later, which their presence tells.
+export function receiptOf(
+  conversation: Conversation,
+  message: Pick<Message, 'authorId' | 'createdAt'> &
+    Partial<Pick<Message, 'deletedAt' | 'state' | 'threadRootId'>>,
+  meId: string,
+  presence: { rows: ReadonlyMap<string, PresenceRow>; now: number },
+): Receipt | null {
+  if (message.authorId !== meId || message.deletedAt) return null
+  if (message.state) return message.state === 'failed' ? null : 'sending'
+  // Of a large group not everybody is known here.
+  if (conversation.people.length < conversation.peopleCount) return 'sent'
+  const others = conversation.people.filter(p => p.userId !== meId)
+  const present = others.filter(p => p.kind !== null)
+  const readers = present.length > 0 ? present : others
+  if (readers.length === 0) return 'sent'
+  const at = Date.parse(message.createdAt)
+  const hasRead = (p: ConversationPerson) => Date.parse(p.lastReadAt) >= at
+  // Reading the conversation is not reading its threads.
+  if (!message.threadRootId && readers.every(hasRead)) return 'seen'
+  const hasIt = (p: ConversationPerson) => {
+    const row = presence.rows.get(p.userId)
+    return (
+      hasRead(p) ||
+      (row !== undefined &&
+        (Date.parse(row.seen_at) >= at ||
+          presenceOf(row, presence.now) !== 'offline'))
+    )
+  }
+  return readers.every(hasIt) ? 'delivered' : 'sent'
 }
 
-// How far one's own last message got. Null when the last thing written is
-// somebody else's, or it failed and says so itself.
-export function deliveryOf(
+// Who has read a conversation as far as this message.
+export const seenBy = (
   conversation: Conversation,
-  messages: Message[],
+  message: Message,
   meId: string,
-): Delivery | null {
-  const last = messages.filter(m => m.kind === 'text').at(-1)
-  if (!last || last.authorId !== meId || last.deletedAt) return null
-  if (last.state === 'failed') return null
-  if (last.state) return { state: 'sending', label: 'Sending…', seenBy: [] }
-  const label = seenLabel(conversation, messages, meId)
-  if (!label) return { state: 'sent', label: 'Sent', seenBy: [] }
-  return {
-    state: 'seen',
-    label,
-    seenBy: conversation.people.filter(
-      p =>
-        p.userId !== meId &&
-        Date.parse(p.lastReadAt) >= Date.parse(last.createdAt),
-    ),
-  }
-}
+) =>
+  conversation.people.filter(
+    p =>
+      p.userId !== meId &&
+      Date.parse(p.lastReadAt) >= Date.parse(message.createdAt),
+  )
 
 // How many by somebody else came after `since`.
 export const countNewer = (
@@ -512,9 +533,8 @@ export function seenLabel(
   if (conversation.people.length < conversation.peopleCount) return null
   if (!last || last.authorId !== meId || last.state || last.deletedAt)
     return null
-  const sentAt = Date.parse(last.createdAt)
   const others = conversation.people.filter(p => p.userId !== meId)
-  const seen = others.filter(p => Date.parse(p.lastReadAt) >= sentAt)
+  const seen = seenBy(conversation, last, meId)
   if (seen.length === 0) return null
   if (conversation.kind === 'direct') return 'Seen'
   return seen.length === others.length

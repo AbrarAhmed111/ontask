@@ -5,7 +5,7 @@ import { useChatHere } from '@/components/messages/ChatContext'
 import { MessageItem } from '@/components/messages/MessageItem'
 import { MessageList } from '@/components/messages/MessageList'
 import { Skeleton } from '@/components/ui/Skeleton'
-import type { Message } from '@/lib/messages/messages'
+import { Message, receiptOf } from '@/lib/messages/messages'
 
 type ListProps = ComponentProps<typeof MessageList>
 
@@ -19,7 +19,7 @@ export function MessageThread({
   root: Message | null | undefined
   feedKeyOfThread: string
 }) {
-  const { me, saved, store } = useChatHere()
+  const { me, saved, store, presence } = useChatHere()
   const { conversation, people, nameOfId, actions, compact } = props
   return (
     <>
@@ -41,6 +41,7 @@ export function MessageThread({
                   ? store.find(conversation.id, root.replyToId)
                   : null
               }
+              receipt={receiptOf(conversation, root, me.id, presence)}
               isSaved={saved.has(root.id)}
               isHighlighted={false}
               mayRemoveAny={

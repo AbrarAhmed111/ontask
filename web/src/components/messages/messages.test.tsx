@@ -3,8 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MessageBody } from '@/components/messages/MessageBody'
 import { MessageActions, MessageItem } from '@/components/messages/MessageItem'
 import { MessageReactions } from '@/components/messages/MessageReactions'
+import { MessageTicks } from '@/components/messages/MessageTicks'
 import { MessagesIcon } from '@/components/messages/MessagesIcon'
-import { Message, rowToMessage, MessageRow } from '@/lib/messages/messages'
+import {
+  Message,
+  Receipt,
+  rowToMessage,
+  MessageRow,
+} from '@/lib/messages/messages'
 
 const context = vi.hoisted(() => ({ value: null as unknown }))
 vi.mock('@/components/messages/ChatContext', () => ({
@@ -85,6 +91,7 @@ describe('a message', () => {
         nameOfId={() => 'Sara'}
         me={{ id: 'me', name: 'Me' }}
         quoted={null}
+        receipt={null}
         isSaved={false}
         isHighlighted={false}
         mayRemoveAny={false}
@@ -98,6 +105,19 @@ describe('a message', () => {
     expect(html('me')).not.toContain('Sara')
     expect(html('sara')).not.toContain('justify-end')
     expect(html('sara')).toContain('Sara')
+  })
+})
+
+describe('the ticks', () => {
+  const html = (receipt: Receipt) =>
+    renderToStaticMarkup(<MessageTicks receipt={receipt} />)
+
+  it('are one when sent, two when delivered, blue when seen', () => {
+    expect(html('sent')).toContain('lucide-check"')
+    expect(html('delivered')).toContain('lucide-check-check')
+    expect(html('delivered')).not.toContain('text-sky')
+    expect(html('seen')).toContain('lucide-check-check')
+    expect(html('seen')).toContain('text-sky')
   })
 })
 

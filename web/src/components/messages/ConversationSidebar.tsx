@@ -26,6 +26,7 @@ import { ConversationMenu } from '@/components/messages/ConversationMenu'
 import { FoundMessages } from '@/components/messages/FoundMessages'
 import { NewConversationModal } from '@/components/messages/NewConversationModal'
 import { matchesPerson } from '@/components/messages/PeoplePicker'
+import { MessageTicks } from '@/components/messages/MessageTicks'
 import { SearchField } from '@/components/messages/SearchField'
 import { StatusMenu } from '@/components/messages/StatusMenu'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
@@ -38,6 +39,7 @@ import {
   InboxFilter,
   Message,
   conversationPreview,
+  receiptOf,
   conversationTitle,
   filterConversations,
   hasClients,
@@ -73,7 +75,7 @@ function Row({
   isOpen: boolean
   onOpen: () => void
 }) {
-  const { me, isClient } = useChatHere()
+  const { me, isClient, presence } = useChatHere()
   const [menuOpen, setMenuOpen] = useState(false)
   const row = useRef<HTMLDivElement>(null)
   // What was typed and not sent; while it is open that is on screen anyway.
@@ -83,6 +85,17 @@ function Row({
     () => draftPreview(draftKey),
     () => '',
   )
+  // Of one's own last message.
+  const { lastMessage, lastMessageAt } = conversation
+  const receipt =
+    lastMessage && lastMessageAt && !lastMessage.deleted
+      ? receiptOf(
+          conversation,
+          { authorId: lastMessage.authorId, createdAt: lastMessageAt },
+          me.id,
+          presence,
+        )
+      : null
   const isUnread = conversation.unread > 0
   const isQuiet =
     conversation.muted ||
@@ -139,6 +152,9 @@ function Row({
             )}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
+            {receipt && (isOpen || !draft) && (
+              <MessageTicks receipt={receipt} className="-mr-0.5" />
+            )}
             <span
               className={`min-w-0 flex-1 truncate text-[11px] max-sm:text-[15px] ${isUnread ? 'font-semibold text-ink' : 'text-muted'}`}
             >

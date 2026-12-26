@@ -35,9 +35,10 @@ import {
   Conversation,
   Message,
   conversationTitle,
-  deliveryOf,
   hasClients,
   lastOwn,
+  seenBy,
+  seenLabel,
   nameOf,
   whyReadOnly,
 } from '@/lib/messages/messages'
@@ -196,9 +197,11 @@ export function ConversationView({
     if (message.threadRootId) onThread(message.threadRootId)
     else list.current?.jumpTo(message)
   }
-  const delivery = feed.messages
-    ? deliveryOf(conversation, [...feed.messages, ...feed.outgoing], me.id)
-    : null
+  // In a direct conversation the ticks say it all.
+  const written = [...(feed.messages ?? []), ...feed.outgoing]
+  const last = written.filter(m => m.kind === 'text').at(-1)
+  const seen =
+    conversation.kind === 'group' && seenLabel(conversation, written, me.id)
   const readOnly = whyReadOnly(conversation, me.id)
   const root = threadId ? store.find(id, threadId) : null
 
@@ -279,10 +282,11 @@ export function ConversationView({
           </div>
         }
         foot={
-          delivery && (
+          seen &&
+          last && (
             <MessageStatus
-              delivery={delivery}
-              isGroup={conversation.kind === 'group'}
+              label={seen}
+              seenBy={seenBy(conversation, last, me.id)}
             />
           )
         }

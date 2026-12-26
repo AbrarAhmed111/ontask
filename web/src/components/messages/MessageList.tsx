@@ -21,6 +21,7 @@ import {
   ThreadLine,
   countNewer,
   firstUnread,
+  receiptOf,
   threadLines,
 } from '@/lib/messages/messages'
 import { showErrorToast } from '@/lib/toast'
@@ -67,7 +68,7 @@ export function MessageList({
   onSeen: (newest: string) => void
   handle: React.Ref<MessageListHandle>
 }) {
-  const { me, store, saved } = useChatHere()
+  const { me, store, saved, presence } = useChatHere()
   const feed = useFeed(feedKey)
   const { messages, outgoing } = feed
   const [firstNewId, setFirstNewId] = useState<string | null>(null)
@@ -278,6 +279,12 @@ export function MessageList({
                         nameOfId={nameOfId}
                         me={me}
                         quoted={findQuoted(line.message)}
+                        receipt={receiptOf(
+                          conversation,
+                          line.message,
+                          me.id,
+                          presence,
+                        )}
                         isSaved={saved.has(line.message.id)}
                         isHighlighted={target === line.message.id}
                         isFresh={Date.parse(line.message.createdAt) > openedAt}
