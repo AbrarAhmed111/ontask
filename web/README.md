@@ -4,12 +4,10 @@
 
 **A calm place to plan work, focus deeply, and move projects forward together.**
 
-Start instantly as a guest, or sign in for a private Personal Workspace and
-invite-only Shared Workspaces. Plan daily tasks and larger Goals with
-dependencies, track the focused time you actually spend, flag what's blocking
-work, share notes and files, see teammates work in real time, and get an
-AI-written Daily Report of what got done — without losing the simple,
-local-first dashboard where it all started.
+Sign in for a private Personal Workspace and invite-only Shared Workspaces. Plan
+daily tasks and larger Goals with dependencies, track the focused time you
+actually spend, flag what's blocking work, share notes and files, see teammates
+work in real time, and get an AI-written Daily Report of what got done.
 
 Built by **[Abrar Ahmed](https://www.abrarahmed.pro)**
 
@@ -22,8 +20,7 @@ add today's work, start one task, pause when needed, keep moving. It's grown
 from there into two cooperating services — this Next.js app and a companion AI
 microservice ([`ontask-llm`](../llm)) — that add authenticated accounts,
 Personal and Shared Workspaces with Goals, blockers, notes, files and live
-presence, and a daily AI-generated narrative of a workspace's work, without
-giving up the original single-dashboard simplicity for solo use.
+presence, and a daily AI-generated narrative of a workspace's work.
 
 ## Core Concepts
 
@@ -39,16 +36,13 @@ Working for two hours does not automatically change goal progress. For example,
 you can work on a course for two hours and manually update its overall progress
 from 60% to 70%.
 
-## Guest, Personal Workspace, Shared Workspaces
+## Personal Workspace, Shared Workspaces
 
-OnTask has three clear places to work:
-
-> Guest → try OnTask · Personal Workspace → work privately · Shared Workspace →
-> work collaboratively
+OnTask needs an account and has two places to work: privately in the Personal
+Workspace, and together in Shared Workspaces.
 
 |                        | Where                            | Who                                  | What you get                                                                                                                                                                                                       |
 | ---------------------- | -------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Guest**              | `/`                              | Anyone, no account                   | The local-first dashboard below. Data stays in the browser.                                                                                                                                                        |
 | **Personal Workspace** | `/workspaces/personal-workspace` | Every registered user, automatically | A private, owner-only workspace: goals, tasks and subtasks, focused time, progress, activity/history, resources, and an optional AI Daily Report (off until you turn it on). Nothing to create, nothing to invite. |
 | **Shared Workspaces**  | `/workspaces/<slug>`             | Invited members                      | The same workspace features plus members, invitations, assignments and team activity.                                                                                                                              |
 
@@ -64,9 +58,9 @@ work in?".
   invitation waits for an explicit Accept or Reject. Nothing is ever
   auto-accepted.
 - Every later login → `/workspaces`.
-- A signed-in user who opens `/` is sent to their Personal Workspace (by the
-  middleware, not by client-side JS). A signed-out visitor who opens anything
-  under `/workspaces` is sent to the sign-in prompt.
+- `/` is open to everybody; signed-in users get an **Open OnTask** button there.
+  Signing in on it leads to the places above. A signed-out visitor who opens
+  anything under `/workspaces` is sent to the sign-in prompt.
 
 **One implementation, two workspace types.** A Personal Workspace is a row in
 the same `workspaces` table as a shared one, with `type = 'personal'`. Goals,
@@ -82,69 +76,56 @@ that resolves to _the signed-in user's own_ personal workspace — it can never
 reach anyone else's — and the slug is reserved so a shared workspace can't take
 it.
 
-**Guest work carries over.** When a guest signs in with tasks on their device
-they're asked _"Save it to your Personal Workspace?"_ — **Save My Work** imports
-them (subtasks become a Goal, recorded time is kept) in one atomic database
-call; **Start Fresh** leaves them on the device untouched.
-
-**Welcome is separate from onboarding.** A first-time visitor sees a small
-welcome dialog explaining that OnTask works without an account and can choose
-**Continue as Guest** or **Login / Sign Up**. The choice is remembered on that
-device. Account onboarding is a separate contextual tour shown to eligible new
-users, while Shared Workspace tours are available through manual replay.
+**Old guest tasks carry over.** OnTask used to have a guest mode on `/`, which
+kept tasks in the browser. Somebody who still has some is told so on the landing
+page, and after signing in is asked _"Save it to your Personal Workspace?"_ —
+**Save My Work** imports them (subtasks become a Goal, recorded time is kept) in
+one atomic database call; **Start Fresh** begins without them.
 
 ## Features
 
-Everything below lives in one of the three places above. Here is what each one
+Everything below lives in one of the two places above. Here is what each one
 includes:
 
-| Feature                                                      |     Guest      |            Personal            |         Shared          |
-| ------------------------------------------------------------ | :------------: | :----------------------------: | :---------------------: |
-| Where your data lives                                        |    Browser     |            Supabase            |        Supabase         |
-| Tasks with planned durations and a one-at-a-time focus timer |       ✓        |               ✓                |            ✓            |
-| Subtasks                                                     | Under any task |          Inside Goals          |      Inside Goals       |
-| Due dates, reminders, priority, labels and repeating tasks   |       —        |               ✓                |            ✓            |
-| Search, filters, sorting and saved views                     |       —        |               ✓                |      ✓ (shareable)      |
-| Daily focus target                                           |       ✓        |               —                |            —            |
-| Goals and task dependencies                                  |       —        |               ✓                |            ✓            |
-| Shared notes on tasks                                        |       —        |               ✓                |            ✓            |
-| Resources (file uploads)                                     |       —        |               ✓                |            ✓            |
-| Activity feed                                                |       —        |               ✓                |            ✓            |
-| Notifications                                                |       —        | Own + every shared workspace's |    That workspace's     |
-| Automatic AI Daily Report                                    |       —        |   Opt-in; days with activity   | ✓ (Admins can turn off) |
-| Reports with a written summary, Ask OnTask, suggested tasks  |       —        |               ✓                |            ✓            |
-| Weekly Report on Monday morning                              |       —        |             Opt-in             | ✓ (Admins can turn off) |
-| Projects, with pages for clients                             |       —        |               —                |            ✓            |
-| Messages, one to one and in groups                           |       —        |               —                |            ✓            |
-| Google Calendar meetings on Today and Events                 |       —        |               ✓                |            —            |
-| Video call links on Events, files from Google Drive          |       —        |               ✓                |            ✓            |
-| Push and email alerts                                        |       —        |               ✓                |            ✓            |
-| Slack Integration                                            |       —        |               —                |            ✓            |
-| Members, invitations, assignments, live presence             |       —        |               —                |            ✓            |
-| Task blockers                                                |       —        |               —                |            ✓            |
-| Guided tour                                                  |       —        |  Once on sign-up, then replay  |  Replay from Settings   |
+| Feature                                                      |            Personal            |         Shared          |
+| ------------------------------------------------------------ | :----------------------------: | :---------------------: |
+| Where your data lives                                        |            Supabase            |        Supabase         |
+| Tasks with planned durations and a one-at-a-time focus timer |               ✓                |            ✓            |
+| Subtasks                                                     |          Inside Goals          |      Inside Goals       |
+| Due dates, reminders, priority, labels and repeating tasks   |               ✓                |            ✓            |
+| Search, filters, sorting and saved views                     |               ✓                |      ✓ (shareable)      |
+| Goals and task dependencies                                  |               ✓                |            ✓            |
+| Shared notes on tasks                                        |               ✓                |            ✓            |
+| Resources (file uploads)                                     |               ✓                |            ✓            |
+| Activity feed                                                |               ✓                |            ✓            |
+| Notifications                                                | Own + every shared workspace's |    That workspace's     |
+| Automatic AI Daily Report                                    |   Opt-in; days with activity   | ✓ (Admins can turn off) |
+| Reports with a written summary, Ask OnTask, suggested tasks  |               ✓                |            ✓            |
+| Weekly Report on Monday morning                              |             Opt-in             | ✓ (Admins can turn off) |
+| Projects, with pages for clients                             |               —                |            ✓            |
+| Messages, one to one and in groups                           |               —                |            ✓            |
+| Google Calendar meetings on Today and Events                 |               ✓                |            —            |
+| Video call links on Events, files from Google Drive          |               ✓                |            ✓            |
+| Push and email alerts                                        |               ✓                |            ✓            |
+| Slack Integration                                            |               —                |            ✓            |
+| Members, invitations, assignments, live presence             |               —                |            ✓            |
+| Task blockers                                                |               —                |            ✓            |
+| Guided tour                                                  |  Once on sign-up, then replay  |  Replay from Settings   |
 
-### Guest Dashboard
+### Landing Page
 
-- Add tasks with a planned duration, optionally nested as subtasks under a
-  parent task.
-- Start, pause, and resume one task at a time.
-- Finish a task early when the planned duration is not needed.
-- Automatically mark a task complete when its planned duration is reached.
-- See actual work for each task and total focused work for the day.
-- Track the day against a daily focus target (8 hours by default), with the time
-  still remaining.
-- Drag tasks to reorder them, or move a task under a parent task (or back out to
-  the top level). Deleting a parent lets you keep its subtasks as standalone
-  tasks or delete them along with it.
-- Restart a finished task as a new task.
-- Edit task names, durations, goal details, and goal percentages.
-- Attach an optional long-term goal to a task and track its percentage
-  independently from tracked time.
-- Desktop notifications and a completion sound when a task finishes.
-- Works immediately as a guest (data kept in the browser) — no account required
-  to try it, and it stays fully usable without one. An inline prompt offers to
-  create an account to keep your progress.
+`/`, for everybody ([`components/landing`](src/components/landing)):
+
+- A workspace that stands up as you scroll, one day in which Google Calendar,
+  Meet, Drive, GitHub and Slack each land on the day's card, messages beside the
+  work, and how to install OnTask.
+- Scrolling only sets a CSS variable (`--p`, see `useScrollProgress`), so there
+  is no animation library. With reduced motion everything shows as it ends up.
+- Links to sign in, invitations and expired email links open their dialog here
+  (`useLandingAuth`).
+- How many people use OnTask is a number in `Hero.tsx`, updated by hand.
+- `/terms`, `/privacy` and `/cookies` are linked in the footer and at sign-up.
+  They describe what the code does with data, so change them together with it.
 
 ### Goals and Dependencies
 
@@ -410,20 +391,11 @@ them with
 [`supabase/tests/0041_task_blockers.sql`](supabase/tests/0041_task_blockers.sql)
 against a scratch project.
 
-### First-Time Visitor Welcome
-
-- Explain guest use without requiring an account before work can begin.
-- Continue as Guest keeps the local-first dashboard unchanged.
-- Login / Sign Up opens the existing email/password and Google authentication
-  flow; it does not create a second auth experience.
-- The welcome is remembered with `localStorage` and does not replace the
-  authenticated product onboarding tour.
-
 ### Notifications
 
 In-app notifications live in one `notifications` table keyed by `workspace_id`
 and are scoped by where you are — the bell only appears _inside_ a workspace,
-never on the guest page or the `/workspaces` hub:
+never on the landing page or the `/workspaces` hub:
 
 - **A shared workspace** shows only that workspace's notifications. Another
   shared workspace's never appear, and "Mark all read" only touches its own.
@@ -467,8 +439,10 @@ so whatever you switch off there reaches neither.
 
 **As an app.** OnTask can be installed from the browser on a phone or a
 computer. Pages you opened before open again without a connection, with the data
-last seen; changes can't be saved until you are back online. Signing out removes
-what was kept on the device.
+last seen; changes can't be saved until you are back online. The landing page
+has an **Install OnTask** button, and `/workspaces` suggests it once on a device
+that can (hiding it is remembered there; Settings → This device keeps the
+button). Signing out removes what was kept on the device.
 
 ### Guided Tours
 
@@ -669,14 +643,6 @@ month grid.
 
 ### Settings
 
-**Guest dashboard.** Open the settings icon in the header to configure:
-
-- Daily focus target in hours and minutes.
-- Appearance: Light, Dark or System.
-- Completion sound when a task reaches its target.
-- Whether the next pending task starts automatically after completion.
-- Reset of all locally stored tasks and settings.
-
 **Workspaces.** Every Personal and Shared Workspace has its own Settings page:
 
 - **Workspace details** — name, description (Shared Workspaces only), timezone,
@@ -740,8 +706,8 @@ include:
   and activity
 - Google One Tap for one-click Google Sign-In
 - Nodemailer for workspace invitation emails
-- Browser `localStorage` for the guest dashboard, device preferences, and a
-  paint-first workspace cache
+- Browser `localStorage` for device preferences and a paint-first workspace
+  cache
 - Vitest for unit and component tests
 
 **AI microservice ([`ontask-llm`](../llm), separate service)**
@@ -749,7 +715,6 @@ include:
 - Python, FastAPI, LangChain
 - Multi-provider LLM gateway with automatic failover between providers
 
-The guest dashboard is local-first and works without any backend configured.
 Signing in, workspaces, and the Daily Report require a configured Supabase
 project (and, for the Daily Report specifically, a running `ontask-llm` instance
 plus the scheduler env vars above).
@@ -759,7 +724,7 @@ plus the scheduler env vars above).
 ```text
 src/
 ├── app/
-│   ├── page.tsx                    # Guest dashboard (signed-in users are redirected away)
+│   ├── page.tsx                    # Landing page
 │   ├── reset-password/             # Where the link in a password reset email leads
 │   ├── projects/                   # What an invited client sees of a project
 │   ├── workspaces/                 # Workspace hub + per-workspace pages (shared and personal)
@@ -772,16 +737,18 @@ src/
 │       └── cron/                   # daily-reports, weekly-reports and alerts (pg_cron -> here)
 ├── middleware.ts                   # Session refresh and sign-in / Personal Workspace redirects
 ├── components/
-│   ├── auth/                       # Sign-in/sign-up, Google One Tap, visitor welcome, guest-work prompt
+│   ├── auth/                       # Sign-in/sign-up, Google One Tap, prompt to save old guest tasks
 │   ├── blockers/                   # Task blocker dialogs, badges, and the Blocked panel
-│   ├── dashboard/                  # Guest task cards, list, empty state
+│   ├── install/                    # Install button and banner
+│   ├── landing/                    # The landing page
+│   ├── legal/                      # Shell of the terms, privacy and cookie pages
 │   ├── goals/                      # Goal cards, progress, and the dependency picker
 │   ├── layout/                     # Header, footer, account menu, workspace shell
 │   ├── mentions/                   # @mention picker for workspace members
 │   ├── notifications/              # Notification bell and panel
 │   ├── planning/                   # Board, calendar, Today, My Work, templates, Ctrl+K
 │   ├── resources/                  # Resource cards, previews, upload queue
-│   ├── settings/                   # Guest settings modal
+│   ├── settings/                   # Workspace settings cards
 │   ├── tasks/                      # Task forms, notes panel, and modals
 │   ├── tour/                       # Onboarding tour engine (provider, highlight, popover)
 │   ├── ui/                         # Shared primitives (Button, Modal, ...)
@@ -835,16 +802,16 @@ SUPABASE_SERVICE_ROLE_KEY=
 CRON_SECRET=
 ```
 
-The guest dashboard runs with none of these set. Supabase variables are required
-for sign-in and workspaces; the `SMTP_*` variables are required to send
-workspace invitation and password reset emails; `ONTASK_LLM_SERVICE_URL` should
-point at a running [`ontask-llm`](../llm) instance to enable the automatic Daily
-Report. `SUPABASE_SERVICE_ROLE_KEY` (from your Supabase project's API settings —
-**server-only, never expose it to the browser**) and `CRON_SECRET` (any random
-string you generate) are required for the automatic scheduler
-(`/api/cron/daily-reports`); without them the Daily Report feature falls back to
-being unavailable rather than insecure. `SMTP_REPLY_TO` is optional: it sets the
-reply-to address on those emails and defaults to `SMTP_FROM_EMAIL`.
+Supabase variables are required for sign-in and workspaces; the `SMTP_*`
+variables are required to send workspace invitation and password reset emails;
+`ONTASK_LLM_SERVICE_URL` should point at a running [`ontask-llm`](../llm)
+instance to enable the automatic Daily Report. `SUPABASE_SERVICE_ROLE_KEY` (from
+your Supabase project's API settings — **server-only, never expose it to the
+browser**) and `CRON_SECRET` (any random string you generate) are required for
+the automatic scheduler (`/api/cron/daily-reports`); without them the Daily
+Report feature falls back to being unavailable rather than insecure.
+`SMTP_REPLY_TO` is optional: it sets the reply-to address on those emails and
+defaults to `SMTP_FROM_EMAIL`.
 
 `ONTASK_LLM_SERVICE_TOKEN` has to be the same as `SERVICE_TOKEN` in the AI
 service, so that nobody else can use it. Both are optional; set them together.
@@ -996,24 +963,18 @@ to run against a scratch Supabase project.
 
 ## Local Data
 
-The guest dashboard stores its data in the browser:
+Work lives in Supabase, guarded by Row Level Security. The browser keeps,
+besides what is cached for reading offline:
 
-- `ontask-tasks-v2`: today's tasks, timer state, and goal associations.
-- `ontask-settings-v1`: daily target and notification preferences.
-- `ontask-guest-work-resolved-v2`: ids of guest tasks the user has already
-  answered the "save to your Personal Workspace?" prompt for.
-
-Three more keys hold no task data. `ontask-appearance-v1` is the Light, Dark or
-System choice. `ontask_welcome_seen` records that the visitor welcome was
-answered on this device. `ontask-workspace-cache-v1` is a paint-first cache of a
-signed-in user's workspace name, accent, and timezone, so a refresh doesn't
-flash defaults; Supabase overwrites it on every load.
-
-Use **Settings → Reset local data** to remove the three guest keys and return to
-the initial empty state (the appearance and the welcome flag stay, so the
-welcome doesn't come back). Signed-in users' Personal Workspace and shared
-workspace data instead lives in Supabase, guarded by Row Level Security, and so
-does their guided-tour progress.
+- `ontask-settings-v1`: preferences such as the completion sound.
+- `ontask-appearance-v1`: the Light, Dark or System choice.
+- `ontask-install-hidden-v1`: that somebody hid the install banner here.
+- `ontask-workspace-cache-v1`: a paint-first cache of a signed-in user's
+  workspace name, accent, and timezone, so a refresh doesn't flash defaults;
+  Supabase overwrites it on every load.
+- `ontask-tasks-v2` and `ontask-guest-work-resolved-v2`: tasks from the former
+  guest mode, and which of them somebody has answered for. Nothing writes new
+  ones.
 
 ## Philosophy
 
