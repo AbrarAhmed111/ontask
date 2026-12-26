@@ -499,6 +499,12 @@ button). Signing out removes what was kept on the device. The installed app
 opens with an animated start screen, once for each window; a browser tab never
 shows it.
 
+A page opened before opens from the copy on the device at once, and the server's
+answer replaces that copy for the next time, so the first opening after a
+release can still show the previous version. Every page of a workspace is
+fetched ahead, a press is answered at once, and a page that takes longer shows a
+line at the top and its outline.
+
 ### Guided Tours
 
 A short, contextual tour points at the real interface instead of a setup wizard:
