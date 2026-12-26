@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { syncPush } from '@/lib/alerts/device'
 import { watchInstallPrompt } from '@/lib/alerts/install'
+import { watchKeyboard } from '@/lib/keyboard'
 import { createClient } from '@/lib/supabase/client'
 
 // Next's development files keep their names when they change, so a kept copy
@@ -25,6 +26,7 @@ export function AppBridge() {
   const pathname = usePathname()
 
   useEffect(() => watchInstallPrompt(), [])
+  useEffect(() => watchKeyboard(), [])
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return

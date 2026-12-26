@@ -24,8 +24,8 @@ export function CookieNotice() {
       // button of the messages.
       className={`fixed left-4 z-40 w-[min(380px,calc(100vw-32px))] rounded-2xl border border-line bg-panel p-5 text-ink shadow-lg animate-[fadeIn_220ms_ease-out] print:hidden ${
         inWorkspace
-          ? `bottom-20 sm:bottom-4 ${sidebarMode === 'expanded' ? 'sm:left-60' : 'sm:left-[84px]'}`
-          : 'bottom-4'
+          ? `bottom-[calc(4.25rem+env(safe-area-inset-bottom))] sm:bottom-4 ${sidebarMode === 'expanded' ? 'sm:left-60' : 'sm:left-[84px]'}`
+          : 'bottom-[max(1rem,env(safe-area-inset-bottom))]'
       }`}
     >
       <h2 id="cookie-notice-title" className="text-sm font-bold">

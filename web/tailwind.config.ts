@@ -24,6 +24,11 @@ export default {
       backgroundImage: {
         page: 'radial-gradient(circle at 80% 0%, rgb(var(--c-page-glow)) 0, transparent 30%), linear-gradient(135deg, rgb(var(--c-page-from)) 0%, rgb(var(--c-page-to)) 100%)',
       },
+      // Larger on a phone: globals.css sets the variables there.
+      fontSize: {
+        xs: ['var(--text-xs, 0.75rem)', 'var(--leading-xs, 1rem)'],
+        sm: ['var(--text-sm, 0.875rem)', 'var(--leading-sm, 1.25rem)'],
+      },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },

@@ -141,6 +141,7 @@ function AssignmentField({ assignment }: { assignment: Assignment }) {
 // slot; the wording differs a little between a guest's "today" and a
 // workspace's plan, so that's two strings.
 export function TaskForm({
+  id,
   values,
   setValues,
   submitLabel,
@@ -153,6 +154,9 @@ export function TaskForm({
   targetLabel = "Today's target",
   namePlaceholder = 'e.g. Project Development',
 }: {
+  // Given when the dialog sends the form from its top on a phone (`phoneSubmit`
+  // of Modal); the buttons below are then left out there.
+  id?: string
   values: TaskFormValues
   setValues: (values: TaskFormValues) => void
   submitLabel: string
@@ -173,7 +177,7 @@ export function TaskForm({
   const update = (key: keyof TaskFormValues, value: string | boolean) =>
     setValues({ ...values, [key]: value })
   return (
-    <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+    <form id={id} onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
         {top}
         <label className="block text-xs font-semibold text-muted">
@@ -267,7 +271,9 @@ export function TaskForm({
           </div>
         )}
       </div>
-      <div className="mt-4 flex shrink-0 justify-end gap-2 border-t border-line pb-6 pt-4">
+      <div
+        className={`mt-4 flex shrink-0 justify-end gap-2 border-t border-line pb-6 pt-4 max-sm:pb-0 ${id ? 'max-sm:hidden' : ''}`}
+      >
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>

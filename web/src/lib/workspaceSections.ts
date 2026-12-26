@@ -28,6 +28,8 @@ export type WorkspaceSection =
   | 'ideas'
   | 'members'
   | 'settings'
+  // On a phone: the pages that have no tab. Not listed in the sidebar.
+  | 'more'
 
 type Section = {
   id: WorkspaceSection
@@ -141,6 +143,18 @@ export const sectionsOf = ({
       !(isPersonal ? section.sharedOnly : section.personalOnly) &&
       !(section.eventsModule && eventsOff),
   )
+
+// The tabs at the bottom of a phone; everything else is under More. The button
+// for a new task sits after the first two.
+export const phoneTabsOf = (isPersonal: boolean): WorkspaceSection[] =>
+  isPersonal
+    ? ['today', 'tasks', 'my-work', 'more']
+    : ['overview', 'tasks', 'messages', 'more']
+
+export const sectionLabel = (id: WorkspaceSection): string =>
+  id === 'more'
+    ? 'More'
+    : (SECTIONS.find(section => section.id === id)?.label ?? '')
 
 export const sectionIcon = (id: WorkspaceSection | undefined) =>
   SECTIONS.find(section => section.id === id)?.icon ?? LayoutDashboard

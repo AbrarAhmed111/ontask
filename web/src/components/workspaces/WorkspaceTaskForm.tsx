@@ -21,6 +21,7 @@ import { taskFormFrom } from '@/lib/planning/templates'
 // assign to. Whether that's the case is passed in, not looked up. Priority, due
 // date, labels and repeat are for both.
 export function WorkspaceTaskForm({
+  id,
   taskId = '',
   values,
   setValues,
@@ -35,6 +36,8 @@ export function WorkspaceTaskForm({
   ideas,
   showReferenceIdea = true,
 }: {
+  // See TaskForm.
+  id?: string
   // The task being edited; omitted when adding one.
   taskId?: string
   values: TaskFormValues
@@ -59,6 +62,7 @@ export function WorkspaceTaskForm({
   const isDevelopmentTask = useTaskDevelopment(taskId) !== null
   return (
     <TaskForm
+      id={id}
       values={values}
       setValues={setValues}
       submitLabel={submitLabel}

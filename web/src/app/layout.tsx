@@ -23,6 +23,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // Up to the edges of an iPhone. What sits at an edge keeps clear of the notch
+  // and the home bar with env(safe-area-inset-*).
+  viewportFit: 'cover',
   themeColor: '#f5f6f1',
 }
 
@@ -46,7 +49,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
             position="bottom-right"
             reverseOrder={false}
             // Above the round button of the messages.
-            containerStyle={{ bottom: 76 }}
+            containerStyle={{ bottom: 'var(--toast-bottom)' }}
           />
           {children}
           <CookieNotice />

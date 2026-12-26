@@ -60,7 +60,10 @@ export function LandingPage() {
       </button>
     )
   return (
-    <div className={`${displayFont.variable} ${styles.page}`}>
+    <div
+      data-own-type-sizes
+      className={`${displayFont.variable} ${styles.page}`}
+    >
       <header className={styles.nav}>
         <div className={styles.navInner}>
           <a href="#top" aria-label="OnTask, top of the page">

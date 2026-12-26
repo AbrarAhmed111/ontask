@@ -140,7 +140,7 @@ function NotificationItem({
           onClick={() => onMarkRead(notification.id)}
           aria-label="Mark as read"
           title="Mark as read"
-          className="absolute right-2.5 top-3 grid h-6 w-6 place-items-center rounded-full border border-line bg-surface text-muted opacity-0 transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink focus:opacity-100 group-hover:opacity-100"
+          className="absolute right-2.5 top-3 grid h-6 w-6 place-items-center rounded-full border border-line bg-surface text-muted opacity-0 transition hover:border-[var(--ws-accent,#375b4b)] hover:text-ink focus:opacity-100 group-hover:opacity-100 max-sm:hidden"
         >
           <Check size={12} />
         </button>
@@ -194,6 +194,7 @@ function ItemList({
 // is grouped by day instead (Today, Yesterday, ...). Both can show everything
 // or only what is unread.
 export function NotificationPanel({
+  inSheet = false,
   notifications,
   ready,
   unreadCount,
@@ -202,6 +203,8 @@ export function NotificationPanel({
   onMarkAllRead,
   onNavigate,
 }: {
+  // On a phone: the sheet around it is the dialog, and scrolls.
+  inSheet?: boolean
   notifications: NotificationWithWorkspace[]
   ready: boolean
   unreadCount: number
@@ -215,9 +218,13 @@ export function NotificationPanel({
 
   return (
     <div
-      role="dialog"
-      aria-label="Notifications"
-      className="absolute right-0 z-50 mt-2 w-96 max-w-[calc(100vw-32px)] rounded-xl border border-line bg-panel shadow-xl animate-[fadeIn_150ms_ease-out]"
+      role={inSheet ? undefined : 'dialog'}
+      aria-label={inSheet ? undefined : 'Notifications'}
+      className={
+        inSheet
+          ? '-mx-3'
+          : 'absolute right-0 z-50 mt-2 w-96 max-w-[calc(100vw-32px)] rounded-xl border border-line bg-panel shadow-xl animate-[fadeIn_150ms_ease-out]'
+      }
     >
       <div className="flex items-center justify-between gap-3 border-b border-line/70 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
@@ -256,7 +263,13 @@ export function NotificationPanel({
           </button>
         )}
       </div>
-      <div className="max-h-[min(480px,70vh)] overflow-y-auto overscroll-contain">
+      <div
+        className={
+          inSheet
+            ? ''
+            : 'max-h-[min(480px,70vh)] overflow-y-auto overscroll-contain'
+        }
+      >
         {shown.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <Bell size={18} className="mx-auto text-muted" />

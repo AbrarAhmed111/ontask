@@ -11,7 +11,10 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { SheetHandle } from '@/components/ui/DropdownPanel'
 import { usePortalTheme } from '@/components/ui/PortalTheme'
+import { PHONE_QUERY, useIsPhone } from '@/hooks/useIsPhone'
+import { useSheetDrag } from '@/hooks/useSheetDrag'
 import { lockBodyScroll } from '@/lib/scrollLock'
 
 // What Tab stops at, so never something taken out of the Tab order.
@@ -46,6 +49,13 @@ const ASIDE_CLASSES =
 const BARE_CLASSES =
   'flex max-h-[min(34rem,calc(100vh-2rem))] max-w-xl flex-col overflow-hidden supports-[height:100dvh]:max-h-[min(34rem,calc(100dvh-2rem))]'
 
+// On a phone every dialog but a bare one is a sheet: at the bottom, as wide as
+// the screen, and above the keyboard.
+const SHEET_CLASSES =
+  'max-sm:!max-h-[calc(var(--visible-height)-env(safe-area-inset-top)-1.5rem)] max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-[26px] max-sm:border-0 max-sm:animate-[sheetIn_280ms_cubic-bezier(0.32,0.72,0,1)] max-sm:motion-reduce:animate-none'
+const SHEET_PADDING =
+  'max-sm:px-4 max-sm:pt-0 max-sm:pb-[max(1rem,var(--home-bar))]'
+
 // Open modals, oldest first. Only the topmost answers Escape and Tab, so a
 // confirmation opened over another dialog closes by itself instead of taking
 // the dialog underneath with it, and two focus traps never fight.
@@ -63,6 +73,9 @@ type ModalProps = {
   bare?: boolean
   // Fills the left half on screens wide enough for two halves.
   aside?: ReactNode
+  // On a phone: the button at the top that sends the form with this id, across
+  // from Cancel. The form hides its own buttons there.
+  phoneSubmit?: { label: string; formId: string }
 }
 
 // <body> exists only in the browser: on the server (and for the hydration
@@ -99,8 +112,10 @@ function ModalDialog({
   fill = false,
   bare = false,
   aside,
+  phoneSubmit,
   theme,
 }: ModalProps & { theme?: CSSProperties }) {
+  const isPhone = useIsPhone()
   const dialogRef = useRef<HTMLElement>(null)
   const previouslyFocusedRef = useRef<HTMLElement | null>(null)
   // Unique per open modal: a confirmation over another dialog would
@@ -131,8 +146,14 @@ function ModalDialog({
     // away; the close button comes first in the DOM, and focusing it meant
     // keystrokes went nowhere and Enter closed the dialog.
     if (!dialogRef.current?.contains(document.activeElement)) {
-      const field =
-        dialogRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR)
+      // On a phone, focusing a field opens the keyboard over a dialog that may
+      // only be there to read.
+      const isForReading =
+        window.matchMedia?.(PHONE_QUERY).matches &&
+        !dialogRef.current?.querySelector('form')
+      const field = isForReading
+        ? dialogRef.current
+        : dialogRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR)
       const focusables = Array.from(
         dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ??
           [],
@@ -184,32 +205,67 @@ function ModalDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const drag = useSheetDrag(dialogRef, onClose)
+  // Only one of the two rows at the top is there, so that Tab never stops at a
+  // hidden button.
+  const sendsFromTop = isPhone ? phoneSubmit : undefined
+
   const content = (
     <>
-      <div className="mb-6 flex shrink-0 items-start justify-between gap-4">
-        <div className="min-w-0">
-          {eyebrow && (
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-coral">
-              {eyebrow}
+      <div {...drag} className="shrink-0 max-sm:touch-none">
+        <SheetHandle />
+        {sendsFromTop && (
+          <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <button
+              type="button"
+              data-modal-close
+              onClick={onClose}
+              className="min-h-11 justify-self-start text-base text-[var(--ws-accent,#375b4b)]"
+            >
+              Cancel
+            </button>
+            <p id={titleId} className="text-[17px] font-bold text-ink">
+              {title}
             </p>
-          )}
-          <h2
-            id={titleId}
-            className={`font-bold tracking-tight text-ink ${aside ? 'text-2xl' : 'text-xl'}`}
-          >
-            {title}
-          </h2>
-        </div>
-        <button
-          type="button"
-          data-modal-close
-          aria-label="Close dialog"
-          onClick={onClose}
-          className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-slate-100 hover:text-ink"
-        >
-          <X size={18} />
-        </button>
+            <button
+              type="submit"
+              form={sendsFromTop.formId}
+              className="min-h-9 justify-self-end rounded-full bg-[var(--ws-accent,#375b4b)] px-4 text-[15px] font-bold text-on-accent"
+            >
+              {sendsFromTop.label}
+            </button>
+          </div>
+        )}
       </div>
+      {!sendsFromTop && (
+        <div
+          {...drag}
+          className="mb-6 flex shrink-0 items-start justify-between gap-4 max-sm:mb-4 max-sm:touch-none"
+        >
+          <div className="min-w-0">
+            {eyebrow && (
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-coral">
+                {eyebrow}
+              </p>
+            )}
+            <h2
+              id={titleId}
+              className={`font-bold tracking-tight text-ink ${aside ? 'text-2xl' : 'text-xl'}`}
+            >
+              {title}
+            </h2>
+          </div>
+          <button
+            type="button"
+            data-modal-close
+            aria-label="Close dialog"
+            onClick={onClose}
+            className="shrink-0 rounded-lg p-1.5 text-muted transition hover:bg-slate-100 hover:text-ink max-sm:-mt-1 max-sm:grid max-sm:h-9 max-sm:w-9 max-sm:place-items-center max-sm:rounded-full max-sm:bg-slate-100"
+          >
+            <X size={18} />
+          </button>
+        </div>
+      )}
       {fill ? (
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       ) : (
@@ -223,7 +279,7 @@ function ModalDialog({
   return (
     <div
       style={theme}
-      className={`fixed inset-0 z-50 grid bg-black/50 p-4 backdrop-blur-sm animate-[fadeIn_180ms_ease-out] ${bare ? 'items-start justify-items-center sm:pt-[12vh]' : 'place-items-center'}`}
+      className={`fixed inset-0 z-50 grid bg-black/50 p-4 backdrop-blur-sm animate-[fadeIn_180ms_ease-out] ${bare ? 'items-start justify-items-center max-sm:p-2 max-sm:pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-[12vh]' : 'place-items-center max-sm:items-end max-sm:p-0 max-sm:pb-[var(--keyboard)]'}`}
       onMouseDown={event => event.target === event.currentTarget && onClose()}
     >
       <section
@@ -233,14 +289,14 @@ function ModalDialog({
         aria-label={bare ? title : undefined}
         aria-labelledby={bare ? undefined : titleId}
         tabIndex={-1}
-        className={`w-full rounded-2xl border border-line bg-panel shadow-2xl outline-none animate-[modalIn_220ms_ease-out] ${bare ? BARE_CLASSES : aside ? ASIDE_CLASSES : `p-6 ${SIZE_CLASSES[size]} ${fill ? FILL_CLASSES : DIALOG_CLASSES}`}`}
+        className={`w-full rounded-2xl border border-line bg-panel shadow-2xl outline-none animate-[modalIn_220ms_ease-out] ${bare ? BARE_CLASSES : aside ? `${ASIDE_CLASSES} ${SHEET_CLASSES}` : `p-6 ${SIZE_CLASSES[size]} ${fill ? FILL_CLASSES : DIALOG_CLASSES} ${SHEET_CLASSES} ${SHEET_PADDING}`}`}
       >
         {bare ? (
           children
         ) : aside ? (
           <>
             <div className="hidden min-h-0 md:block">{aside}</div>
-            <div className="flex max-h-[calc(100vh-2rem)] min-w-0 flex-col p-6 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)] sm:p-8">
+            <div className="flex max-h-[calc(100vh-2rem)] min-w-0 flex-col p-6 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)] max-sm:!max-h-[calc(var(--visible-height)-env(safe-area-inset-top)-1.5rem)] max-sm:px-4 max-sm:pt-0 max-sm:pb-[max(1rem,var(--home-bar))] sm:p-8">
               {content}
             </div>
           </>

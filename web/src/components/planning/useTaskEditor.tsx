@@ -25,6 +25,8 @@ type TaskActions = Pick<
   'addTask' | 'updateTask' | 'reassignTask'
 >
 
+const FORM_ID = 'task-editor'
+
 // The "add a task" and "edit this task" dialogs of the planning pages, where
 // one list holds the tasks of every Goal. Render `dialog` once; `openAdd` and
 // `openEdit` show it.
@@ -113,6 +115,7 @@ export function useTaskEditor({
   }
 
   const shared = {
+    id: FORM_ID,
     values: form,
     setValues: setForm,
     isPersonal,
@@ -124,7 +127,13 @@ export function useTaskEditor({
   }
   const dialog =
     mode === 'add' ? (
-      <Modal eyebrow="New task" title="Add a task" onClose={close} fill>
+      <Modal
+        eyebrow="New task"
+        title="Add a task"
+        onClose={close}
+        fill
+        phoneSubmit={{ label: 'Add', formId: FORM_ID }}
+      >
         {goals.length > 0 && (
           <div className="mb-4 shrink-0 text-xs font-semibold text-muted">
             Goal <span className="font-normal text-muted/80">(optional)</span>
@@ -143,7 +152,13 @@ export function useTaskEditor({
         <WorkspaceTaskForm {...shared} submitLabel="Add task" onSubmit={add} />
       </Modal>
     ) : mode === 'edit' ? (
-      <Modal eyebrow="Edit task" title="Refine this task" onClose={close} fill>
+      <Modal
+        eyebrow="Edit task"
+        title="Refine this task"
+        onClose={close}
+        fill
+        phoneSubmit={{ label: 'Save', formId: FORM_ID }}
+      >
         {session.remoteChanged && (
           <TaskEditConflictBanner
             onLoadTheirVersion={() => session.task && openEdit(session.task)}

@@ -19,6 +19,7 @@ import { AccountMenu } from '@/components/layout/AccountMenu'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
 import { WorkspaceSidebar } from '@/components/workspaces/WorkspaceSidebar'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { PhoneBarStart, PhoneTabBar } from '@/components/workspaces/PhoneBars'
 import { CommandPalette } from '@/components/planning/CommandPalette'
 import { RealtimeHealthNotice } from '@/components/realtime/RealtimeHealthNotice'
 import {
@@ -37,6 +38,12 @@ import {
   WorkspaceRole,
   WorkspaceTask,
 } from '@/types/workspace'
+
+// The buttons of the bar on a phone: large enough for a finger, without a frame.
+const PHONE_ICON =
+  'max-sm:h-11 max-sm:w-11 max-sm:border-transparent max-sm:bg-transparent max-sm:text-ink'
+// Below a page, the tabs of a phone.
+const PHONE_ROOM_BELOW = 'max-sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
 
 const HEADER_PREVIEW_COUNT = 5
 const COMPACT_PREVIEW_COUNT = 3
@@ -317,7 +324,8 @@ export function WorkspaceShell({
       <RealtimeHealthNotice />
       <header
         {...tourInset('top')}
-        className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur"
+        data-phone-bar
+        className="sticky top-0 z-30 border-b border-line bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur max-sm:border-line/60 max-sm:backdrop-blur-xl"
       >
         {navigating && (
           <div
@@ -326,14 +334,7 @@ export function WorkspaceShell({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-[var(--ws-accent,#375b4b)]"
           />
         )}
-        <div className="px-3 pt-2 sm:hidden">
-          <Link href="/workspaces" className={BACK_LINK_CLASS}>
-            <ArrowLeft size={13} />
-            <LayoutGrid size={14} />
-            Workspaces
-          </Link>
-        </div>
-        <div className="relative flex h-20 items-stretch">
+        <div className="relative flex h-12 items-stretch sm:h-20">
           <div className="hidden shrink-0 items-center pl-4 pr-3 sm:flex">
             <Link href="/workspaces" className={BACK_LINK_CLASS}>
               <ArrowLeft size={13} />
@@ -341,8 +342,16 @@ export function WorkspaceShell({
               Workspaces
             </Link>
           </div>
-          <div className="flex min-w-0 flex-1 items-center gap-3 pl-4 pr-4 sm:pl-0 sm:pr-6">
-            <div className="min-w-0 max-w-[62%] shrink-0 sm:max-w-[44%]">
+          <div className="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-2 sm:gap-3 sm:pl-0 sm:pr-6">
+            <PhoneBarStart
+              user={user}
+              workspaceId={workspaceId}
+              name={isPersonal ? 'Personal Workspace' : displayName}
+              isPersonal={isPersonal}
+              section={highlighted}
+              onSectionChange={onSectionChange}
+            />
+            <div className="min-w-0 max-w-[62%] shrink-0 max-sm:hidden sm:max-w-[44%]">
               {showHeaderSkeleton ? (
                 <>
                   <Skeleton className="h-2.5 w-32" />
@@ -396,7 +405,7 @@ export function WorkspaceShell({
               </button>
             )}
 
-            <div className="ml-auto flex shrink-0 items-center gap-2.5">
+            <div className="ml-auto flex shrink-0 items-center sm:gap-2.5">
               {showMembers && (
                 <button
                   type="button"
@@ -438,14 +447,17 @@ export function WorkspaceShell({
                   <span className="tabular-nums">{workspaceTime}</span>
                 </div>
               )}
+              {/* On a phone it is on the More page. */}
               {!isPersonal && (
-                <WorkSessionControl
-                  session={currentSession}
-                  onStart={startWork}
-                  onBreak={takeBreak}
-                  onResume={resumeWork}
-                  onEnd={endWork}
-                />
+                <div className="hidden sm:contents">
+                  <WorkSessionControl
+                    session={currentSession}
+                    onStart={startWork}
+                    onBreak={takeBreak}
+                    onResume={resumeWork}
+                    onEnd={endWork}
+                  />
+                </div>
               )}
               {onInvite && (
                 <button
@@ -456,18 +468,16 @@ export function WorkspaceShell({
                   <UserPlus size={13} /> Invite
                 </button>
               )}
-              {/* On a phone it is in the row above, beside "Workspaces": this
-                  one is full. */}
               <CommandPalette
                 userId={user.id}
                 workspaceId={workspaceId}
-                className="rounded-lg max-sm:absolute max-sm:-top-9 max-sm:right-4 border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)]"
+                className={`rounded-lg border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)] ${PHONE_ICON}`}
               />
               <NotificationBell
                 user={user}
                 workspaceId={workspaceId}
                 isPersonal={isPersonal}
-                className="border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)]"
+                className={`border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)] ${PHONE_ICON}`}
               />
               <AccountMenu
                 user={user}
@@ -477,7 +487,7 @@ export function WorkspaceShell({
                     type="button"
                     aria-label="Account menu"
                     onClick={toggle}
-                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)]"
+                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)] max-sm:h-11 max-sm:w-11 max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:p-0"
                   >
                     <Avatar person={user} className="h-7 w-7 text-[10px]" />
                     <span className="hidden max-w-[100px] truncate text-xs font-semibold text-ink md:inline">
@@ -485,7 +495,7 @@ export function WorkspaceShell({
                     </span>
                     <ChevronDown
                       size={14}
-                      className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+                      className={`text-muted transition-transform max-sm:hidden ${open ? 'rotate-180' : ''}`}
                     />
                   </button>
                 )}
@@ -502,29 +512,6 @@ export function WorkspaceShell({
             </div>
           </div>
         </div>
-        {items.length > 1 && (
-          <nav className="flex gap-1 overflow-x-auto border-t border-line/70 px-3 py-2 sm:hidden">
-            {items.map(item => {
-              const Icon = item.icon
-              const active = highlighted === item.id
-              return (
-                <button
-                  type="button"
-                  key={item.id}
-                  {...(item.tour && tourAnchor(item.tour))}
-                  onClick={() => onSectionChange(item.id)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                    active
-                      ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
-                      : 'text-muted hover:bg-slate-100'
-                  }`}
-                >
-                  <Icon size={13} /> {item.label}
-                </button>
-              )
-            })}
-          </nav>
-        )}
       </header>
 
       <div className="flex">
@@ -537,8 +524,10 @@ export function WorkspaceShell({
         <div
           // Room below for the round button of the messages, so that it never
           // covers the last thing on a page.
-          className={`min-w-0 flex-1 px-4 pt-6 sm:px-8 sm:pt-8 lg:px-10 ${
-            isPersonal || section === 'messages' ? 'pb-6 sm:pb-8' : 'pb-24'
+          className={`min-w-0 flex-1 px-4 sm:px-8 sm:pt-8 lg:px-10 ${
+            section === 'messages'
+              ? 'max-sm:p-0 sm:pb-8'
+              : `max-sm:pt-3 ${PHONE_ROOM_BELOW} ${isPersonal ? 'sm:pb-8' : 'sm:pb-24'}`
           }`}
         >
           <div className="mx-auto w-full max-w-[1600px]">
@@ -554,6 +543,12 @@ export function WorkspaceShell({
           </div>
         </div>
       </div>
+
+      <PhoneTabBar
+        isPersonal={isPersonal}
+        section={highlighted}
+        onSectionChange={onSectionChange}
+      />
     </div>
   )
 }

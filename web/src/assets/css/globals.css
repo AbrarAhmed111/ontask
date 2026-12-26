@@ -113,6 +113,16 @@
   }
 }
 
+/* A dialog or a menu on a phone comes up from the bottom. */
+@keyframes sheetIn {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 @keyframes dropdownIn {
   from {
     opacity: 0;
@@ -152,6 +162,56 @@
 
   body {
     @apply bg-paper font-sans text-ink antialiased;
+    /* Clear of the notch when a phone is held sideways; nothing elsewhere. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  :root {
+    /* While the on-screen keyboard is open, lib/keyboard.ts sets these. */
+    --keyboard: 0px;
+    --home-bar: env(safe-area-inset-bottom);
+    --visible-top: 0px;
+    --visible-height: 100dvh;
+    /* Above the round button of the messages. */
+    --toast-bottom: 76px;
+  }
+
+  /* Phones, below Tailwind's `sm`. See docs/superpowers/specs/
+     2026-12-26-phone-app-design.md. */
+  @media (max-width: 639.98px) {
+    :root {
+      --toast-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+      --text-xs: 0.875rem;
+      --leading-xs: 1.25rem;
+      --text-sm: 1rem;
+      --leading-sm: 1.375rem;
+    }
+    /* The landing page has sizes made for it. */
+    [data-own-type-sizes] {
+      --text-xs: 0.75rem;
+      --leading-xs: 1rem;
+      --text-sm: 0.875rem;
+      --leading-sm: 1.25rem;
+      --text-8: 8px;
+      --text-9: 9px;
+      --text-10: 10px;
+      --text-11: 11px;
+      --text-13: 13px;
+    }
+    /* An open conversation has the screen to itself. */
+    body:has([data-fills-screen]) [data-phone-bar] {
+      display: none;
+    }
+    html {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+    button,
+    summary,
+    a {
+      touch-action: manipulation;
+    }
   }
 
   /* One keyboard focus ring for every control that doesn't draw its own.
@@ -221,6 +281,49 @@
       );
       background-clip: content-box;
     }
+  }
+}
+
+/* The small sizes on a phone, about 2px larger. `text-xs` and `text-sm` get
+   theirs from the variables above. */
+@layer utilities {
+  @media (max-width: 639.98px) {
+    /* The title at the top of a page. */
+    .phone-title {
+      font-size: 32px;
+      line-height: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .phone-title > svg {
+      display: none;
+    }
+    .text-\[8px\] {
+      font-size: var(--text-8, 9px);
+    }
+    .text-\[9px\] {
+      font-size: var(--text-9, 11px);
+    }
+    .text-\[10px\] {
+      font-size: var(--text-10, 12px);
+    }
+    .text-\[11px\] {
+      font-size: var(--text-11, 13px);
+    }
+    .text-\[13px\] {
+      font-size: var(--text-13, 15px);
+    }
+  }
+}
+
+/* iPhone zooms in on a field with smaller text when it is tapped. After the
+   utilities, so that no class on a field undoes it. */
+@media (max-width: 639.98px) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  textarea,
+  select,
+  [contenteditable='true'] {
+    font-size: 16px !important;
   }
 }
 

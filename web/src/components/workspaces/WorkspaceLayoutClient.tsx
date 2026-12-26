@@ -12,6 +12,7 @@ import {
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useAuthGuard } from '@/hooks/useAuthGuard'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import { useWorkspaceInvitations } from '@/hooks/useWorkspaceInvitations'
@@ -60,6 +61,7 @@ const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
   'ideas',
   'members',
   'settings',
+  'more',
 ]
 
 // The pages only one kind of workspace has. Asking the other kind for one lands
@@ -126,6 +128,7 @@ export function WorkspaceLayout({
   children: ReactNode
 }) {
   const router = useRouter()
+  const isPhone = useIsPhone()
   const pathname = usePathname()
   const section = sectionFromPathname(pathname)
   const {
@@ -387,7 +390,8 @@ export function WorkspaceLayout({
             >
               {children}
             </WorkspaceShell>
-            {!isPersonal && ready && <ChatLauncher />}
+            {/* On a phone the Inbox is a tab. */}
+            {!isPersonal && ready && !isPhone && <ChatLauncher />}
           </ChatProvider>
 
           {!isPersonal && ready && <WorkspaceLiveCommentary />}

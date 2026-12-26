@@ -38,7 +38,7 @@ export function RealtimeHealthNotice() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-ink/70 shadow"
+      className="pointer-events-none fixed bottom-4 max-sm:bottom-[var(--toast-bottom)] max-sm:w-max max-sm:max-w-[calc(100vw-2rem)] left-1/2 z-40 -translate-x-1/2 rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-ink/70 shadow"
     >
       Reconnecting… changes may show with a short delay.
     </div>

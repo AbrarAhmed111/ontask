@@ -275,7 +275,7 @@ export function WorkspaceLiveCommentary() {
   return (
     <div
       // Clear of the sidebar, also of one that opens over the page on hover.
-      className={`pointer-events-none fixed bottom-20 left-4 sm:bottom-4 z-40 flex w-[min(340px,calc(100vw-32px))] flex-col gap-2 ${
+      className={`pointer-events-none fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-4 sm:bottom-4 z-40 flex w-[min(340px,calc(100vw-32px))] flex-col gap-2 ${
         sidebarMode === 'collapsed' ? 'sm:left-[84px]' : 'sm:left-60'
       }`}
       aria-live="polite"

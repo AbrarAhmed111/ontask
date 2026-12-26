@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { NotificationPanel } from '@/components/notifications/NotificationPanel'
+import { BottomSheet } from '@/components/ui/DropdownPanel'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useNotifications } from '@/hooks/useNotifications'
 import {
   notificationHref,
@@ -38,6 +40,7 @@ export function NotificationBell({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const isPhone = useIsPhone()
   const [wiggle, setWiggle] = useState(false)
   const scope = useMemo(
     () => notificationScopeFor({ workspaceId, isPersonal }),
@@ -92,6 +95,19 @@ export function NotificationBell({
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  const panel = (
+    <NotificationPanel
+      inSheet={isPhone}
+      notifications={notifications}
+      ready={ready}
+      unreadCount={unreadCount}
+      groupByWorkspace={scope?.kind === 'personal'}
+      onMarkRead={markRead}
+      onMarkAllRead={markAllRead}
+      onNavigate={() => setOpen(false)}
+    />
+  )
+
   return (
     <div className="relative">
       <button
@@ -112,12 +128,17 @@ export function NotificationBell({
           }
         />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 font-mono text-[9px] font-bold text-on-accent">
+          <span className="absolute -right-1 -top-1 max-sm:right-0.5 max-sm:top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 font-mono text-[9px] font-bold text-on-accent">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
-      {open && (
+      {open && isPhone && (
+        <BottomSheet label="Notifications" onClose={() => setOpen(false)}>
+          {panel}
+        </BottomSheet>
+      )}
+      {open && !isPhone && (
         <>
           <button
             type="button"
@@ -126,15 +147,7 @@ export function NotificationBell({
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <NotificationPanel
-            notifications={notifications}
-            ready={ready}
-            unreadCount={unreadCount}
-            groupByWorkspace={scope?.kind === 'personal'}
-            onMarkRead={markRead}
-            onMarkAllRead={markAllRead}
-            onNavigate={() => setOpen(false)}
-          />
+          {panel}
         </>
       )}
     </div>
