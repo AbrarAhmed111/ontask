@@ -30,7 +30,11 @@ import {
 import { tourAnchor, tourInset } from '@/lib/tourAnchors'
 import type { CachedWorkspaceIdentity } from '@/lib/redux/workspaceCacheSlice'
 import type { AuthUser } from '@/hooks/useAuth'
-import { WorkspaceSection, sectionsOf } from '@/lib/workspaceSections'
+import {
+  WorkspaceSection,
+  sectionLabel,
+  sectionsOf,
+} from '@/lib/workspaceSections'
 import {
   WorkSession,
   Workspace,
@@ -538,6 +542,11 @@ export function WorkspaceShell({
                 navigating ? 'opacity-60' : ''
               }`}
             >
+              {(section === 'members' || section === 'settings') && (
+                <h1 className="phone-title mb-4 text-ink sm:hidden">
+                  {sectionLabel(section)}
+                </h1>
+              )}
               {children}
             </div>
           </div>

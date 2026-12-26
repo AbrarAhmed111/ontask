@@ -86,7 +86,7 @@ export function PhoneTabBar({
             : 'font-semibold text-muted'
         }`}
       >
-        <span className="relative">
+        <span className="relative flex">
           <Icon size={24} />
           {waiting > 0 && (
             <span

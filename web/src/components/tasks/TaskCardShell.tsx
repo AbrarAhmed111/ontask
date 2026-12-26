@@ -133,9 +133,9 @@ export function TaskCardShell({
       type="button"
       aria-label={`Edit ${title}`}
       onClick={onEdit}
-      className="shrink-0 rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
+      className="grid shrink-0 place-items-center rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
     >
-      <Pencil size={asSheet ? 20 : 15} />
+      <Pencil size={15} />
     </button>
   )
   const time = (
@@ -186,7 +186,7 @@ export function TaskCardShell({
         <div className="flex flex-wrap items-center gap-2">
           {pill}
           {badge}
-          <div className="ml-auto flex items-center">
+          <div className="ml-auto flex items-center [&_button]:justify-center max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11 max-sm:[&_svg]:!h-5 max-sm:[&_svg]:!w-5">
             {headerActions}
             {editButton}
             {deleteButton}

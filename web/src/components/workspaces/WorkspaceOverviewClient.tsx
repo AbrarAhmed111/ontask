@@ -322,10 +322,11 @@ export function WorkspaceOverviewClient() {
 
   return (
     <DevelopmentDataProvider>
+      {/* Outside the list, whose spacing would count it on a desktop too. */}
+      <h1 className="phone-title mb-4 text-ink sm:hidden">
+        {isPersonal ? 'Overview' : 'Home'}
+      </h1>
       <div className="space-y-8 max-sm:space-y-7">
-        <h1 className="phone-title !-mb-3 text-ink sm:hidden">
-          {isPersonal ? 'Overview' : 'Home'}
-        </h1>
         {/* The next event and its countdown; renders nothing when Settings
           has it off (or, in the Personal Workspace, when nothing is coming). */}
         <UpcomingEventCard key={`event-${workspaceId}`} />

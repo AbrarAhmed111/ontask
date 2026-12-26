@@ -33,7 +33,7 @@ import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import type { WorkspaceMember } from '@/types/workspace'
 
 const TRIGGER_CLASS =
-  'inline-flex min-h-[30px] items-center gap-1.5 rounded-md border bg-surface px-2.5 py-1 text-xs font-semibold text-ink outline-none transition hover:border-sage focus-visible:border-sage focus-visible:ring-4 focus-visible:ring-sage/15'
+  'inline-flex min-h-[30px] max-sm:min-h-10 max-sm:whitespace-nowrap max-sm:rounded-xl items-center gap-1.5 rounded-md border bg-surface px-2.5 py-1 text-xs font-semibold text-ink outline-none transition hover:border-sage focus-visible:border-sage focus-visible:ring-4 focus-visible:ring-sage/15'
 
 // A button that opens a panel under it. Escape and a click outside close it.
 function Popover({
@@ -189,106 +189,112 @@ export function TaskFilterBar({
           maxLength={200}
           onChange={event => set({ search: event.target.value })}
           placeholder="Search tasks"
-          className="min-h-[30px] w-full rounded-md border border-line bg-surface py-1 pl-8 pr-2 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15"
+          className="min-h-[30px] w-full rounded-md border border-line bg-surface max-sm:min-h-10 max-sm:rounded-xl py-1 pl-8 pr-2 text-xs text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
       </div>
 
-      {!isPersonal && (
+      {/* One row to scroll through on a phone. */}
+      <div className="contents max-sm:-mx-4 max-sm:flex max-sm:w-[calc(100%+2rem)] max-sm:gap-2 max-sm:overflow-x-auto max-sm:px-4 max-sm:[&>*]:shrink-0 max-sm:[scrollbar-width:none]">
+        {!isPersonal && (
+          <ChoiceMenu
+            label="Assignee"
+            selected={filters.assignees}
+            onChange={assignees => set({ assignees })}
+            options={[
+              { value: ASSIGNED_TO_ME, label: 'Me' },
+              { value: NONE, label: 'Unassigned' },
+              ...members
+                .filter(member => member.userId !== userId)
+                .map(member => ({
+                  value: member.userId,
+                  label: member.fullName || member.email || 'Member',
+                })),
+            ]}
+          />
+        )}
         <ChoiceMenu
-          label="Assignee"
-          selected={filters.assignees}
-          onChange={assignees => set({ assignees })}
+          label="Priority"
+          selected={filters.priorities}
+          onChange={priorities =>
+            set({ priorities: priorities as TaskFilters['priorities'] })
+          }
           options={[
-            { value: ASSIGNED_TO_ME, label: 'Me' },
-            { value: NONE, label: 'Unassigned' },
-            ...members
-              .filter(member => member.userId !== userId)
-              .map(member => ({
-                value: member.userId,
-                label: member.fullName || member.email || 'Member',
-              })),
+            ...[...PRIORITIES].reverse().map(priority => ({
+              value: priority as string,
+              label: PRIORITY_LABELS[priority],
+              icon: <PriorityFlag priority={priority} />,
+            })),
+            {
+              value: NONE,
+              label: 'No priority',
+              icon: <PriorityFlag priority={null} />,
+            },
           ]}
         />
-      )}
-      <ChoiceMenu
-        label="Priority"
-        selected={filters.priorities}
-        onChange={priorities =>
-          set({ priorities: priorities as TaskFilters['priorities'] })
-        }
-        options={[
-          ...[...PRIORITIES].reverse().map(priority => ({
-            value: priority as string,
-            label: PRIORITY_LABELS[priority],
-            icon: <PriorityFlag priority={priority} />,
-          })),
-          {
-            value: NONE,
-            label: 'No priority',
-            icon: <PriorityFlag priority={null} />,
-          },
-        ]}
-      />
-      {labelsToFilter.length > 0 && (
-        <ChoiceMenu
-          label="Label"
-          // A deleted label left in an open filter is not counted.
-          selected={filters.labelIds.filter(id =>
-            labelsToFilter.some(label => label.id === id),
-          )}
-          onChange={labelIds => set({ labelIds })}
-          options={labelsToFilter.map(label => ({
-            value: label.id,
-            label: label.name,
-            icon: (
-              <span
-                aria-hidden
-                className={`h-2 w-2 shrink-0 rounded-full ${labelDotClass(label.color)}`}
-              />
-            ),
-          }))}
-        />
-      )}
-      <SelectMenu<DueFilter>
-        label="Due date filter"
-        size="sm"
-        value={filters.due}
-        options={(Object.keys(DUE_FILTER_LABELS) as DueFilter[]).map(due => ({
-          value: due,
-          label: DUE_FILTER_LABELS[due],
-        }))}
-        onChange={due => set({ due })}
-        className="w-36"
-      />
-      {sortable && (
-        <SelectMenu<TaskSort>
-          label="Sort tasks"
+        {labelsToFilter.length > 0 && (
+          <ChoiceMenu
+            label="Label"
+            // A deleted label left in an open filter is not counted.
+            selected={filters.labelIds.filter(id =>
+              labelsToFilter.some(label => label.id === id),
+            )}
+            onChange={labelIds => set({ labelIds })}
+            options={labelsToFilter.map(label => ({
+              value: label.id,
+              label: label.name,
+              icon: (
+                <span
+                  aria-hidden
+                  className={`h-2 w-2 shrink-0 rounded-full ${labelDotClass(label.color)}`}
+                />
+              ),
+            }))}
+          />
+        )}
+        <SelectMenu<DueFilter>
+          label="Due date filter"
           size="sm"
-          value={filters.sort}
-          options={(Object.keys(SORT_LABELS) as TaskSort[]).map(sort => ({
-            value: sort,
-            label: `Sort: ${SORT_LABELS[sort]}`,
+          value={filters.due}
+          options={(Object.keys(DUE_FILTER_LABELS) as DueFilter[]).map(due => ({
+            value: due,
+            label: DUE_FILTER_LABELS[due],
           }))}
-          onChange={sort => set({ sort })}
-          className="w-36"
+          onChange={due => set({ due })}
+          className="w-36 max-sm:[&>button]:min-h-10 max-sm:[&>button]:rounded-xl"
         />
-      )}
-      {children}
+        {sortable && (
+          <SelectMenu<TaskSort>
+            label="Sort tasks"
+            size="sm"
+            value={filters.sort}
+            options={(Object.keys(SORT_LABELS) as TaskSort[]).map(sort => ({
+              value: sort,
+              label: `Sort: ${SORT_LABELS[sort]}`,
+            }))}
+            onChange={sort => set({ sort })}
+            className="w-36 max-sm:[&>button]:min-h-10 max-sm:[&>button]:rounded-xl"
+          />
+        )}
+        {children}
 
-      {!sameFilters(filters, NO_FILTERS) && (
-        <button
-          type="button"
-          onClick={() => setFilters(NO_FILTERS)}
-          className="inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
-        >
-          <X size={12} /> Clear
-        </button>
-      )}
-      {views.available && (
-        <div className="ml-auto">
-          <SavedViews isPersonal={isPersonal} canManageViews={canManageViews} />
-        </div>
-      )}
+        {!sameFilters(filters, NO_FILTERS) && (
+          <button
+            type="button"
+            onClick={() => setFilters(NO_FILTERS)}
+            className="inline-flex min-h-[30px] items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
+          >
+            <X size={12} /> Clear
+          </button>
+        )}
+        {views.available && (
+          <div className="ml-auto">
+            <SavedViews
+              isPersonal={isPersonal}
+              canManageViews={canManageViews}
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

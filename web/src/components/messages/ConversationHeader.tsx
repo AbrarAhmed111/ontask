@@ -19,7 +19,7 @@ import {
 import { presenceOf, presenceText } from '@/lib/messages/presence'
 
 export const headerButton =
-  'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted max-sm:h-11 max-sm:w-11 transition hover:bg-slate-100 hover:text-ink aria-pressed:bg-[var(--ws-accent-soft,#e9f0ec)] aria-pressed:text-[var(--ws-accent,#375b4b)]'
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted max-sm:h-11 max-sm:w-11 max-sm:[&>svg]:h-[22px] max-sm:[&>svg]:w-[22px] transition hover:bg-slate-100 hover:text-ink aria-pressed:bg-[var(--ws-accent-soft,#e9f0ec)] aria-pressed:text-[var(--ws-accent,#375b4b)]'
 
 // Who is on the other side and whether they are there, or how many are in it.
 export function useConversationLine(conversation: Conversation): string {
@@ -75,7 +75,7 @@ export function ConversationHeader({
         onClick={onBack}
         className={`-ml-2 max-sm:-mr-1 max-sm:ml-0 max-sm:text-[var(--ws-accent,#375b4b)] lg:hidden ${headerButton}`}
       >
-        <ChevronLeft size={28} className="sm:hidden" />
+        <ChevronLeft className="!h-7 !w-7 sm:hidden" />
         <ArrowLeft size={16} className="max-sm:hidden" />
       </button>
       <ConversationFace conversation={conversation} />

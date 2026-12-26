@@ -8,6 +8,7 @@ import { TimeOfDaySelect } from '@/components/workspaces/TimeOfDaySelect'
 import type { LabelResult } from '@/hooks/useWorkspaceLabels'
 import { PRIORITIES, PRIORITY_LABELS } from '@/lib/development/tracking'
 import { recurrenceOptions } from '@/lib/events'
+import { shiftDay } from '@/lib/dailyUpdates'
 import {
   LABEL_NAME_MAX,
   labelChipClass,
@@ -24,6 +25,12 @@ import type {
 const FIELD_CLASS =
   'mt-2 min-h-[42px] w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15'
 
+const QUICK_DATES = [
+  ['Today', 0],
+  ['Tomorrow', 1],
+  ['Next week', 7],
+] as const
+
 // Priority, due date, reminders, repeat and labels, for the workspace task
 // form. Reminders and repeat only mean something once there is a due date, so
 // they appear with one.
@@ -33,6 +40,7 @@ export function TaskPlanningFields({
   canRepeat = true,
   labels,
   onCreateLabel,
+  today,
 }: {
   values: TaskFormValues
   onChange: (patch: Partial<TaskFormValues>) => void
@@ -40,10 +48,20 @@ export function TaskPlanningFields({
   // Omitted where labels aren't available; the field is then left out.
   labels?: WorkspaceLabel[]
   onCreateLabel?: (name: string) => Promise<LabelResult>
+  // The workspace's day. With it a phone offers the usual dates as buttons.
+  today?: string
 }) {
   const dueOn = values.dueOn ?? ''
   const hasTime = Boolean(values.dueTime)
   const reminders = values.reminderOffsets ?? []
+
+  const setDueOn = (day: string) =>
+    onChange({
+      dueOn: day,
+      // A first due date comes with a reminder; one already set keeps
+      // whatever was chosen, none included.
+      ...(!dueOn && day ? { reminderOffsets: [0] } : {}),
+    })
 
   return (
     <>
@@ -74,20 +92,34 @@ export function TaskPlanningFields({
           <input
             type="date"
             value={dueOn}
-            onChange={event =>
-              onChange({
-                dueOn: event.target.value,
-                // A first due date comes with a reminder; one already set keeps
-                // whatever was chosen, none included.
-                ...(!dueOn && event.target.value
-                  ? { reminderOffsets: [0] }
-                  : {}),
-              })
-            }
+            onChange={event => setDueOn(event.target.value)}
             className={FIELD_CLASS}
           />
         </label>
       </div>
+      {today && (
+        <div className="!mt-2.5 flex gap-2 sm:hidden">
+          {QUICK_DATES.map(([name, days]) => {
+            const day = shiftDay(today, days)
+            const on = dueOn === day
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setDueOn(on ? '' : day)}
+                className={`min-h-11 flex-1 rounded-xl border text-sm font-semibold ${
+                  on
+                    ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
+                    : 'border-line text-ink'
+                }`}
+              >
+                {name}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {dueOn && (
         <>

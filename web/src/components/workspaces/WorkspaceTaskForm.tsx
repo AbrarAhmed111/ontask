@@ -98,6 +98,7 @@ export function WorkspaceTaskForm({
           canRepeat={!isDevelopmentTask}
           labels={labels?.available ? labels.labels : undefined}
           onCreateLabel={labels?.createLabel}
+          today={planning ? workspaceToday(planning.timeZone) : undefined}
         />
       }
       assignment={
