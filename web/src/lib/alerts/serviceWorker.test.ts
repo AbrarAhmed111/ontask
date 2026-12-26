@@ -43,6 +43,7 @@ class FakeCache {
 }
 
 let online: boolean
+let redirected: Set<string>
 let pages: Record<string, string>
 let asked: string[]
 const network = async (request: string | { url: string }) => {
@@ -52,6 +53,8 @@ const network = async (request: string | { url: string }) => {
   )
   asked.push(url.pathname + url.search)
   if (!online) throw new TypeError('Failed to fetch')
+  if (redirected.has(url.pathname))
+    return { ok: false, type: 'opaqueredirect' } as Response
   const body = pages[url.pathname]
   return new Response(body ?? 'not found', {
     status: body === undefined ? 404 : 200,
@@ -124,6 +127,7 @@ function start(userAgent = 'Mozilla/5.0 Chrome/130 Safari/537.36') {
 
 beforeEach(() => {
   online = true
+  redirected = new Set()
   asked = []
   pages = {
     '/offline.html': 'offline page',
@@ -160,12 +164,50 @@ describe('pages without a connection', () => {
     expect(await page!.text()).toBe('offline page')
   })
 
-  it('shows the page as it is now while there is a connection', async () => {
+  it('opens a kept page at once and renews it for the next time', async () => {
+    const worker = start()
+    const open = async () =>
+      (await worker.get('/workspaces/acme', 'navigate'))!.text()
+    await open()
+    pages['/workspaces/acme'] = 'newer'
+    expect(await open()).toContain('main-1.js')
+    expect(await open()).toBe('newer')
+  })
+
+  it('asks the server for one with a search, or with a file missing', async () => {
     const worker = start()
     await worker.get('/workspaces/acme', 'navigate')
     pages['/workspaces/acme'] = 'newer'
+    const searched = await worker.get('/workspaces/acme?task=1', 'navigate')
+    expect(await searched!.text()).toBe('newer')
+    await worker.stores
+      .get('ontask-files-v1')!
+      .delete('/_next/static/chunks/main-1.js')
     const page = await worker.get('/workspaces/acme', 'navigate')
     expect(await page!.text()).toBe('newer')
+  })
+
+  it('forgets a page the server no longer lets somebody open', async () => {
+    const worker = start()
+    await worker.get('/workspaces/acme', 'navigate')
+    redirected.add('/workspaces/acme')
+    await worker.get('/workspaces/acme', 'navigate')
+    expect(worker.stores.get('ontask-pages-v1')!.entries.size).toBe(0)
+  })
+
+  it('forgets the pages of an older version once it sees a new one', async () => {
+    const worker = start()
+    const build = (id: string) =>
+      `self.__next_f.push([1,"0:{\\"P\\":null,\\"b\\":\\"${id}\\"}"])`
+    pages['/workspaces'] = pages['/workspaces/acme'] = build('one')
+    await worker.get('/workspaces', 'navigate')
+    await worker.get('/workspaces/acme', 'navigate')
+    const kept = () => [...worker.stores.get('ontask-pages-v1')!.entries.keys()]
+    await worker.get('/workspaces', 'navigate')
+    expect(kept()).toHaveLength(2)
+    pages['/workspaces'] = build('two')
+    await worker.get('/workspaces', 'navigate')
+    expect(kept()).toEqual([`${ORIGIN}/workspaces`])
   })
 
   it('keeps the page the app names, once', async () => {

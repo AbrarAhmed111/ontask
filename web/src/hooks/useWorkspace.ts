@@ -12,6 +12,7 @@ import type {
 } from '@/types/workspace'
 import { ACCESS_LOST, accessErrorMessage } from '@/lib/access'
 import { saveMyName } from '@/lib/auth/myName'
+import { forgetPages } from '@/lib/offline/lastUser'
 import { useAppDispatch } from '@/lib/redux/hooks'
 import {
   toCachedWorkspaceIdentity,
@@ -445,6 +446,8 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     const updated = { ...workspace, ...patch }
     setDetail(current => ({ ...current, workspace: updated }))
     cacheIdentity(updated)
+    // They have the old name and colour in them.
+    void forgetPages()
     return { success: true as const }
   }
 
