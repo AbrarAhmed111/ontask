@@ -1,6 +1,7 @@
 import '../assets/css/globals.css' // CSS is now included here
 import { Toaster } from 'react-hot-toast'
 import type { Metadata, Viewport } from 'next'
+import { Inter } from 'next/font/google'
 import { ReactNode } from 'react'
 import { AppBridge } from '@/components/alerts/AppBridge'
 import { OfflineNotice } from '@/components/alerts/OfflineNotice'
@@ -10,6 +11,10 @@ import { StartScreen } from '@/components/start/StartScreen'
 import { APPEARANCE_SCRIPT } from '@/lib/appearance/appearance'
 import { ReduxProvider } from '@/lib/redux/ReduxProvider'
 import { START_SCRIPT, startImages } from '@/lib/startScreen'
+
+// Served by OnTask itself: asking Google for it held back the first paint of
+// every opening, and there was none without a connection.
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata: Metadata = {
   title: 'OnTask',
@@ -46,7 +51,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     // The script adds the `dark` class before React starts, so the server and
     // the browser can differ on it.
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: START_SCRIPT }} />

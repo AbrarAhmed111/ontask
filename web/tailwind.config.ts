@@ -30,7 +30,7 @@ export default {
         sm: ['var(--text-sm, 0.875rem)', 'var(--leading-sm, 1.25rem)'],
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
     },
   },
