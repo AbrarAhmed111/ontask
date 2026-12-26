@@ -5,7 +5,7 @@ a text is checked. The caller decides what somebody may see and sends only that.
 """
 
 import re
-from typing import List, Tuple
+from typing import Dict, List, Set, Tuple
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 
@@ -49,11 +49,15 @@ BRIEF_PROMPT = """You write the summary at the top of a report in OnTask, an app
 projects. The reader wants to know in half a minute how it went and what matters now.
 
 - headline: one plain sentence of at most 12 words with the main point. No references, no names.
-- summary: two to four sentences. First what was achieved, then what is behind or in the way. Tie
-  things together by Goal or Project instead of listing every task.
+- summary: one to four sentences that add to the headline instead of saying it again. First what was
+  achieved, then what is behind or in the way. Tie things together by Goal or Project instead of
+  listing every task, but give the reference of each thing you mean, the most urgent ones at least:
+  "[[t2]] is late and [[t5]] is due today", never "several items are late" or "the invoice task".
 - next_steps: up to three concrete things to do next, the most important first, each starting with a
   verb and naming what or who it is about. Only from what the facts say is late, blocked, due soon or
-  has nobody on it. Leave it empty when there is nothing like that.
+  has nobody on it. Leave it empty when there is nothing like that. Titles are often commands
+  already, like "Call the bank", so put a neutral verb before the reference: "Finish [[t2]]",
+  "Ask [[m1]] about [[t3]]", "Find somebody for [[t4]]"; never "Call them about [[t2]]".
 - Write no numbers at all, neither digits nor words like "three": the page shows them.
 - Calm, direct and friendly. No praise nobody asked for, no jargon, no exclamation marks.
 - If little happened, say so in one sentence, kindly.""" + REFERENCE_RULES + DATA_RULES
@@ -104,17 +108,22 @@ about who in the team does what."""
 
 async def brief(request: BriefRequest) -> BriefResponse:
     refs = set(request.refs)
+    titles = dict(TITLED.findall(request.facts))
 
     def check(draft: BriefDraft) -> Tuple[BriefResponse, List[str]]:
         headline = grounded.tidy(draft.headline, refs).strip('"')
         summary = grounded.clean_lines(draft.summary, refs, 4)
         steps = grounded.clean_lines(draft.next_steps, refs, 3) if request.current else []
+        steps = [_plain_step(step, titles) for step in steps]
         wrong = [f"headline: {p}" for p in grounded.problems(headline, refs, MAX_HEADLINE, may_refer=False)]
         if not summary:
             wrong.append("summary: it is empty")
         for name, lines in (("summary", summary), ("next_steps", steps)):
             for line in lines:
                 wrong += [f"{name}: {p}" for p in grounded.problems(line, refs, MAX_SENTENCE)]
+        vague = VAGUE.search(" ".join(summary))
+        if vague and request.current and titles:
+            wrong.append(f'summary: it says "{vague.group(0)}" instead of giving their references')
         return BriefResponse(source="ai", headline=headline, summary=summary, next=steps), wrong
 
     about = (
@@ -159,6 +168,25 @@ async def ask(request: AskRequest) -> AskResponse:
     if result is None:
         return AskResponse(source="none", problems=wrong)
     return result.model_copy(update={"provider": provider, "model": model})
+
+
+VAGUE = re.compile(
+    r"\b(?:several|some|multiple|many|various|a few|a couple of|a number of)\b[\w ,]{0,40}\b(?:items|tasks|things)\b", re.I
+)
+TITLED = re.compile(r'\b(t\d+) "([^"]*)"')
+
+
+def _words(text: str) -> Set[str]:
+    return {word for word in re.findall(r"\w+", text.casefold()) if len(word) > 3}
+
+
+def _plain_step(step: str, titles: Dict[str, str]) -> str:
+    """A step that says the title around its reference ("Call the bank about [[t1]]") in neutral words."""
+    cited = grounded.refs_in(step)
+    said = _words(grounded.REF.sub("", step))
+    if any(said & _words(titles.get(ref, "")) for ref in cited):
+        return f"Take care of [[{next(ref for ref in cited if ref in titles)}]]."
+    return step
 
 
 def _same(title: str) -> str:

@@ -128,6 +128,27 @@ async def test_brief_gives_up(draft):
     assert result.source == "none" and result.problems and not result.headline
 
 
+@pytest.mark.parametrize("step, plain", [
+    ("Finish [[t1]]", "Finish [[t1]]"),
+    ("Ask [[m1]] about [[t1]]", "Ask [[m1]] about [[t1]]"),
+    ("Fix the header for [[t1]]", "Take care of [[t1]]."),
+    ("Ask [[m1]] to order chairs: [[t2]]", "Take care of [[t2]]."),
+    ("Order chairs", "Order chairs"),
+])
+def test_a_next_step_does_not_say_the_title_twice(step, plain):
+    titles = dict(assistant_service.TITLED.findall(FACTS))
+    assert assistant_service._plain_step(step, titles) == plain
+
+
+async def test_brief_names_what_it_means():
+    vague = GOOD_BRIEF.model_copy(update={"summary": ["Several open tasks need attention."]})
+    fake, patched = using(vague, GOOD_BRIEF)
+    with patched:
+        result = await assistant_service.brief(BriefRequest(facts=FACTS, refs=REFS, period="this week"))
+    assert result.source == "ai" and len(fake.calls) == 2
+    assert "Several open tasks" in fake.calls[1][-1].content
+
+
 async def test_brief_of_a_period_that_is_over_has_no_next_steps():
     _, patched = using(GOOD_BRIEF)
     with patched:
