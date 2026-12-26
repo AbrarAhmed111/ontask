@@ -17,6 +17,7 @@ import styles from '@/components/landing/landing.module.css'
 import { useLandingAuth } from '@/components/landing/useLandingAuth'
 import { Footer } from '@/components/layout/Footer'
 import { WORKSPACES_PATH } from '@/lib/auth/routing'
+import { useCookieChoice } from '@/lib/cookieChoice'
 import { loadUnresolvedGuestTasks } from '@/lib/storage'
 
 // Tasks from the guest mode this page used to be. Signing in still offers to
@@ -43,6 +44,7 @@ function GuestTasksNotice({ onSignIn }: { onSignIn: () => void }) {
 // somebody already signed in gets the way to their workspaces instead.
 export function LandingPage() {
   const auth = useLandingAuth()
+  const cookies = useCookieChoice()
   if (auth.leaving) return <main className="min-h-screen bg-paper" />
 
   const signUp = () => auth.open('signup')
@@ -111,7 +113,8 @@ export function LandingPage() {
           onAuthenticated={auth.close}
         />
       )}
-      {auth.ready && !auth.user && (
+      {/* Google may set its own cookies, so it waits for an OK. */}
+      {auth.ready && !auth.user && cookies === 'accepted' && (
         <GoogleOneTap enabled={!auth.dialog} onSignedIn={auth.close} />
       )}
     </div>

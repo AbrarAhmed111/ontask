@@ -125,6 +125,9 @@ includes:
 - Links to sign in, invitations and expired email links open their dialog here
   (`useLandingAuth`).
 - How many people use OnTask is a number in `Hero.tsx`, updated by hand.
+- A card asks about cookies on every page until answered (`CookieNotice`).
+  Google One Tap loads only after **Accept**; the answer can be changed on
+  `/cookies` (`lib/cookieChoice.ts`).
 - `/terms`, `/privacy` and `/cookies` are linked in the footer and at sign-up.
   They describe what the code does with data, so change them together with it.
 
@@ -777,6 +780,7 @@ src/
 │   ├── install/                    # Install button and banner
 │   ├── landing/                    # The landing page
 │   ├── legal/                      # Shell of the terms, privacy and cookie pages
+│   ├── cookies/                    # The card that asks about cookies, and the control to change the answer
 │   ├── goals/                      # Goal cards, progress, and the dependency picker
 │   ├── layout/                     # Header, footer, account menu, workspace shell
 │   ├── mentions/                   # @mention picker for workspace members

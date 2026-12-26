@@ -5,6 +5,7 @@ import { ReactNode } from 'react'
 import { AppBridge } from '@/components/alerts/AppBridge'
 import { OfflineNotice } from '@/components/alerts/OfflineNotice'
 import { AppearanceSync } from '@/components/appearance/AppearanceSync'
+import { CookieNotice } from '@/components/cookies/CookieNotice'
 import { APPEARANCE_SCRIPT } from '@/lib/appearance/appearance'
 import { ReduxProvider } from '@/lib/redux/ReduxProvider'
 
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
             containerStyle={{ bottom: 76 }}
           />
           {children}
+          <CookieNotice />
           <OfflineNotice />
         </ReduxProvider>
       </body>
