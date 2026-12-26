@@ -4,7 +4,14 @@ import Script from 'next/script'
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
+// Not while developing: Google answers only sites listed under the client's
+// Authorized JavaScript origins, which localhost is not, and logs its refusal
+// as a console error ("FedCM get() rejects with NetworkError"). "Continue with
+// Google" goes through Supabase and works there.
+const GOOGLE_CLIENT_ID =
+  process.env.NODE_ENV === 'development'
+    ? undefined
+    : process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
 type GoogleCredentialResponse = { credential: string }
 
