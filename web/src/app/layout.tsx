@@ -6,14 +6,23 @@ import { AppBridge } from '@/components/alerts/AppBridge'
 import { OfflineNotice } from '@/components/alerts/OfflineNotice'
 import { AppearanceSync } from '@/components/appearance/AppearanceSync'
 import { CookieNotice } from '@/components/cookies/CookieNotice'
+import { StartScreen } from '@/components/start/StartScreen'
 import { APPEARANCE_SCRIPT } from '@/lib/appearance/appearance'
 import { ReduxProvider } from '@/lib/redux/ReduxProvider'
+import { START_SCRIPT, startImages } from '@/lib/startScreen'
 
 export const metadata: Metadata = {
   title: 'OnTask',
   description: 'Tasks, goals and projects, for yourself and with your team.',
   applicationName: 'OnTask',
-  appleWebApp: { title: 'OnTask', statusBarStyle: 'default' },
+  appleWebApp: {
+    title: 'OnTask',
+    statusBarStyle: 'default',
+    startupImage: startImages,
+  },
+  // Next only writes the name without `apple-`; an iPhone shows the start
+  // pictures with this one.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
   icons: {
     icon: '/favicon.ico',
     apple: '/icons/apple-touch-icon.png',
@@ -40,8 +49,10 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: START_SCRIPT }} />
       </head>
       <body suppressHydrationWarning className="antialiased">
+        <StartScreen />
         <AppearanceSync />
         <AppBridge />
         <ReduxProvider>

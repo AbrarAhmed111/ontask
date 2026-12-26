@@ -1,0 +1,128 @@
+/* Drawn within 1.2 seconds: the rings run out from the dot, then the check.
+   The dot is there from the start, as on the picture an iPhone shows before. */
+.screen {
+  display: none;
+}
+
+:global(html[data-starting]) .screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--c-paper));
+}
+
+/* No scrollbar beside it. */
+:global(html[data-starting]):has(.screen) {
+  overflow: hidden;
+}
+
+.logo {
+  position: relative;
+}
+
+.tile {
+  display: block;
+  width: 112px;
+  height: 112px;
+  border-radius: 25px;
+  background: #375b4b;
+}
+
+.ring,
+.check {
+  fill: none;
+  stroke: #daf0dc;
+  stroke-width: 26;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: #daf0dc;
+  transform-origin: 243px 256px;
+}
+
+/* Below the tile without moving it from the middle. */
+.name {
+  position: absolute;
+  top: calc(100% + 20px);
+  left: 50%;
+  translate: -50% 0;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: rgb(var(--c-ink));
+}
+
+.leaving {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring,
+  .check {
+    stroke-dasharray: 1;
+    animation: draw 650ms cubic-bezier(0.65, 0, 0.35, 1) 100ms both;
+  }
+  .outer {
+    animation-delay: 220ms;
+  }
+  .check {
+    animation-duration: 280ms;
+    animation-timing-function: ease-out;
+    animation-delay: 780ms;
+  }
+  .tile {
+    animation: settle 340ms ease-out 860ms;
+  }
+  .name {
+    animation: rise 400ms ease-out 800ms both;
+  }
+  /* Only seen when the page takes longer than the drawing. */
+  .dot {
+    animation: wait 1.4s ease-in-out 1.3s infinite;
+  }
+  .leaving .logo {
+    transform: scale(1.12);
+    transition: transform 300ms ease-in;
+  }
+}
+
+/* Not visible at the start: a round line end shows even at no length. */
+@keyframes draw {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes settle {
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes wait {
+  50% {
+    transform: scale(0.6);
+  }
+}

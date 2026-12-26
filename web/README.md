@@ -494,7 +494,9 @@ computer. Pages you opened before open again without a connection, with the data
 last seen; changes can't be saved until you are back online. The landing page
 has an **Install OnTask** button, and `/workspaces` suggests it once on a device
 that can (hiding it is remembered there; Settings → This device keeps the
-button). Signing out removes what was kept on the device.
+button). Signing out removes what was kept on the device. The installed app
+opens with an animated start screen, once for each window; a browser tab never
+shows it.
 
 ### Guided Tours
 
