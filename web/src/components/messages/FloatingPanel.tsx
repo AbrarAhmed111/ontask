@@ -30,7 +30,11 @@ export function FloatingPanel({
 }) {
   const theme = usePortalTheme()
   const panel = useRef<HTMLDivElement>(null)
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null)
+  const [at, setAt] = useState<{
+    left: number
+    top: number
+    transformOrigin: string
+  } | null>(null)
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
@@ -50,7 +54,11 @@ export function FloatingPanel({
       Math.max(EDGE, button.right - size.width),
       window.innerWidth - size.width - EDGE,
     )
-    setAt({ left, top })
+    setAt({
+      left,
+      top,
+      transformOrigin: top === below ? 'top right' : 'bottom right',
+    })
   }, [anchor])
 
   useEffect(() => {
@@ -97,7 +105,7 @@ export function FloatingPanel({
       <div
         ref={panel}
         style={at ?? { left: 0, top: 0, visibility: 'hidden' }}
-        className={`fixed z-[60] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-panel text-ink shadow-xl ${className}`}
+        className={`fixed z-[60] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-panel text-ink shadow-xl ${at ? 'motion-safe:animate-[popIn_140ms_ease-out]' : ''} ${className}`}
       >
         {children}
       </div>

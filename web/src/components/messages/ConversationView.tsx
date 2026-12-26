@@ -21,7 +21,11 @@ import {
   MessageList,
   MessageListHandle,
 } from '@/components/messages/MessageList'
+import { ConversationFace } from '@/components/messages/ConversationFace'
+import { MessageStatus } from '@/components/messages/MessageStatus'
 import { MessageThread } from '@/components/messages/MessageThread'
+import { PinnedBar } from '@/components/messages/PinnedBar'
+import { TypingLine } from '@/components/messages/TypingLine'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { useConversationPeople } from '@/hooks/useConversationPeople'
 import type { Outcome } from '@/hooks/useProjects'
@@ -31,9 +35,10 @@ import {
   Conversation,
   Message,
   conversationTitle,
+  deliveryOf,
   hasClients,
+  lastOwn,
   nameOf,
-  seenLabel,
   whyReadOnly,
 } from '@/lib/messages/messages'
 import { showConversation } from '@/lib/messages/openConversation'
@@ -72,7 +77,7 @@ export function ConversationView({
   autoFocus?: boolean
 }) {
   const chat = useChatHere()
-  const { me, store, actions, saved, people: known } = chat
+  const { me, store, actions, saved, people: known, inboxPath } = chat
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [forwarding, setForwarding] = useState<Message | null>(null)
   const [isOver, setIsOver] = useState(false)
@@ -133,10 +138,19 @@ export function ConversationView({
           () => showSuccessToast('Copied.'),
           () => showErrorToast('Couldn’t copy the text.'),
         ),
+      copyLink: message =>
+        void navigator.clipboard
+          .writeText(
+            `${window.location.origin}${inboxPath}?c=${id}&m=${message.id}`,
+          )
+          .then(
+            () => showSuccessToast('Link copied.'),
+            () => showErrorToast('Couldn’t copy the link.'),
+          ),
       retry: message => store.retry(key, message),
       discard: message => store.discard(key, message.id),
     }),
-    [actions, saved, store, id, canWrite, mayPin, onThread],
+    [actions, saved, store, id, canWrite, mayPin, onThread, inboxPath],
   )
   const mainActions = useMemo(() => messageActions(id), [messageActions, id])
   const threadKey = threadId ? feedKey(id, threadId) : null
@@ -178,17 +192,12 @@ export function ConversationView({
     target.current?.addFiles([...event.dataTransfer.files])
   }
 
-  const typingNames = typing.map(userId => nameOfId(userId).split(' ')[0])
-  const typingLine =
-    typingNames.length === 0
-      ? ''
-      : typingNames.length === 1
-        ? `${typingNames[0]} is typing…`
-        : typingNames.length === 2
-          ? `${typingNames.join(' and ')} are typing…`
-          : 'Several people are typing…'
-  const seen = feed.messages
-    ? seenLabel(conversation, [...feed.messages, ...feed.outgoing], me.id)
+  const openPinned = (message: Message) => {
+    if (message.threadRootId) onThread(message.threadRootId)
+    else list.current?.jumpTo(message)
+  }
+  const delivery = feed.messages
+    ? deliveryOf(conversation, [...feed.messages, ...feed.outgoing], me.id)
     : null
   const readOnly = whyReadOnly(conversation, me.id)
   const root = threadId ? store.find(id, threadId) : null
@@ -209,6 +218,10 @@ export function ConversationView({
       }}
       onTyping={pulse}
       onStopTyping={stop}
+      onEditLast={() => {
+        const last = lastOwn(store.feed(key).messages ?? [], me.id)
+        if (last) (rootId ? threadList : list).current?.edit(last.id)
+      }}
       autoFocus={autoFocus || Boolean(rootId)}
     />
   )
@@ -228,6 +241,7 @@ export function ConversationView({
       }}
       onDrop={drop}
     >
+      <PinnedBar conversationId={id} onOpen={openPinned} />
       <MessageList
         handle={list}
         feedKey={id}
@@ -238,28 +252,48 @@ export function ConversationView({
         compact={compact}
         onSeen={onSeen}
         empty={
-          conversation.isGeneral
-            ? 'Everybody in the workspace can read what is written here. Clients can’t.'
-            : conversation.kind === 'group'
-              ? hasClients(conversation)
-                ? 'Those in this group can read what is written here, its clients too.'
-                : 'Only those in this group can read what is written here.'
-              : 'Only the two of you can read what is written here.'
+          <div className="flex flex-col items-center gap-3 motion-safe:animate-[popIn_220ms_ease-out]">
+            <ConversationFace
+              conversation={conversation}
+              className="h-14 w-14 text-lg"
+            />
+            <p className="text-sm font-bold text-ink">{title}</p>
+            <p className="max-w-xs leading-5">
+              {conversation.isGeneral
+                ? 'Everybody in the workspace can read what is written here. Clients can’t.'
+                : conversation.kind === 'group'
+                  ? hasClients(conversation)
+                    ? 'Those in this group can read what is written here, its clients too.'
+                    : 'Only those in this group can read what is written here.'
+                  : 'Only the two of you can read what is written here.'}
+            </p>
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => store.send(id, { body: '👋' })}
+                className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-slate-100 motion-safe:active:scale-95"
+              >
+                👋 Say hello
+              </button>
+            )}
+          </div>
         }
         foot={
-          seen && (
-            <p className="px-4 pt-1 text-right text-[10px] text-muted">
-              {seen}
-            </p>
+          delivery && (
+            <MessageStatus
+              delivery={delivery}
+              isGroup={conversation.kind === 'group'}
+            />
           )
         }
       />
-      <p
-        aria-live="polite"
-        className={`h-4 shrink-0 truncate px-4 text-[10px] text-muted ${typingLine ? 'animate-pulse' : ''}`}
-      >
-        {typingLine}
-      </p>
+      <TypingLine
+        people={typing.map(userId => ({
+          userId,
+          name: nameOfId(userId),
+          avatarUrl: people.byId.get(userId)?.avatarUrl ?? null,
+        }))}
+      />
       {readOnly ? (
         <p className="border-t border-line px-4 py-4 text-center text-xs text-muted">
           {readOnly}
@@ -271,7 +305,7 @@ export function ConversationView({
       {threadId && threadKey && threadActions && (
         <section
           aria-label="Thread"
-          className="absolute inset-0 z-20 flex flex-col bg-panel"
+          className="absolute inset-0 z-20 flex flex-col bg-panel motion-safe:animate-[panelIn_200ms_ease-out]"
           onKeyDown={event => {
             if (event.key === 'Escape') onThread(null)
           }}
@@ -314,7 +348,7 @@ export function ConversationView({
       )}
 
       {isOver && (
-        <div className="pointer-events-none absolute inset-2 z-30 grid place-items-center rounded-2xl border-2 border-dashed border-[var(--ws-accent,#375b4b)] bg-panel/90 text-xs font-semibold text-ink">
+        <div className="pointer-events-none absolute inset-2 z-30 grid place-items-center rounded-2xl border-2 border-dashed border-[var(--ws-accent,#375b4b)] bg-panel/90 text-xs font-semibold text-ink motion-safe:animate-[fadeIn_120ms_ease-out]">
           <span className="flex items-center gap-2">
             <Upload size={15} /> Drop to attach
           </span>

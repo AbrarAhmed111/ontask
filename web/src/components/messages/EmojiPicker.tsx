@@ -1,14 +1,28 @@
 'use client'
 
 import { useState } from 'react'
-import { EMOJI, findEmoji } from '@/lib/messages/emoji'
+import {
+  EMOJI,
+  findEmoji,
+  recentEmoji,
+  rememberEmoji,
+} from '@/lib/messages/emoji'
 
 // The content of a panel (DropdownPanel).
 export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
   const [query, setQuery] = useState('')
+  const [recent] = useState(() => {
+    const about = new Map(EMOJI.flatMap(({ emoji }) => emoji))
+    return recentEmoji().map((sign): [string, string] => [
+      sign,
+      about.get(sign) ?? sign,
+    ])
+  })
   const groups = query.trim()
     ? [{ group: 'Found', emoji: findEmoji(query) }]
-    : EMOJI
+    : recent.length > 0
+      ? [{ group: 'Recent', emoji: recent }, ...EMOJI]
+      : EMOJI
   return (
     <div className="flex h-64 w-72 max-w-full flex-col">
       <input
@@ -33,8 +47,11 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
                   type="button"
                   title={about}
                   aria-label={about}
-                  onClick={() => onPick(sign)}
-                  className="grid h-8 place-items-center rounded-lg text-lg leading-none transition hover:bg-slate-100"
+                  onClick={() => {
+                    rememberEmoji(sign)
+                    onPick(sign)
+                  }}
+                  className="grid h-8 place-items-center rounded-lg text-lg leading-none transition hover:bg-slate-100 motion-safe:hover:scale-110 motion-safe:active:scale-95"
                 >
                   {sign}
                 </button>

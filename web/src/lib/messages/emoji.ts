@@ -139,6 +139,73 @@ export const EMOJI: { group: string; emoji: [string, string][] }[] = [
   },
 ]
 
+const RECENT_KEY = 'ontask:recent-emoji'
+const RECENT = 16
+
+// The ones picked last on this device, the newest first.
+export function recentEmoji(): string[] {
+  try {
+    const stored: unknown = JSON.parse(
+      window.localStorage.getItem(RECENT_KEY) ?? '[]',
+    )
+    return Array.isArray(stored)
+      ? stored
+          .filter((e): e is string => typeof e === 'string')
+          .slice(0, RECENT)
+      : []
+  } catch {
+    return []
+  }
+}
+
+export function rememberEmoji(emoji: string) {
+  try {
+    window.localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify(
+        [emoji, ...recentEmoji().filter(e => e !== emoji)].slice(0, RECENT),
+      ),
+    )
+  } catch {
+    // Private mode: nothing is remembered.
+  }
+}
+
+// The ":word" being typed at the caret. Two letters at least, so that a time
+// or a ":)" is left alone.
+export function emojiAt(
+  text: string,
+  caret: number,
+): { from: number; query: string } | null {
+  const match = text.slice(0, caret).match(/(?:^|\s):([a-z]{2,})$/i)
+  if (!match) return null
+  return { from: caret - match[1].length - 1, query: match[1] }
+}
+
+// By the beginning of a word: ":he" is heart, not "cheers".
+export function suggestEmoji(query: string, limit: number): [string, string][] {
+  const wanted = query.toLowerCase()
+  const rank = (about: string) =>
+    about.split(' ').findIndex(word => word.startsWith(wanted))
+  return EMOJI.flatMap(group => group.emoji)
+    .map(entry => ({ entry, at: rank(entry[1]) }))
+    .filter(({ at }) => at !== -1)
+    .sort((a, b) => a.at - b.at)
+    .slice(0, limit)
+    .map(({ entry }) => entry)
+}
+
+const ONE_EMOJI =
+  /\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:(?![\d#*])\p{Emoji_Component}+\p{Extended_Pictographic}?)*/gu
+
+// Up to three emoji and nothing else, which are shown large.
+export function isOnlyEmoji(body: string): boolean {
+  const text = body.replace(/\s/g, '')
+  if (!text || text.length > 24) return false
+  const found = text.match(ONE_EMOJI)
+  return Boolean(found && found.length <= 3 && found.join('') === text)
+}
+
 export function findEmoji(query: string): [string, string][] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   return EMOJI.flatMap(group => group.emoji).filter(([, about]) =>

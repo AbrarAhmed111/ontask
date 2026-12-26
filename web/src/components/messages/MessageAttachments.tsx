@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import {
+  ChevronLeft,
+  ChevronRight,
   Download,
   File as FileIcon,
   FileArchive,
@@ -12,6 +14,7 @@ import {
   Presentation,
   X,
 } from 'lucide-react'
+import { VoicePlayer } from '@/components/messages/VoicePlayer'
 import { Modal } from '@/components/ui/Modal'
 import { chatFileUrl, downloadChatFile } from '@/lib/messages/fileUrls'
 import {
@@ -118,24 +121,27 @@ export function FileCard({
 function Picture({ file, onOpen }: { file: ChatFile; onOpen: () => void }) {
   const url = useChatFileUrl(file.path)
   const [broken, setBroken] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   if (url === null || broken) return <FileCard file={file} />
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label={`Open ${file.name}`}
-      className="block h-40 max-w-full overflow-hidden rounded-xl border border-line bg-slate-50"
+      className={`relative block h-40 max-w-full overflow-hidden rounded-xl border border-line bg-slate-50 transition motion-safe:hover:brightness-95 ${loaded ? '' : 'min-w-[13rem]'}`}
     >
-      {url ? (
+      {!loaded && (
+        <span className="absolute inset-0 animate-pulse bg-slate-200/70" />
+      )}
+      {url && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={url}
           alt={file.name}
+          onLoad={() => setLoaded(true)}
           onError={() => setBroken(true)}
-          className="h-full w-auto min-w-[6rem] max-w-full object-cover"
+          className={`h-full w-auto min-w-[6rem] max-w-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
-      ) : (
-        <span className="block h-full w-52 animate-pulse bg-slate-100" />
       )}
     </button>
   )
@@ -155,58 +161,95 @@ function Media({ file }: { file: ChatFile }) {
       />
     )
   return (
-    <div className="flex w-full max-w-xs items-center gap-2 rounded-xl border border-line bg-surface px-2.5 py-2">
-      <Mic size={14} className="shrink-0 text-[var(--ws-accent,#375b4b)]" />
-      <audio
-        src={url}
-        controls
-        preload="metadata"
-        aria-label={file.duration === null ? file.name : 'Voice message'}
-        className="h-8 min-w-0 flex-1"
-      />
-      {file.duration !== null && (
-        <span className="shrink-0 text-[10px] tabular-nums text-muted">
-          {durationLabel(file.duration)}
-        </span>
-      )}
-    </div>
+    <VoicePlayer
+      url={url}
+      label={file.duration === null ? file.name : 'Voice message'}
+      duration={file.duration}
+    />
   )
 }
 
-// A picture or a PDF, large.
+const pageButton =
+  'absolute top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-panel text-ink shadow-md transition hover:bg-slate-100 motion-safe:active:scale-90'
+
+// A picture or a PDF, large; the others of the message are a step away.
 export function FilePreview({
-  file,
+  files,
+  first,
   onClose,
 }: {
-  file: ChatFile
+  files: ChatFile[]
+  first: ChatFile
   onClose: () => void
 }) {
+  const [path, setPath] = useState(first.path)
+  const at = Math.max(
+    0,
+    files.findIndex(other => other.path === path),
+  )
+  const file = files[at] ?? first
   const url = useChatFileUrl(file.path)
+  const isMany = files.length > 1
+  const go = (step: number) =>
+    setPath(files[(at + step + files.length) % files.length].path)
   return (
     <Modal title={file.name} size="lg" fill onClose={onClose}>
-      <div className="mb-6 flex min-h-0 flex-1 flex-col gap-3">
-        <div className="grid min-h-[12rem] flex-1 place-items-center overflow-auto rounded-xl bg-slate-50">
-          {url === undefined ? (
-            <Loader2 size={18} className="animate-spin text-muted" />
-          ) : url === null ? (
-            <p className="text-xs text-muted">Couldn’t open the file.</p>
-          ) : fileShape(file) === 'pdf' ? (
-            <iframe
-              src={url}
-              title={file.name}
-              className="h-[65dvh] w-full rounded-xl"
-            />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={url}
-              alt={file.name}
-              className="max-h-[65dvh] max-w-full object-contain"
-            />
+      <div
+        className="relative mb-6 flex min-h-0 flex-1 flex-col gap-3"
+        onKeyDown={event => {
+          if (!isMany) return
+          if (event.key === 'ArrowLeft') go(-1)
+          if (event.key === 'ArrowRight') go(1)
+        }}
+      >
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="grid min-h-[12rem] flex-1 place-items-center overflow-auto rounded-xl bg-slate-50">
+            {url === undefined ? (
+              <Loader2 size={18} className="animate-spin text-muted" />
+            ) : url === null ? (
+              <p className="text-xs text-muted">Couldn’t open the file.</p>
+            ) : fileShape(file) === 'pdf' ? (
+              <iframe
+                src={url}
+                title={file.name}
+                className="h-[65dvh] w-full rounded-xl"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={file.path}
+                src={url}
+                alt={file.name}
+                className="max-h-[65dvh] max-w-full object-contain motion-safe:animate-[fadeIn_200ms_ease-out]"
+              />
+            )}
+          </div>
+          {isMany && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous file"
+                onClick={() => go(-1)}
+                className={`left-2 ${pageButton}`}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next file"
+                onClick={() => go(1)}
+                className={`right-2 ${pageButton}`}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </>
           )}
         </div>
         <div className="flex items-center justify-between text-[11px] text-muted">
-          {formatFileSize(file.size)}
+          <span aria-live="polite">
+            {isMany && `${at + 1} of ${files.length} · `}
+            {formatFileSize(file.size)}
+          </span>
           <button
             type="button"
             onClick={() => save(file)}
@@ -224,7 +267,7 @@ export function MessageAttachments({ files }: { files: ChatFile[] }) {
   const [open, setOpen] = useState<ChatFile | null>(null)
   if (files.length === 0) return null
   return (
-    <div className="mt-1.5 flex flex-wrap gap-2">
+    <div className="mt-1.5 flex flex-wrap items-end gap-2">
       {files.map(file => {
         const shape = fileShape(file)
         if (shape === 'image')
@@ -241,8 +284,36 @@ export function MessageAttachments({ files }: { files: ChatFile[] }) {
           />
         )
       })}
-      {open && <FilePreview file={open} onClose={() => setOpen(null)} />}
+      {open && (
+        <FilePreview
+          files={files.filter(file =>
+            ['image', 'pdf'].includes(fileShape(file)),
+          )}
+          first={open}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </div>
+  )
+}
+
+// A chosen picture, from the device itself.
+function Thumbnail({ file }: { file: File }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    const made = URL.createObjectURL(file)
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [file])
+  return url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt=""
+      className="h-9 w-9 shrink-0 rounded object-cover motion-safe:animate-[fadeIn_180ms_ease-out]"
+    />
+  ) : (
+    <span className="h-9 w-9 shrink-0 rounded bg-slate-100" />
   )
 }
 
@@ -265,9 +336,13 @@ export function LocalFiles({
         return (
           <li
             key={id}
-            className="relative flex max-w-[15rem] items-center gap-2 overflow-hidden rounded-lg border border-line bg-surface py-1.5 pl-2 pr-1.5"
+            className="relative flex max-w-[15rem] items-center gap-2 overflow-hidden rounded-lg border border-line bg-surface py-1.5 pl-2 pr-1.5 motion-safe:animate-[popIn_160ms_ease-out]"
           >
-            <Icon size={14} className="shrink-0 text-muted" />
+            {duration === null && fileShape(file) === 'image' ? (
+              <Thumbnail file={file} />
+            ) : (
+              <Icon size={14} className="shrink-0 text-muted" />
+            )}
             <span className="min-w-0">
               <span className="block truncate text-[11px] font-semibold text-ink">
                 {duration !== null

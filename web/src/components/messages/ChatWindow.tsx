@@ -16,7 +16,11 @@ import { Conversation, conversationTitle } from '@/lib/messages/messages'
 
 const Count = ({ count }: { count: number }) =>
   count > 0 ? (
-    <span className="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-on-accent">
+    <span
+      // Anew for every message, so that it moves once.
+      key={count}
+      className="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-on-accent motion-safe:animate-[badgePop_260ms_ease-out]"
+    >
       {count > 99 ? '99+' : count}
       <span className="sr-only"> unread</span>
     </span>
@@ -51,7 +55,7 @@ export function ChatWindow({
 
   if (minimized)
     return (
-      <div className="pointer-events-auto flex w-[12.5rem] items-center gap-1 rounded-t-xl border border-b-0 border-line bg-panel py-1.5 pl-2 pr-1 shadow-lg">
+      <div className="pointer-events-auto flex w-[12.5rem] items-center gap-1 rounded-t-xl border border-b-0 border-line bg-panel py-1.5 pl-2 pr-1 shadow-lg motion-safe:animate-[messageIn_180ms_ease-out]">
         <button
           type="button"
           aria-label={`Open the chat with ${title}`}
@@ -87,7 +91,7 @@ export function ChatWindow({
       }}
       className={`pointer-events-auto flex flex-col overflow-hidden bg-panel ${
         isFull
-          ? 'fixed inset-0 z-50 pb-[env(safe-area-inset-bottom)]'
+          ? 'fixed inset-0 z-50 pb-[env(safe-area-inset-bottom)] motion-safe:animate-[panelIn_200ms_ease-out]'
           : 'h-[min(30rem,calc(100dvh-5rem))] w-[20.5rem] rounded-t-2xl border border-b-0 border-line shadow-2xl motion-safe:animate-[modalIn_180ms_ease-out]'
       }`}
     >

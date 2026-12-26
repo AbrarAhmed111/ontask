@@ -8,6 +8,8 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { Chat, useChat } from '@/hooks/useChat'
+import { useUnreadTitle } from '@/hooks/useUnreadTitle'
+import { unreadMessages } from '@/lib/messages/messages'
 import type { Feed } from '@/lib/messages/messageStore'
 
 type ChatContextValue = Chat & {
@@ -40,6 +42,7 @@ export function ChatProvider({
 }) {
   const me = useMemo(() => ({ id: userId, name: userName }), [userId, userName])
   const chat = useChat(workspaceId, me)
+  useUnreadTitle(unreadMessages(chat.conversations))
   const value = useMemo(
     () => ({ ...chat, isClient, inboxPath }),
     [chat, isClient, inboxPath],
