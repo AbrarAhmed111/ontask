@@ -1,3 +1,4 @@
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { assigneeIdsOf } from '@/lib/tasks/taskForm'
 import type {
@@ -7,7 +8,7 @@ import type {
   WorkspaceTaskStatus,
 } from '@/types/workspace'
 
-const STATE_LABELS: Record<WorkspaceTaskStatus, string> = {
+export const STATE_LABELS: Record<WorkspaceTaskStatus, string> = {
   queued: 'To do',
   working: 'Working',
   paused: 'Paused',
@@ -36,12 +37,15 @@ export function personName(
 export function PeopleOnTask({
   task,
   members,
+  isPlain = false,
 }: {
   task: Pick<WorkspaceTask, 'collaborators' | 'assignedTo'>
   members: Pick<
     WorkspaceMember,
     'userId' | 'fullName' | 'email' | 'avatarUrl'
   >[]
+  // Inside of something that is clicked as a whole.
+  isPlain?: boolean
 }) {
   const ids = assigneeIdsOf(task)
   if (ids.length === 0)
@@ -58,27 +62,30 @@ export function PeopleOnTask({
         const state = partOf(id)?.participationStatus
         const showState = ids.length > 1 && state !== undefined
         return (
-          <li
-            key={id}
-            title={showState ? `${name}: ${STATE_LABELS[state]}` : name}
-            className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1.5 text-[10px] font-semibold text-ink/80"
-          >
-            <Avatar
-              person={member ?? { fullName: name }}
-              className="h-4 w-4 shrink-0 text-[8px]"
-            />
-            <span className="max-w-20 truncate">{name.split(' ')[0]}</span>
-            {showState && (
-              <>
-                <span
-                  aria-hidden
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATE_DOTS[state]}`}
-                />
-                <span className="shrink-0 font-medium text-muted">
-                  {STATE_LABELS[state]}
-                </span>
-              </>
-            )}
+          <li key={id} className="flex min-w-0 max-w-full">
+            <PersonButton
+              userId={isPlain ? null : member?.userId}
+              name={name}
+              title={showState ? `${name}: ${STATE_LABELS[state]}` : name}
+              className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1.5 text-[10px] font-semibold text-ink/80"
+            >
+              <Avatar
+                person={member ?? { fullName: name }}
+                className="h-4 w-4 shrink-0 text-[8px]"
+              />
+              <span className="max-w-20 truncate">{name.split(' ')[0]}</span>
+              {showState && (
+                <>
+                  <span
+                    aria-hidden
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATE_DOTS[state]}`}
+                  />
+                  <span className="shrink-0 font-medium text-muted">
+                    {STATE_LABELS[state]}
+                  </span>
+                </>
+              )}
+            </PersonButton>
           </li>
         )
       })}

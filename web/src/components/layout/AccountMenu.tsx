@@ -1,7 +1,8 @@
 'use client'
 
 import { ReactNode, useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { LogOut, UserRound } from 'lucide-react'
+import { useMyProfile } from '@/components/profile/useMyProfile'
 import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import type { AuthUser } from '@/hooks/useAuth'
 
@@ -23,6 +24,7 @@ export function AccountMenu({
   extraItems?: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const profile = useMyProfile(user)
   const close = () => setOpen(false)
 
   return (
@@ -38,6 +40,16 @@ export function AccountMenu({
               <p className="truncate text-[10px] text-muted">{user.email}</p>
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              close()
+              profile.open()
+            }}
+            className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-ink transition hover:bg-slate-100"
+          >
+            <UserRound size={14} /> My profile
+          </button>
           {extraItems?.(close)}
           <button
             type="button"
@@ -51,6 +63,7 @@ export function AccountMenu({
           </button>
         </DropdownPanel>
       )}
+      {profile.dialog}
     </div>
   )
 }

@@ -26,6 +26,7 @@ import { ChatProvider } from '@/components/messages/ChatContext'
 import { ChatLauncher } from '@/components/messages/ChatLauncher'
 import { PersonalWelcomeModal } from '@/components/workspaces/PersonalWelcomeModal'
 import { GuestWorkPrompt } from '@/components/auth/GuestWorkPrompt'
+import { ProfileProvider } from '@/components/profile/ProfileContext'
 import { SlackToastFromUrl } from '@/components/workspaces/SlackToastFromUrl'
 import { TourProvider } from '@/components/tour/TourProvider'
 import { WorkspaceShell } from '@/components/workspaces/WorkspaceShell'
@@ -46,6 +47,7 @@ import { saveTourOutcome } from '@/lib/tour/progress'
 import { showErrorToast } from '@/lib/toast'
 import type { TourId, TourOutcome } from '@/lib/tour/types'
 import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
+import type { WorkspaceMember } from '@/types/workspace'
 import type { WorkspaceSection } from '@/lib/workspaceSections'
 
 // Every section route besides the overview, warmed up front (see below).
@@ -72,6 +74,7 @@ const SHARED_ONLY: WorkspaceSection[] = [
   'projects',
   'messages',
 ]
+const NOBODY: WorkspaceMember[] = []
 const PERSONAL_ONLY: WorkspaceSection[] = ['today', 'my-work']
 
 // The section of /workspaces/<slug>/<section>, or the overview for
@@ -142,6 +145,7 @@ export function WorkspaceLayout({
     removeMember,
     updateMemberAvailability,
     updateJobTitle,
+    updateMyName,
     setMemberAccess,
     setMemberPermissions,
     transferOwnership,
@@ -314,6 +318,7 @@ export function WorkspaceLayout({
     removeMember,
     updateMemberAvailability,
     updateJobTitle,
+    updateMyName,
     setMemberAccess,
     setMemberPermissions,
     transferOwnership,
@@ -356,45 +361,47 @@ export function WorkspaceLayout({
           paused={isPersonal && (!welcome.checked || welcome.open)}
           onOutcome={recordTourOutcome}
         >
-          <ChatProvider
-            workspaceId={collaborationWorkspaceId}
-            userId={user.id}
-            userName={me?.fullName || me?.email || ''}
-            inboxPath={`/workspaces/${workspaceSlug}/messages`}
-          >
-            <WorkspaceShell
-              workspaceId={workspaceId}
-              workspace={workspace}
-              paintIdentity={paintIdentity}
-              members={members}
-              role={role}
-              ready={ready}
-              user={user}
-              onlineUserIds={onlineUserIds}
-              workSessionsByUserId={workSessions.byUserId}
-              activeTasksByUserId={activeTasksByUserId}
-              startWork={workSessions.startWork}
-              takeBreak={workSessions.takeBreak}
-              resumeWork={workSessions.resumeWork}
-              endWork={workSessions.endWork}
-              section={section}
-              pendingSection={pendingSection}
-              onSectionChange={handleSectionChange}
-              isPersonal={isPersonal}
-              onInvite={
-                can('invite_members') && !isPersonal
-                  ? () => setInviting(true)
-                  : undefined
-              }
-              onLogout={onLogout}
+          <ProfileProvider members={isPersonal ? NOBODY : members}>
+            <ChatProvider
+              workspaceId={collaborationWorkspaceId}
+              userId={user.id}
+              userName={me?.fullName || me?.email || ''}
+              inboxPath={`/workspaces/${workspaceSlug}/messages`}
             >
-              {children}
-            </WorkspaceShell>
-            {/* On a phone the Inbox is a tab. */}
-            {!isPersonal && ready && !isPhone && <ChatLauncher />}
-          </ChatProvider>
+              <WorkspaceShell
+                workspaceId={workspaceId}
+                workspace={workspace}
+                paintIdentity={paintIdentity}
+                members={members}
+                role={role}
+                ready={ready}
+                user={user}
+                onlineUserIds={onlineUserIds}
+                workSessionsByUserId={workSessions.byUserId}
+                activeTasksByUserId={activeTasksByUserId}
+                startWork={workSessions.startWork}
+                takeBreak={workSessions.takeBreak}
+                resumeWork={workSessions.resumeWork}
+                endWork={workSessions.endWork}
+                section={section}
+                pendingSection={pendingSection}
+                onSectionChange={handleSectionChange}
+                isPersonal={isPersonal}
+                onInvite={
+                  can('invite_members') && !isPersonal
+                    ? () => setInviting(true)
+                    : undefined
+                }
+                onLogout={onLogout}
+              >
+                {children}
+              </WorkspaceShell>
+              {/* On a phone the Inbox is a tab. */}
+              {!isPersonal && ready && !isPhone && <ChatLauncher />}
+            </ChatProvider>
 
-          {!isPersonal && ready && <WorkspaceLiveCommentary />}
+            {!isPersonal && ready && <WorkspaceLiveCommentary />}
+          </ProfileProvider>
 
           {inviting && !isPersonal && (
             <InviteMemberModal

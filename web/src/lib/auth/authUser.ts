@@ -14,6 +14,8 @@ export function toAuthUser(user: User | null): AuthUser | null {
     id: user.id,
     email: user.email ?? null,
     fullName:
+      // What they called themselves here (lib/auth/myName.ts).
+      (metadata.display_name as string | undefined) ||
       (metadata.full_name as string | undefined) ||
       (metadata.name as string | undefined) ||
       null,

@@ -11,6 +11,7 @@ import type {
   WorkspaceRole,
 } from '@/types/workspace'
 import { ACCESS_LOST, accessErrorMessage } from '@/lib/access'
+import { saveMyName } from '@/lib/auth/myName'
 import { useAppDispatch } from '@/lib/redux/hooks'
 import {
   toCachedWorkspaceIdentity,
@@ -509,6 +510,22 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     return updateMember(memberId, { jobTitle }, { job_title: jobTitle })
   }
 
+  // My own name, which is the same in every workspace.
+  const updateMyName = async (name: string) => {
+    if (!userId) return { success: false as const, error: 'Not signed in.' }
+    const result = await saveMyName(userId, name)
+    if (result.success)
+      setDetail(current => ({
+        ...current,
+        members: current.members.map(member =>
+          member.userId === userId
+            ? { ...member, fullName: name.trim() }
+            : member,
+        ),
+      }))
+    return result
+  }
+
   const teamAccess = useTeamAccess({ workspace, setDetail })
 
   return {
@@ -522,6 +539,7 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     removeMember,
     updateMemberAvailability,
     updateJobTitle,
+    updateMyName,
     ...teamAccess,
   }
 }

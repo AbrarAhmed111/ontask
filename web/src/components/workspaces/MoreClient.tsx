@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ChevronRight, CircleStop, Pause, Play, UserPlus } from 'lucide-react'
+import { useMyProfile } from '@/components/profile/useMyProfile'
 import { Avatar } from '@/components/ui/Avatar'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { PHONE_QUERY, useIsPhone } from '@/hooks/useIsPhone'
@@ -28,6 +29,7 @@ const Group = ({ children }: { children: ReactNode }) => (
 
 export function MoreClient() {
   const { user, workspace, isPersonal, can, openInvite } = useWorkspaceDetail()
+  const profile = useMyProfile(user)
   const router = useRouter()
   const isPhone = useIsPhone()
   const base = usePathname().split('/').slice(0, 3).join('/')
@@ -64,9 +66,14 @@ export function MoreClient() {
     <div className="space-y-5 sm:hidden">
       <h1 className="phone-title text-ink">More</h1>
       <Group>
-        <div className="flex items-center gap-3 px-4 py-3">
+        <button
+          type="button"
+          aria-label="My profile"
+          onClick={profile.open}
+          className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-slate-100"
+        >
           <Avatar person={user} className="h-12 w-12 shrink-0 text-lg" />
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block truncate text-[17px] font-bold text-ink">
               {user.fullName || 'Your account'}
             </span>
@@ -74,7 +81,8 @@ export function MoreClient() {
               {user.email}
             </span>
           </span>
-        </div>
+          <ChevronRight size={18} className="shrink-0 text-muted" />
+        </button>
         {!isPersonal && <WorkSessionRow />}
       </Group>
       <Group>{pages.filter(page => !last.includes(page.id)).map(row)}</Group>
@@ -92,6 +100,7 @@ export function MoreClient() {
         </Group>
       )}
       <Group>{pages.filter(page => page.id === 'settings').map(row)}</Group>
+      {profile.dialog}
     </div>
   )
 }
