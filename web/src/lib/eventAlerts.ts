@@ -164,3 +164,23 @@ export function ringForNotification(row: {
   if (!eventSoundEnabled() || !claimAlert(`sound:${row.id}`)) return
   playEventChime(isEventStartAlert(row) ? 'start' : 'reminder')
 }
+
+// A new message: two short, low notes, so that it is not taken for an event.
+export function playMessageSound() {
+  if (!context || context.state !== 'running') return
+  let at = context.currentTime + 0.02
+  for (const frequency of [523, 659]) {
+    const oscillator = context.createOscillator()
+    const gain = context.createGain()
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(frequency, at)
+    gain.gain.setValueAtTime(0.0001, at)
+    gain.gain.exponentialRampToValueAtTime(0.09, at + 0.015)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16)
+    oscillator.connect(gain)
+    gain.connect(context.destination)
+    oscillator.start(at)
+    oscillator.stop(at + 0.18)
+    at += 0.09
+  }
+}
