@@ -12,6 +12,7 @@ import {
 } from '@/lib/ai/liveMoments'
 import type { WorkSession } from '@/types/workspace'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
+import { useSidebarMode } from '@/lib/sidebarMode'
 
 // Little AI speech bubbles about what is happening in the workspace right now
 // ("Wow, Abrar just wrapped up "Fix login"!", "Looks like Iqra is going for a
@@ -264,6 +265,8 @@ export function WorkspaceLiveCommentary() {
     setBubbles([])
   }, [workspaceId])
 
+  const sidebarMode = useSidebarMode()
+
   if (!active || muted || bubbles.length === 0) return null
 
   const memberFor = (userId: string | null) =>
@@ -271,7 +274,10 @@ export function WorkspaceLiveCommentary() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-20 left-4 sm:bottom-4 z-40 flex w-[min(340px,calc(100vw-32px))] flex-col gap-2 sm:left-[84px]"
+      // Clear of the sidebar, also of one that opens over the page on hover.
+      className={`pointer-events-none fixed bottom-20 left-4 sm:bottom-4 z-40 flex w-[min(340px,calc(100vw-32px))] flex-col gap-2 ${
+        sidebarMode === 'collapsed' ? 'sm:left-[84px]' : 'sm:left-60'
+      }`}
       aria-live="polite"
       aria-label="Live workspace commentary"
     >

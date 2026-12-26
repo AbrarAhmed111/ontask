@@ -17,6 +17,9 @@ import { Settings, Task } from '@/types'
 //                            Light, Dark or System, for the same reasons. It
 //                            has its own key because it must be read before
 //                            the first paint.
+//  Sidebar                -> localStorage (lib/sidebarMode.ts): Expanded,
+//                            Collapsed or Expand on hover. Not part of
+//                            `Settings`, so "Reset local data" keeps it.
 //  Workspace state        -> Supabase, for personal AND shared workspaces
 //  (tasks, goals, notes,     alike: a signed-in user's Personal Workspace is
 //  resources, name,          an ordinary `workspaces` row (type = 'personal'),

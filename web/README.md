@@ -749,6 +749,12 @@ no `dark:` version. Use `bg-surface` instead of `bg-white`, and `text-on-accent`
 instead of `text-white` on an accent, coral or ink background. The tests fail on
 a colour that can't follow the mode.
 
+**Sidebar.** The button at the bottom of a workspace's sidebar chooses how it
+shows: Expanded (icons and names), Collapsed (icons only, where everyone starts)
+or Expand on hover (icons only, until the mouse or keyboard focus is in it; the
+names then open over the page). It is saved on the device and is the same in
+every workspace. Phones have a row of tabs instead.
+
 ## What OnTask Does Not Include
 
 OnTask is not intended to become a general productivity suite. It does not
@@ -1021,17 +1027,18 @@ The guest dashboard stores its data in the browser:
 - `ontask-guest-work-resolved-v2`: ids of guest tasks the user has already
   answered the "save to your Personal Workspace?" prompt for.
 
-Three more keys hold no task data. `ontask-appearance-v1` is the Light, Dark or
-System choice. `ontask_welcome_seen` records that the visitor welcome was
-answered on this device. `ontask-workspace-cache-v1` is a paint-first cache of a
-signed-in user's workspace name, accent, and timezone, so a refresh doesn't
-flash defaults; Supabase overwrites it on every load.
+Four more keys hold no task data. `ontask-appearance-v1` is the Light, Dark or
+System choice. `ontask-sidebar-v1` is how the workspace sidebar shows.
+`ontask_welcome_seen` records that the visitor welcome was answered on this
+device. `ontask-workspace-cache-v1` is a paint-first cache of a signed-in user's
+workspace name, accent, and timezone, so a refresh doesn't flash defaults;
+Supabase overwrites it on every load.
 
 Use **Settings → Reset local data** to remove the three guest keys and return to
-the initial empty state (the appearance and the welcome flag stay, so the
-welcome doesn't come back). Signed-in users' Personal Workspace and shared
-workspace data instead lives in Supabase, guarded by Row Level Security, and so
-does their guided-tour progress.
+the initial empty state (the appearance, the sidebar choice and the welcome flag
+stay, so the welcome doesn't come back). Signed-in users' Personal Workspace and
+shared workspace data instead lives in Supabase, guarded by Row Level Security,
+and so does their guided-tour progress.
 
 ## Philosophy
 

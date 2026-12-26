@@ -30,11 +30,20 @@ export default {
     },
   },
   plugins: [
-    plugin(({ addBase }) => {
+    plugin(({ addBase, addVariant }) => {
       addBase({
         ':root': colorVariables('light'),
         '@media screen': { '.dark': colorVariables('dark') },
       })
+      // While the workspace sidebar shows its names (WorkspaceSidebar.tsx).
+      // Left to CSS because a tracked hover can stick: a browser may report no
+      // "mouse left" when the menu under the mouse closes. A touch has no hover
+      // to end, so it doesn't open the sidebar.
+      addVariant('sidebar-open', [
+        '.sidebar[data-open=true] &',
+        '@media (hover: hover) { .sidebar[data-open=hover]:hover & }',
+        '.sidebar[data-open=hover]:has(:focus-visible) &',
+      ])
     }),
   ],
 } satisfies Config
