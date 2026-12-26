@@ -388,7 +388,6 @@ create temp table t_role (label text, sql text, owner boolean, admin boolean);
 grant select on t_role to public;
 insert into t_role values
   ('changes the settings', $q$update public.workspaces set name = 'Acme 2', timezone = 'UTC', accent = accent, development_enabled = false, events_enabled = false, daily_reports_enabled = false, events_members_can_create = true where id = {ws}$q$, true, true),
-  ('connects Slack', $q$insert into public.workspace_slack_connections (workspace_id, slack_team_id, slack_team_name, bot_access_token, connected_by) values ({ws}, 'T1', 'Acme', 'fake', auth.uid())$q$, true, true),
   ('stops a timer', $q$select public.emergency_stop_workspace_task({zeds})$q$, true, true),
   ('changes what Members may do', $q$select public.set_workspace_member_permissions({ws}, '{invite_members,create_events}')$q$, true, true),
   ('changes a Member''s access', $q$select public.set_workspace_member_access({ws}, {zed}, null, '{"invite_members": true}')$q$, true, true),
@@ -404,6 +403,7 @@ insert into t_role values
   ('hands the workspace over', $q$select public.transfer_workspace_ownership({ws}, {zed})$q$, true, false),
   ('leaves', $q$delete from public.workspace_members where workspace_id = {ws} and user_id = auth.uid()$q$, false, true),
   -- Nobody, not even the Owner.
+  ('connects Slack without the app', $q$insert into public.workspace_slack_connections (workspace_id, slack_team_id, slack_team_name, bot_access_token, connected_by) values ({ws}, 'T1', 'Acme', 'fake', auth.uid())$q$, false, false),
   ('writes a role directly', $q$update public.workspace_members set role = 'admin' where workspace_id = {ws} and user_id = auth.uid()$q$, false, false),
   ('writes the owner directly', $q$update public.workspaces set owner_id = auth.uid() where id = {ws}$q$, false, false),
   ('writes the team settings directly', $q$update public.workspaces set member_permissions = '{}' where id = {ws}$q$, false, false),
