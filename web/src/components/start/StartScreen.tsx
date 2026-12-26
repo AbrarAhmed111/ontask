@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import styles from '@/components/start/StartScreen.module.css'
 import { STARTING } from '@/lib/startScreen'
 
-const LEAVE_MS = 300
+const LEAVE_MS = 200
 
 // What the installed app opens with. START_SCRIPT shows it before the first
 // paint; it leaves once the page works and the logo has been drawn.
@@ -24,6 +24,8 @@ export function StartScreen() {
     )
       // Not the dot, which goes on for as long as it takes.
       .filter(one => one.effect?.getTiming().iterations !== Infinity)
+    // The page works already: the rest of the drawing hurries.
+    drawing.forEach(one => one.updatePlaybackRate?.(1.6))
     let timer: number | undefined
     void Promise.allSettled(drawing.map(one => one.finished)).then(() => {
       if (!current) return
