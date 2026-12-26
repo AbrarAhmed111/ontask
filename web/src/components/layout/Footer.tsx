@@ -1,6 +1,14 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import fullLogo from '@/assets/img/Full-logo.png'
 import devAbbyLogo from '@/assets/img/devAbby-fulllogo.png'
+
+const LINKS = [
+  { href: '/', name: 'About OnTask' },
+  { href: '/terms', name: 'Terms and Conditions' },
+  { href: '/privacy', name: 'Privacy Policy' },
+  { href: '/cookies', name: 'Cookie Policy' },
+]
 
 export function Footer() {
   return (
@@ -15,9 +23,17 @@ export function Footer() {
           className="h-16 w-[242px] object-contain"
         />
       </div>
-      <div className="flex items-center gap-3">
-        <span>Focused work, without the noise.</span>
-      </div>
+      <nav aria-label="About OnTask" className="flex flex-wrap gap-x-5 gap-y-2">
+        {LINKS.map(link => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="text-xs transition hover:text-ink"
+          >
+            {link.name}
+          </Link>
+        ))}
+      </nav>
     </footer>
   )
 }

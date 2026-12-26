@@ -299,6 +299,25 @@ export function AuthModal({
                 {loading && <Loader2 size={15} className="animate-spin" />}
                 Create account
               </Button>
+              <p className="text-center text-[11px] leading-5 text-muted">
+                By creating an account you agree to the{' '}
+                <a
+                  href="/terms"
+                  target="_blank"
+                  className="font-semibold text-forest underline"
+                >
+                  Terms
+                </a>{' '}
+                and the{' '}
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  className="font-semibold text-forest underline"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </p>
               <p className="text-center text-[11px] text-muted">
                 Already have an account?{' '}
                 <button
