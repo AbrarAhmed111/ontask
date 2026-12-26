@@ -195,15 +195,25 @@ export function suggestEmoji(query: string, limit: number): [string, string][] {
     .map(({ entry }) => entry)
 }
 
-const ONE_EMOJI =
-  /\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:(?![\d#*])\p{Emoji_Component}+\p{Extended_Pictographic}?)*/gu
+// A flag, a key such as 1️⃣, or a picture with its skin colour and whatever is
+// joined to it: a family is one emoji, two hearts are two.
+const PICTURE = String.raw`\p{Extended_Pictographic}[\u{FE0F}\p{Emoji_Modifier}\u{E0020}-\u{E007F}]*`
+const ONE_EMOJI = new RegExp(
+  String.raw`\p{Regional_Indicator}{2}|[\d#*]\u{FE0F}?\u{20E3}|${PICTURE}(?:\u{200D}${PICTURE})*`,
+  'gu',
+)
+// The longest there are have some 15 characters; no need to look at an essay.
+const LONGEST = 60
 
-// Up to three emoji and nothing else, which are shown large.
-export function isOnlyEmoji(body: string): boolean {
+// How many emoji a message is, if it is one to three and nothing else. Those
+// are shown large, a single one the largest; else 0.
+export function emojiCount(body: string): 0 | 1 | 2 | 3 {
   const text = body.replace(/\s/g, '')
-  if (!text || text.length > 24) return false
+  // These are letters as much as they are pictures.
+  if (!text || text.length > LONGEST || /[©®™]/.test(text)) return 0
   const found = text.match(ONE_EMOJI)
-  return Boolean(found && found.length <= 3 && found.join('') === text)
+  if (!found || found.length > 3 || found.join('') !== text) return 0
+  return found.length as 1 | 2 | 3
 }
 
 export function findEmoji(query: string): [string, string][] {
