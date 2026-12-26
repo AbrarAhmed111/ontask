@@ -8,6 +8,8 @@ import type {
 // there's no extra dependency or serialization convention beyond JSON.
 const WORKSPACE_CACHE_KEY = 'ontask-workspace-cache-v1'
 
+const FORGET_EVENT = 'ontask:forget-workspaces'
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -74,4 +76,16 @@ export function savePersistedWorkspaceCache(state: WorkspaceCacheState) {
     // Caching is an optimization, never load-bearing — quota errors or
     // private-mode storage restrictions should just no-op.
   }
+}
+
+// The names of somebody's workspaces go with them. The store hears of it too,
+// or its next save would bring them back.
+export function forgetPersistedWorkspaces() {
+  window.dispatchEvent(new Event(FORGET_EVENT))
+  window.localStorage.removeItem(WORKSPACE_CACHE_KEY)
+}
+
+export function onForgetWorkspaces(forget: () => void) {
+  if (typeof window !== 'undefined')
+    window.addEventListener(FORGET_EVENT, forget)
 }

@@ -1,4 +1,5 @@
 import type { AuthUser } from '@/lib/auth/authUser'
+import { forgetPersistedWorkspaces } from '@/lib/redux/persist'
 
 // Who was signed in here last.
 //
@@ -29,6 +30,8 @@ export function rememberLastUser(user: AuthUser | null) {
     if (user) window.localStorage.setItem(KEY, JSON.stringify(user))
     else window.localStorage.removeItem(KEY)
     if (last?.id !== user?.id) void forgetPages()
+    // Not when it is only unknown who was here: it may have been the same person.
+    if (!user || (last && last.id !== user.id)) forgetPersistedWorkspaces()
   } catch {
     // Storage is blocked: offline then starts signed out.
   }

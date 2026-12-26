@@ -79,6 +79,7 @@ const workspaceCacheSlice = createSlice({
       state.byId[identity.id] = identity
       state.personalByOwner[ownerId] = identity.id
     },
+    forgetWorkspaceIdentities: () => initialState,
   },
 })
 
@@ -105,5 +106,6 @@ export const {
   upsertWorkspaceIdentity,
   upsertWorkspaceIdentities,
   upsertPersonalWorkspaceIdentity,
+  forgetWorkspaceIdentities,
 } = workspaceCacheSlice.actions
 export default workspaceCacheSlice.reducer

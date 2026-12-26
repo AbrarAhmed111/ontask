@@ -1,7 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit'
-import workspaceCacheReducer from '@/lib/redux/workspaceCacheSlice'
+import workspaceCacheReducer, {
+  forgetWorkspaceIdentities,
+} from '@/lib/redux/workspaceCacheSlice'
 import {
   loadPersistedWorkspaceCache,
+  onForgetWorkspaces,
   savePersistedWorkspaceCache,
 } from '@/lib/redux/persist'
 
@@ -22,6 +25,7 @@ export function makeStore() {
   store.subscribe(() => {
     savePersistedWorkspaceCache(store.getState().workspaceCache)
   })
+  onForgetWorkspaces(() => store.dispatch(forgetWorkspaceIdentities()))
 
   return store
 }
