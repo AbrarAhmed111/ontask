@@ -75,7 +75,7 @@ export function AppBridge() {
   }, [pathname])
 
   useEffect(() => {
-    // The guest dashboard runs without a database.
+    // Not set up yet: there is nobody to sign in.
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return
     let current: string | null = null
     const { data } = createClient().auth.onAuthStateChange((_, session) => {

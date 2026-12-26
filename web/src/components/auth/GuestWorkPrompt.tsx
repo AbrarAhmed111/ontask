@@ -17,15 +17,15 @@ import { Task } from '@/types'
 
 // "Your guest work is ready. Save it to your Personal Workspace?"
 //
-// Guest work lives in this browser's localStorage, so the offer can be made
-// on whichever signed-in page the user lands on first. Shown only when there
-// are local tasks the user hasn't already answered for (see storage.ts).
+// Guest mode is gone, but its tasks may still be in this browser's localStorage,
+// so the offer is made on whichever signed-in page the user lands on first.
+// Shown only when there are local tasks the user hasn't already answered for
+// (see storage.ts).
 //
 //   Save My Work  -> imports them into the Personal Workspace (one atomic
 //                    database call), removes them from this device, reloads.
-//   Start Fresh   -> begins with an empty workspace. Nothing is uploaded and
-//                    nothing is deleted: the tasks simply stay on this device
-//                    for guest mode, and aren't offered again.
+//   Start Fresh   -> begins with an empty workspace. Nothing is uploaded, and
+//                    they aren't offered again.
 //   Closing (X)   -> decides nothing; the offer returns next time.
 //
 // `suppressed` lets the caller hold the prompt back while another dialog (the
@@ -66,7 +66,7 @@ export function GuestWorkPrompt({
   const handleStartFresh = () => {
     markGuestTasksResolved(tasks.map(task => task.id))
     setDismissed(true)
-    showSuccessToast('Fresh start. Your guest tasks stay on this device.')
+    showSuccessToast('Fresh start. Your older tasks were not added.')
   }
 
   return (
@@ -107,8 +107,8 @@ export function GuestWorkPrompt({
         </Button>
       </div>
       <p className="mt-4 text-[11px] leading-5 text-muted">
-        Start Fresh doesn&apos;t delete anything — your guest tasks just stay on
-        this device, separate from your account.
+        Start Fresh begins without them. OnTask no longer has a guest mode, so
+        you won&apos;t see these tasks again.
       </p>
     </Modal>
   )

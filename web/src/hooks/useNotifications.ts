@@ -35,7 +35,7 @@ const NO_NOTIFICATIONS: NotificationWithWorkspace[] = []
 // receives a workspace they aren't a member of.
 //
 // Mounted where the bell is -- inside a workspace -- not at the app root: the
-// guest page and the workspaces hub have no bell, so they shouldn't hold a
+// landing page and the workspaces hub have no bell, so they shouldn't hold a
 // realtime subscription. Same postgres_changes pattern as the rest of the
 // app; a realtime event triggers a refetch rather than an incremental merge,
 // since the embedded workspace isn't in the payload.

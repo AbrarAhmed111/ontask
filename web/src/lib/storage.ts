@@ -4,14 +4,14 @@ import { Settings, Task } from '@/types'
 // Persistence follows what the state belongs to, never which component
 // happens to be mounted:
 //
-//  Guest tasks            -> localStorage (this file). Local-first: a guest
-//                            never touches Supabase. When they sign in, the
-//                            guest -> account prompt below offers to import
-//                            them into their Personal Workspace.
+//  Old guest tasks        -> localStorage (this file). OnTask used to have a
+//                            guest mode. Nothing adds to them any more; when
+//                            their owner signs in, the prompt below offers to
+//                            import them into their Personal Workspace.
 //  Preferences            -> localStorage (this file: `Settings`, e.g. the
 //                            completion sound). Per person and per device, so
-//                            they apply the same to a guest, a personal
-//                            workspace and every shared workspace — there is
+//                            they apply the same to a personal workspace
+//                            and every shared workspace — there is
 //                            deliberately no per-workspace copy.
 //  Appearance             -> localStorage (lib/appearance/appearance.ts):
 //                            Light, Dark or System, for the same reasons. It
@@ -38,9 +38,8 @@ import { Settings, Task } from '@/types'
 // In this codebase "theme" means the workspace accent; light/dark is called
 // "appearance".
 
-export const TASKS_KEY = 'ontask-tasks-v2'
+const TASKS_KEY = 'ontask-tasks-v2'
 const SETTINGS_KEY = 'ontask-settings-v1'
-const VISITOR_WELCOME_KEY = 'ontask_welcome_seen'
 // Legacy (pre-Personal-Workspace) flag: a single "the guest -> account prompt
 // was answered on this device" boolean. Superseded by RESOLVED_TASKS_KEY
 // below; only read once, to honour an answer given before the upgrade.
@@ -86,31 +85,11 @@ export function saveSettings(settings: Settings) {
   }
 }
 
-export function hasVisitorWelcomeSeen() {
-  if (typeof window === 'undefined') return false
-  return window.localStorage.getItem(VISITOR_WELCOME_KEY) === 'true'
-}
-
-export function markVisitorWelcomeSeen() {
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(VISITOR_WELCOME_KEY, 'true')
-  }
-}
-
-export function clearStoredData() {
-  if (typeof window !== 'undefined') {
-    window.localStorage.removeItem(TASKS_KEY)
-    window.localStorage.removeItem(SETTINGS_KEY)
-    window.localStorage.removeItem(RESOLVED_TASKS_KEY)
-  }
-}
-
 // ── guest work -> Personal Workspace prompt ────────────────────────────────
 // When a guest signs in, the app offers to save their local tasks into their
 // Personal Workspace. Which tasks have already been dealt with is tracked per
 // TASK ID (not as one on/off flag), so choosing "Start Fresh" for today's
-// tasks doesn't silence the prompt forever: tasks added later, as a guest,
-// still get offered next time. Dismissing the prompt with its close button
+// tasks answers for those only. Dismissing the prompt with its close button
 // records nothing — an undecided user keeps seeing it.
 
 export function filterUnresolvedTasks(

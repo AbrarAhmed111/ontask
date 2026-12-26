@@ -20,7 +20,7 @@ export function useAuthGuard() {
     // the home page can still pick them up and show a contextual login
     // prompt instead of silently dropping them on the bounce to "/". Every
     // shell guarded by this hook today is workspace-gated, so `authIntent`
-    // rides along too -- Dashboard.tsx uses it to auto-open the sign-in
+    // rides along too -- useLandingAuth.ts uses it to auto-open the sign-in
     // modal with workspace-specific copy instead of just the bare landing
     // page (an invitation's own params, if present, take precedence there).
     const params =

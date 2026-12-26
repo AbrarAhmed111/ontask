@@ -31,7 +31,7 @@ export const APP_COLORS = {
   'on-accent': { light: '#ffffff', dark: '#14201b' },
   // A deep green that stays deep in both modes, for white text and the logo.
   brand: { light: '#375b4b', dark: '#2f4f41' },
-  // The guest page's "breaks are part of the plan" note.
+  // A note that stands apart, such as the one about old guest tasks on `/`.
   sand: { light: '#f4ecdf', dark: '#2c2720' },
   'sand-line': { light: '#e5dbc8', dark: '#453d31' },
   'sand-strong': { light: '#ae714d', dark: '#dda480' },

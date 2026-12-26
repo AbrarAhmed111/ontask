@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
-// State behind the "task finished" alarm dialog, for a guest's local tasks and
-// for every kind of workspace task alike.
+// State behind the "task finished" alarm dialog, for every kind of
+// workspace task.
 //
 // The dialog exists to play — and let you stop — the alarm, so the
 // completion-sound preference gates it: with sound off nothing is shown at

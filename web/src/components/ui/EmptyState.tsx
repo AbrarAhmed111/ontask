@@ -6,10 +6,6 @@ const PADDING = { sm: 'py-8', md: 'py-10', lg: 'py-14' }
 // (tasks, goals, resources, a goal's task list, the resources modal). A bare
 // message is a one-line note; with a `title` the message becomes a smaller
 // description beneath it, optionally with an icon above and an action below.
-//
-// Deliberately not used by the guest dashboard's first-run prompt
-// (components/dashboard/FirstTaskPrompt) — that is a full-width landing CTA,
-// not a section placeholder.
 export function EmptyState({
   icon: Icon,
   title,

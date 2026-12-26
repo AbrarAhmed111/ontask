@@ -16,7 +16,7 @@ import type { AuthUser } from '@/hooks/useAuth'
 // Bell icon + unread badge — the same visual pattern already used for the
 // pending-invitation count badge (Header.tsx's Shared-Workspaces button).
 // Rendered only from WorkspaceShell, i.e. only inside a workspace: never on
-// the /workspaces hub or the guest page. What it shows depends on where it is
+// the /workspaces hub or the landing page. What it shows depends on where it is
 // — a shared workspace's bell lists only that workspace's notifications; the
 // Personal Workspace's lists its own plus every shared workspace's, each
 // labelled with where it came from (see lib/workspaceNotifications.ts).

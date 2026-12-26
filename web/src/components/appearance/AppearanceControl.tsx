@@ -20,7 +20,7 @@ const OPTIONS: {
   { value: 'system', label: 'System', icon: Monitor },
 ]
 
-// Light / Dark / System. Shared by the guest Settings dialog and the workspace
+// Light / Dark / System. For the workspace
 // Settings page. It applies at once instead of waiting for a Save button, so
 // people see the result while they choose.
 export function AppearanceControl() {

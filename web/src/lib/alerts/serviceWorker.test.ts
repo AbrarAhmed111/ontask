@@ -124,7 +124,7 @@ beforeEach(() => {
       '<script src="/_next/static/chunks/main-1.js"></script><script>self.__next_f.push([1,"static/chunks/app/page-2.js"])</script>',
     '/_next/static/chunks/main-1.js': 'main',
     '/_next/static/chunks/app/page-2.js': 'page',
-    '/': 'guest page',
+    '/': 'landing page',
   }
 })
 

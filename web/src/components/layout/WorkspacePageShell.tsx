@@ -33,13 +33,8 @@ export function WorkspacePageShell({
     <main className="min-h-screen overflow-x-hidden bg-page text-ink">
       <Header
         user={user}
-        authReady={ready}
-        onOpenAuth={() => {}}
-        onOpenWorkspaces={() => router.push(PERSONAL_WORKSPACE_PATH)}
+        onOpenPersonal={() => router.push(PERSONAL_WORKSPACE_PATH)}
         onLogout={handleLogout}
-        context="workspaces"
-        homeHref="/workspaces"
-        homeLabel="Go to your workspaces"
       />
       <div className="mx-auto w-[min(1120px,calc(100%-32px))] pb-16 pt-10">
         {notice && (
