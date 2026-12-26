@@ -1,32 +1,77 @@
-import { Users } from 'lucide-react'
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Hash, Users } from 'lucide-react'
+import { useChatHere } from '@/components/messages/ChatContext'
+import { PresenceIndicator } from '@/components/messages/PresenceIndicator'
 import { Avatar } from '@/components/ui/Avatar'
+import { chatFileUrl } from '@/lib/messages/fileUrls'
 import { Conversation, otherPerson } from '@/lib/messages/messages'
 
-// The other person's picture with a dot while they are online, or a sign for a
-// group.
+export function PersonFace({
+  person,
+  className = 'h-9 w-9 text-xs',
+}: {
+  person: {
+    userId?: string
+    fullName: string | null
+    email: string | null
+    avatarUrl: string | null
+  }
+  className?: string
+}) {
+  return (
+    <span className={`relative shrink-0 ${className}`}>
+      <Avatar person={person} className="h-full w-full" />
+      {person.userId && <PresenceIndicator userId={person.userId} />}
+    </span>
+  )
+}
+
+// The other person's picture and whether they are there, or the picture or sign
+// of a group.
 export function ConversationFace({
   conversation,
-  meId,
-  onlineUserIds,
+  className = 'h-9 w-9 text-xs',
 }: {
   conversation: Conversation
-  meId: string
-  onlineUserIds: Set<string>
+  className?: string
 }) {
-  const other = otherPerson(conversation, meId)
+  const { me } = useChatHere()
+  const { avatarPath } = conversation
+  const [picture, setPicture] = useState<{ path: string; url: string } | null>(
+    null,
+  )
+  useEffect(() => {
+    if (!avatarPath) return
+    let cancelled = false
+    void chatFileUrl(avatarPath).then(url => {
+      if (!cancelled && url) setPicture({ path: avatarPath, url })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [avatarPath])
+
+  if (conversation.kind === 'direct') {
+    const other = otherPerson(conversation, me.id)
+    return (
+      <PersonFace
+        person={other ?? { fullName: null, email: null, avatarUrl: null }}
+        className={className}
+      />
+    )
+  }
+  const Sign = conversation.isGeneral ? Hash : Users
   return (
-    <span className="relative h-9 w-9 shrink-0">
-      {conversation.kind === 'group' ? (
-        <span className="grid h-full w-full place-items-center rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]">
-          <Users size={15} />
-        </span>
+    <span
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)] ${className}`}
+    >
+      {avatarPath && picture?.path === avatarPath ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={picture.url} alt="" className="h-full w-full object-cover" />
       ) : (
-        <Avatar person={other ?? {}} className="h-full w-full text-xs" />
-      )}
-      {other && onlineUserIds.has(other.userId) && (
-        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-surface">
-          <span className="sr-only">Online</span>
-        </span>
+        <Sign size={15} />
       )}
     </span>
   )

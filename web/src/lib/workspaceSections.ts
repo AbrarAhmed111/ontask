@@ -78,11 +78,11 @@ const SECTIONS: Section[] = [
     icon: FolderKanban,
     sharedOnly: true,
   },
-  // Between the members, one to one or in a group. Only those in a conversation
+  // Conversations between the members and with clients, one to one or in a group. Only those in a conversation
   // can read it.
   {
     id: 'messages',
-    label: 'Messages',
+    label: 'Inbox',
     icon: MessagesIcon,
     sharedOnly: true,
   },

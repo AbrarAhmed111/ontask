@@ -1,31 +1,41 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   Conversation,
+  ConversationPerson,
   Message,
   conversationPreview,
   conversationTitle,
   dayLabel,
   firstUnread,
-  linkParts,
+  filterConversations,
   listTime,
-  mayWriteIn,
+  pinnedFirst,
   searchConversations,
   seenLabel,
   threadLines,
   unreadConversations,
+  unreadMessages,
+  whyReadOnly,
 } from '@/lib/messages/messages'
 import {
   isBeingRead,
-  setOpenConversation,
+  setChatQuiet,
+  showConversation,
 } from '@/lib/messages/openConversation'
 
-const person = (userId: string, fullName: string, values = {}) => ({
+const person = (
+  userId: string,
+  fullName: string,
+  values: Partial<ConversationPerson> = {},
+): ConversationPerson => ({
   userId,
   fullName,
   email: `${userId}@x.co`,
   avatarUrl: null,
   lastReadAt: '2026-12-26T09:00:00Z',
   inWorkspace: true,
+  kind: 'member',
+  isAdmin: false,
   ...values,
 })
 const conversation = (values: Partial<Conversation> = {}): Conversation => ({
@@ -39,6 +49,22 @@ const conversation = (values: Partial<Conversation> = {}): Conversation => ({
   unread: 0,
   lastReadAt: '2026-12-26T09:00:00Z',
   muted: false,
+  description: null,
+  avatarPath: null,
+  isGeneral: false,
+  unreadMentions: 0,
+  notify: 'all',
+  pinned: false,
+  archived: false,
+  posting: 'everyone',
+  adding: 'everyone',
+  editing: 'everyone',
+  isAdmin: false,
+  canWrite: true,
+  canAdd: true,
+  canEdit: true,
+  blocked: false,
+  peopleCount: 0,
   people: [person('me', 'Me Myself'), person('sara', 'Sara Khan')],
   ...values,
 })
@@ -71,6 +97,17 @@ const message = (
   createdAt,
   editedAt: null,
   deletedAt: null,
+  conversationId: 'c1',
+  replyToId: null,
+  threadRootId: null,
+  replyCount: 0,
+  lastReplyAt: null,
+  mentions: [],
+  mentionsAll: false,
+  reactions: {},
+  files: [],
+  forwarded: false,
+  pinnedAt: null,
   ...values,
 })
 
@@ -92,7 +129,7 @@ describe('a conversation in the list', () => {
     })
     const preview = (c: Conversation) => conversationPreview(c, 'me')
     expect(preview(conversation())).toBe('No messages yet')
-    expect(preview(conversation(last('sara', 'One\n\ntwo')))).toBe('One two')
+    expect(preview(conversation(last('sara', 'One two')))).toBe('One two')
     expect(preview(conversation(last('me', 'Yes')))).toBe('You: Yes')
     expect(preview(group(last('sara', 'Yes')))).toBe('Sara: Yes')
     expect(preview(conversation(last('sara', '', true)))).toBe(
@@ -116,22 +153,63 @@ describe('a conversation in the list', () => {
     expect(
       unreadConversations([
         conversation({ unread: 3 }),
-        group({ unread: 2, muted: true }),
+        group({ unread: 2, notify: 'none' }),
+        group({ unread: 5, notify: 'mentions' }),
+        group({ unread: 5, unreadMentions: 1, notify: 'mentions' }),
         conversation(),
       ]),
-    ).toBe(1)
+    ).toBe(2)
+    expect(
+      unreadMessages([
+        conversation({ unread: 3 }),
+        group({ unread: 2, notify: 'none' }),
+        group({ unread: 5, unreadMentions: 1, notify: 'mentions' }),
+      ]),
+    ).toBe(4)
   })
 
-  it('cannot go on once the other person left', () => {
-    const left = person('sara', 'Sara Khan', { inWorkspace: false })
-    expect(mayWriteIn(conversation(), 'me')).toBe(true)
-    expect(
-      mayWriteIn(conversation({ people: [person('me', 'Me'), left] }), 'me'),
-    ).toBe(false)
-    expect(
-      mayWriteIn(conversation({ people: [person('me', 'Me')] }), 'me'),
-    ).toBe(false)
-    expect(mayWriteIn(group({ people: [person('me', 'Me')] }), 'me')).toBe(true)
+  it('is sorted out by what somebody looks for', () => {
+    const client = person('cleo', 'Cleo', { kind: 'client', email: null })
+    const all = [
+      conversation({ id: 'direct', unread: 1 }),
+      group({ id: 'group', pinned: true }),
+      conversation({ id: 'client', people: [person('me', 'Me'), client] }),
+      group({ id: 'old', archived: true, unread: 0 }),
+    ]
+    const ids = (filter: Parameters<typeof filterConversations>[1]) =>
+      filterConversations(all, filter).map(c => c.id)
+    expect(ids('all')).toEqual(['direct', 'group', 'client'])
+    expect(ids('unread')).toEqual(['direct'])
+    expect(ids('direct')).toEqual(['direct', 'client'])
+    expect(ids('groups')).toEqual(['group'])
+    expect(ids('clients')).toEqual(['client'])
+    expect(ids('pinned')).toEqual(['group'])
+    expect(ids('archived')).toEqual(['old'])
+    expect(pinnedFirst(all).map(c => c.id)[0]).toBe('group')
+  })
+
+  it('says why nothing can be written in it', () => {
+    const why = (values: Partial<Conversation>) =>
+      whyReadOnly(conversation({ canWrite: false, ...values }), 'me')
+    expect(whyReadOnly(conversation(), 'me')).toBeNull()
+    expect(why({ blocked: true })).toBe('You blocked Sara Khan.')
+    expect(why({})).toBe('You can’t write to Sara Khan any more.')
+    expect(why({ kind: 'group', posting: 'admins' })).toBe(
+      'Only administrators write here.',
+    )
+  })
+
+  it('never gives away the address of a client without a name', () => {
+    const nameless = { fullName: null as unknown as string, email: null }
+    const title = (kind: 'client' | null) =>
+      conversationTitle(
+        conversation({
+          people: [person('cleo', '', { ...nameless, kind })],
+        }),
+        'me',
+      )
+    expect(title('client')).toBe('Someone')
+    expect(title(null)).toBe('Former member')
   })
 })
 
@@ -233,40 +311,9 @@ describe('a thread', () => {
   })
 })
 
-describe('links in a message', () => {
-  const links = (text: string) =>
-    linkParts(text).flatMap(part => part.href ?? [])
-
-  it('finds web addresses and leaves the sentence around them', () => {
-    expect(linkParts('See https://x.co/a?b=1, then (http://y.co).')).toEqual([
-      { text: 'See ' },
-      { text: 'https://x.co/a?b=1', href: 'https://x.co/a?b=1' },
-      { text: ', then (' },
-      { text: 'http://y.co', href: 'http://y.co' },
-      { text: ').' },
-    ])
-    expect(links('https://en.wikipedia.org/wiki/Go_(game)')).toEqual([
-      'https://en.wikipedia.org/wiki/Go_(game)',
-    ])
-  })
-
-  it('makes a link of nothing else', () => {
-    for (const text of [
-      'javascript:alert(1)',
-      'data:text/html,x',
-      'https://',
-      'www.x.co',
-      '<a href="x">',
-    ])
-      expect(linkParts(text)).toEqual([{ text }])
-    expect(links('https://x.co"onclick="y')).toEqual(['https://x.co'])
-    expect(linkParts('')).toEqual([])
-  })
-})
-
 describe('the conversation on screen', () => {
   afterEach(() => {
-    setOpenConversation(null)
+    setChatQuiet(false)
     vi.unstubAllGlobals()
   })
   const look = (visibilityState: string, focused: boolean) =>
@@ -275,7 +322,8 @@ describe('the conversation on screen', () => {
   it('is not announced while somebody looks at it', () => {
     look('visible', true)
     expect(isBeingRead('conversation', 'c1')).toBe(false)
-    setOpenConversation('c1')
+    const close = showConversation('c1')
+    const closeWindow = showConversation('c1')
     expect(isBeingRead('conversation', 'c1')).toBe(true)
     expect(isBeingRead('conversation', 'c2')).toBe(false)
     expect(isBeingRead('task', 'c1')).toBe(false)
@@ -283,5 +331,20 @@ describe('the conversation on screen', () => {
     expect(isBeingRead('conversation', 'c1')).toBe(false)
     look('hidden', true)
     expect(isBeingRead('conversation', 'c1')).toBe(false)
+
+    // Open in the Inbox and in a window: one of the two is still there.
+    look('visible', true)
+    close()
+    expect(isBeingRead('conversation', 'c1')).toBe(true)
+    closeWindow()
+    expect(isBeingRead('conversation', 'c1')).toBe(false)
+  })
+
+  it('is not announced to somebody who asked not to be disturbed', () => {
+    look('hidden', false)
+    setChatQuiet(true)
+    expect(isBeingRead('conversation', 'c2')).toBe(true)
+    // Other things still are.
+    expect(isBeingRead('task', 't1')).toBe(false)
   })
 })

@@ -1,10 +1,10 @@
 'use client'
 
 import { MessagesSquare } from 'lucide-react'
-import { useMessagesContext } from '@/components/messages/MessagesContext'
+import { useChatContext } from '@/components/messages/ChatContext'
 import { unreadConversations } from '@/lib/messages/messages'
 
-// The Messages entry of the navigation, with a dot while something waits.
+// The Inbox entry of the navigation, with a dot while something waits.
 export function MessagesIcon({
   size,
   className = '',
@@ -12,7 +12,7 @@ export function MessagesIcon({
   size?: number
   className?: string
 }) {
-  const waiting = unreadConversations(useMessagesContext()?.conversations ?? [])
+  const waiting = unreadConversations(useChatContext()?.conversations ?? [])
   return (
     <span className={`relative inline-flex ${className}`}>
       <MessagesSquare size={size} />

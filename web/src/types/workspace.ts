@@ -598,6 +598,10 @@ export type NotificationType =
   | 'project_client_joined'
   // Written in a conversation this person is in; one per conversation until read.
   | 'message_received'
+  // Named in one, answered, or put in a group.
+  | 'message_mention'
+  | 'message_reply'
+  | 'conversation_added'
   | 'daily_report_ready'
   // The report of the week before; `metadata.week` is its Monday.
   | 'weekly_report_ready'

@@ -30,6 +30,8 @@ export function createFakeSupabase() {
   const writes: { table: string; op: 'insert' | 'update'; value: Row }[] = []
   const failingWrites = new Map<string, { code?: string; message: string }>()
 
+  const storageCalls: { op: 'copy' | 'remove'; paths: string[] }[] = []
+
   const rowsOf = (table: string) => tables.get(table) ?? []
 
   async function executeRead(
@@ -86,6 +88,7 @@ export function createFakeSupabase() {
       // Accepted, not applied: no test depends on a time window.
       gte: () => builder,
       gt: () => builder,
+      lt: () => builder,
       order: () => builder,
       limit: () => builder,
       range: () => builder,
@@ -155,11 +158,25 @@ export function createFakeSupabase() {
       return channel
     },
     removeChannel: () => undefined,
+    auth: { getSession: async () => ({ data: { session: null } }) },
+    storage: {
+      from: () => ({
+        copy: async (from: string, to: string) => {
+          storageCalls.push({ op: 'copy', paths: [from, to] })
+          return { error: null }
+        },
+        remove: async (paths: string[]) => {
+          storageCalls.push({ op: 'remove', paths })
+          return { error: null }
+        },
+      }),
+    },
   }
 
   return {
     client,
     rpcCalls,
+    storageCalls,
     reads,
     writes,
     setRows: (table: string, rows: Row[]) => tables.set(table, rows),
@@ -194,6 +211,7 @@ export function createFakeSupabase() {
       failing.clear()
       realtime.clear()
       rpcCalls.length = 0
+      storageCalls.length = 0
       reads.length = 0
       writes.length = 0
       failingWrites.clear()

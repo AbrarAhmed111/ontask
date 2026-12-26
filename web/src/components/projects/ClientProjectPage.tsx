@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react'
 import { WorkspacePageShell } from '@/components/layout/WorkspacePageShell'
+import { ClientChat, ClientInboxLink } from '@/components/messages/ClientChat'
 import { HealthBadge, StatusBadge } from '@/components/projects/ProjectBadges'
 import { FileList } from '@/components/projects/ProjectFiles'
 import { ProjectPosts } from '@/components/projects/ProjectPosts'
@@ -56,7 +57,11 @@ const getSignedUrl: SignedUrlGetter = async (path, options) => {
 export function ClientProjectPage({ projectId }: { projectId: string }) {
   return (
     <WorkspacePageShell>
-      {({ user }) => <SharedProject projectId={projectId} user={user} />}
+      {({ user }) => (
+        <ClientChat projectId={projectId} user={user}>
+          <SharedProject projectId={projectId} user={user} />
+        </ClientChat>
+      )}
     </WorkspacePageShell>
   )
 }
@@ -213,6 +218,7 @@ function SharedProject({
           <StatusBadge status={project.status} />
           {!isOver(project) && <HealthBadge health={project.health} />}
           <span className="text-xs text-muted">by {project.workspaceName}</span>
+          <ClientInboxLink />
         </div>
         <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight text-ink">
           {project.name}

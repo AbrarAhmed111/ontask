@@ -558,7 +558,13 @@ export function WorkspaceShell({
           </nav>
         </aside>
 
-        <div className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
+        <div
+          // Room below for the round button of the messages, so that it never
+          // covers the last thing on a page.
+          className={`min-w-0 flex-1 px-4 pt-6 sm:px-8 sm:pt-8 lg:px-10 ${
+            isPersonal || section === 'messages' ? 'pb-6 sm:pb-8' : 'pb-24'
+          }`}
+        >
           <div className="mx-auto w-full max-w-[1600px]">
             <div
               key={section}
