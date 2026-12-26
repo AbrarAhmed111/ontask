@@ -152,12 +152,12 @@ describe('ruleBrief', () => {
       next: [],
     })
     expect(read(facts())).toMatchObject({
-      headline: 'Work went on, nothing was finished yet',
-      summary: ['No task, Goal or Project was finished in this time.'],
+      headline: 'Nothing was finished yet',
+      summary: [
+        'Tasks were added, changed or worked on, but none was finished.',
+      ],
     })
-    expect(read(facts({ state: null })).headline).toBe(
-      'Work went on, nothing was finished',
-    )
+    expect(read(facts({ state: null })).headline).toBe('Nothing was finished')
     expect(read(facts({ finished_count: 1, state: null })).headline).toBe(
       '1 task finished',
     )

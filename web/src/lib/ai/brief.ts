@@ -164,7 +164,7 @@ export function briefFactsText(facts: BriefFacts) {
     ...(facts.finished_count === 0
       ? [
           facts.active
-            ? 'There was work, but no task was finished.'
+            ? 'Tasks were added, changed or worked on, but none was finished.'
             : 'Nothing was recorded.',
         ]
       : []),
@@ -292,7 +292,7 @@ export function ruleBrief(facts: BriefFacts): Brief {
             ? `${done} finished, ${state.late_count} running late`
             : `${done} finished`
           : facts.active
-            ? `Work went on, nothing was finished${state ? ' yet' : ''}`
+            ? `Nothing was finished${state ? ' yet' : ''}`
             : 'Nothing was recorded'
 
   const summary: string[] = []
@@ -349,7 +349,7 @@ export function ruleBrief(facts: BriefFacts): Brief {
         ? summary
         : [
             facts.active
-              ? 'No task, Goal or Project was finished in this time.'
+              ? 'Tasks were added, changed or worked on, but none was finished.'
               : 'There is nothing to report.',
           ],
     next,
