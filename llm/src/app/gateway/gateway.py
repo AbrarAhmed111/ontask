@@ -28,6 +28,12 @@ logger = logging.getLogger("LLMGateway")
 
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
+# How long one provider may take before the next one is tried. A usual answer takes
+# one or two seconds, so somebody who is waiting for it is better off with
+# INTERACTIVE_TIMEOUT.
+DEFAULT_TIMEOUT = 30.0
+INTERACTIVE_TIMEOUT = 8.0
+
 
 class LLMGateway:
     """
@@ -69,19 +75,6 @@ class LLMGateway:
                     )
                 )
 
-        # Gemini Quality Fallback (uses Primary Key if configured)
-        if settings.GOOGLE_API_KEY1 and settings.GOOGLE_API_KEY1.strip() and settings.GEMINI_FALLBACK_MODEL:
-            self.deployments.append(
-                ProviderDeployment(
-                    name="Gemini (Quality Fallback)",
-                    provider="gemini",
-                    api_key=settings.GOOGLE_API_KEY1.strip(),
-                    base_url=gemini_base,
-                    default_model=settings.GEMINI_FALLBACK_MODEL,
-                    cooldown_seconds=self.cooldown_seconds,
-                )
-            )
-
         # 2. Groq Deployments (Primary + Fallback)
         if settings.GROQ_API_KEY and settings.GROQ_API_KEY.strip():
             self.deployments.append(
@@ -105,6 +98,20 @@ class LLMGateway:
                         cooldown_seconds=self.cooldown_seconds,
                     )
                 )
+
+        # Gemini Quality Fallback (uses Primary Key if configured). After Groq: it takes
+        # over ten seconds for what the others answer in two.
+        if settings.GOOGLE_API_KEY1 and settings.GOOGLE_API_KEY1.strip() and settings.GEMINI_FALLBACK_MODEL:
+            self.deployments.append(
+                ProviderDeployment(
+                    name="Gemini (Quality Fallback)",
+                    provider="gemini",
+                    api_key=settings.GOOGLE_API_KEY1.strip(),
+                    base_url=gemini_base,
+                    default_model=settings.GEMINI_FALLBACK_MODEL,
+                    cooldown_seconds=self.cooldown_seconds,
+                )
+            )
 
         # 3. OpenAI Deployment
         if settings.OPENAI_API_KEY and settings.OPENAI_API_KEY.strip():
@@ -193,9 +200,11 @@ class LLMGateway:
         attempts = 0
         last_error: Optional[Exception] = None
 
-        for deployment in available:
+        pending = list(available)
+        while pending:
             if attempts >= self.max_attempts:
                 break
+            deployment = pending.pop(0)
 
             attempts += 1
 
@@ -246,6 +255,11 @@ class LLMGateway:
                     else:
                         # Put failed deployment on cooldown
                         deployment.mark_cooldown(self.cooldown_seconds)
+                        if reason in ("provider_server_error", "network_or_timeout"):
+                            # The model itself is overloaded, and another key would meet the
+                            # same: first the other models, then the rest of this one. (The
+                            # sort is stable, so each group keeps its order.)
+                            pending.sort(key=lambda d: d.default_model == deployment.default_model)
                         msg = f"{deployment.name} has reached its API limit or is unavailable. Switching to another provider..."
                         status_events.append(
                             ProviderStatusEvent(
@@ -299,7 +313,8 @@ class LLMGateway:
                 model=deployment.default_model,
                 temperature=temperature,
                 max_tokens=max_tokens,
-                timeout=30.0,
+                timeout=DEFAULT_TIMEOUT,
+                max_retries=0,  # the next deployment is the retry
             )
             return await llm.ainvoke(messages)
 
@@ -331,6 +346,7 @@ class LLMGateway:
         messages: List[BaseMessage],
         schema: Type[SchemaT],
         temperature: Optional[float] = 0.3,
+        timeout: float = DEFAULT_TIMEOUT,
     ) -> Tuple[SchemaT, str, str, List[ProviderStatusEvent]]:
         """
         Same fallback/cooldown/error-classification behavior as generate(), but constrains
@@ -354,7 +370,8 @@ class LLMGateway:
                 base_url=deployment.base_url,
                 model=deployment.default_model,
                 temperature=temperature,
-                timeout=30.0,
+                timeout=timeout,
+                max_retries=0,  # the next deployment is the retry
             )
             # include_raw=True keeps the underlying AIMessage (for token usage) alongside
             # the parsed object, and surfaces schema-parsing failures as `parsing_error`
@@ -380,5 +397,8 @@ class LLMGateway:
             "completion_tokens": usage_metadata.get("output_tokens", 0),
             "total_tokens": usage_metadata.get("total_tokens", 0),
         }
+        logger.info(
+            f"📊 {schema.__name__}: {usage['prompt_tokens']} tokens in, {usage['completion_tokens']} out"
+        )
 
         return outcome["parsed"], provider_name, model_name, usage, status_events

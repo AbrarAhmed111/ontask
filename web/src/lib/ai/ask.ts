@@ -28,7 +28,11 @@ import type {
 
 export const MAX_QUESTION = 500
 // How much of the conversation goes along.
-export const MAX_TURNS = 6
+export const MAX_TURNS = 4
+// How many tasks go along before only the ones worth reading do (tasksToRead).
+const ENOUGH_TASKS = 40
+const NOTES = 10
+const UPDATES = 24
 
 export type Turn = { role: 'person' | 'assistant'; text: string }
 
@@ -218,10 +222,47 @@ const UPDATE_KINDS: Record<DailyUpdateItemType, string> = {
 const moment = (value: string) =>
   `${day(value.slice(0, 10))} ${formatTimeOfDay(value.slice(11))}`
 
+// The tasks the model gets to read. They come sorted by how well they fit the
+// question; a long list costs tokens without making the answer better, so of
+// that only the top goes along, and the first few of each kind that questions
+// are usually about, which the order alone could push out.
+export function tasksToRead(
+  { tasks, blockers }: Pick<AskFacts, 'tasks' | 'blockers'>,
+  asker?: string,
+): AskFacts['tasks'] {
+  if (tasks.length <= ENOUGH_TASKS) return tasks
+  const blocked = new Set(blockers.map(b => b.task_id))
+  const open = tasks.filter(t => t.open)
+  const keep = new Set([
+    ...tasks.slice(0, 20),
+    ...open.filter(t => blocked.has(t.id)),
+    ...open.filter(t => t.late).slice(0, 10),
+    ...open.filter(t => t.status === 'working').slice(0, 8),
+    ...open.filter(t => asker && t.people.includes(asker)).slice(0, 8),
+    ...open.filter(t => t.people.length === 0).slice(0, 5),
+    ...open
+      .filter(t => t.due_on && !t.late)
+      .sort((a, b) => a.due_on!.localeCompare(b.due_on!))
+      .slice(0, 8),
+    ...tasks
+      .filter(t => t.finished_on)
+      .sort((a, b) => b.finished_on!.localeCompare(a.finished_on!))
+      .slice(0, 8),
+  ])
+  return tasks.filter(t => keep.has(t))
+}
+
 export function askFactsText(
-  facts: AskFacts,
+  all: AskFacts,
   report: WorkspaceReport | null,
+  asker?: string,
 ): { text: string; refs: References } {
+  const tasks = tasksToRead(all, asker)
+  const facts: AskFacts = {
+    ...all,
+    tasks,
+    tasks_left_out: all.tasks_left_out + all.tasks.length - tasks.length,
+  }
   const refs = createReferences()
   const called = shortNames(facts.people)
   const { shared } = facts
@@ -306,7 +347,7 @@ export function askFactsText(
         ? `TASKS (those that fit the question best; ${facts.tasks_left_out} more are not listed)`
         : 'TASKS',
       facts.tasks.map(
-        t =>
+        (t, at) =>
           `${refs.shortOf('task', t.id)} ${quote(t.title)}: ${line([
             // Open to whoever made it, but its Goal is put away.
             !t.open && t.status !== 'completed' && t.status !== 'skipped'
@@ -328,7 +369,7 @@ export function askFactsText(
               `for ${refs.shortOf('goal', t.goal_id)}`,
             t.parent && `a step of ${quote(t.parent, 80)}`,
             t.worked_seconds >= 60 && `${formatHM(t.worked_seconds)} worked`,
-            t.note && `note: ${quote(t.note)}`,
+            at < NOTES && t.note && `note: ${quote(t.note)}`,
           ])}`,
       ),
     ),
@@ -358,11 +399,15 @@ export function askFactsText(
       ),
     ),
     ...block(
-      'DAILY UPDATES OF THE LAST DAYS',
-      facts.updates.map(
-        u =>
-          `${day(u.day)}, ${people([u.person])} ${UPDATE_KINDS[u.kind]}: ${quote(u.text)}`,
-      ),
+      facts.updates.length > UPDATES
+        ? 'DAILY UPDATES OF THE LAST DAYS (only the newest)'
+        : 'DAILY UPDATES OF THE LAST DAYS',
+      facts.updates
+        .slice(0, UPDATES)
+        .map(
+          u =>
+            `${day(u.day)}, ${people([u.person])} ${UPDATE_KINDS[u.kind]}: ${quote(u.text)}`,
+        ),
     ),
     ...block(
       'IDEAS',

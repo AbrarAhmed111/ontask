@@ -229,7 +229,50 @@ def test_deployments_are_numbered_in_fallback_order():
     assert [(d.position, d.name) for d in gw.deployments] == [
         (1, "#1 Gemini (key 1)"),
         (2, "#2 Gemini (key 3)"),
-        (3, "#3 Gemini (Quality Fallback)"),
-        (4, "#4 Groq"),
+        (3, "#3 Groq"),
+        (4, "#4 Gemini (Quality Fallback)"),
         (5, "#5 Mistral"),
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_slow_provider_is_left_for_the_next_one(mock_gateway):
+    """The client neither waits longer than it was told nor tries the same provider again."""
+    with patch(f"{GATEWAY_MODULE}.ChatOpenAI") as mock_chat_cls:
+        structured = MagicMock()
+        structured.ainvoke = AsyncMock(side_effect=[
+            TimeoutError("Request timed out."),
+            {"raw": AIMessage(content=""), "parsed": _EchoSchema(text="ok"), "parsing_error": None},
+        ])
+        mock_chat_cls.return_value.with_structured_output.return_value = structured
+
+        parsed, provider, *_ = await mock_gateway.generate_structured(
+            messages=[HumanMessage(content="Hello")], schema=_EchoSchema, timeout=8.0
+        )
+
+    assert parsed.text == "ok"
+    assert provider == "Fallback Mock Provider"
+    assert [(c.kwargs["timeout"], c.kwargs["max_retries"]) for c in mock_chat_cls.call_args_list] == [(8.0, 0)] * 2
+
+
+@pytest.mark.parametrize("error, tried", [
+    ("Error code: 503 - high demand", ["fast 1", "other", "fast 2"]),
+    ("Request timed out.", ["fast 1", "other", "fast 2"]),
+    ("Error code: 429 - rate limit", ["fast 1", "fast 2", "other"]),
+])
+@pytest.mark.asyncio
+async def test_an_overloaded_model_is_not_tried_with_the_next_key_first(mock_gateway, error, tried):
+    """A rate limit belongs to one key; an overload belongs to the model."""
+    mock_gateway.deployments = [
+        ProviderDeployment(name=name, provider="x", api_key="k", base_url=None, default_model=name.split()[0])
+        for name in ("fast 1", "fast 2", "other")
+    ]
+    seen = []
+
+    async def fail(deployment):
+        seen.append(deployment.name)
+        raise RuntimeError(error)
+
+    with pytest.raises(RuntimeError):
+        await mock_gateway._run_with_fallback(fail)
+    assert seen == tried

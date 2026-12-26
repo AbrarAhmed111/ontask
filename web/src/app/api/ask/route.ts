@@ -62,18 +62,33 @@ export async function POST(request: Request) {
     .slice(0, 500)
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const now = new Date()
+  // All at once: somebody is waiting. Each of them checks the session itself.
+  const [
+    {
+      data: { user },
+    },
+    refused,
+    { data: rows },
+    activity,
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    refuseAiUse(supabase, workspaceId, 'ask'),
+    supabase
+      .from('workspace_members')
+      .select('user_id, profiles(full_name, email)')
+      .eq('workspace_id', workspaceId),
+    supabase.rpc('get_workspace_activity_report', {
+      p_workspace_id: workspaceId,
+      p_start: new Date(now.getTime() - 7 * 86_400_000).toISOString(),
+      p_end: now.toISOString(),
+      p_timezone: 'UTC',
+    }),
+  ])
   if (!user)
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  const refused = await refuseAiUse(supabase, workspaceId, 'ask')
   if (refused) return refused
 
-  const { data: rows } = await supabase
-    .from('workspace_members')
-    .select('user_id, profiles(full_name, email)')
-    .eq('workspace_id', workspaceId)
   const people = (
     (rows ?? []) as unknown as {
       user_id: string
@@ -90,20 +105,11 @@ export async function POST(request: Request) {
     people,
     () => ' ',
   )
-  const now = new Date()
-  const [{ data: raw, error }, activity] = await Promise.all([
-    supabase.rpc('ask_facts', {
-      p_workspace_id: workspaceId,
-      p_words: wordsToFind(about.text),
-      p_people: about.mentioned,
-    }),
-    supabase.rpc('get_workspace_activity_report', {
-      p_workspace_id: workspaceId,
-      p_start: new Date(now.getTime() - 7 * 86_400_000).toISOString(),
-      p_end: now.toISOString(),
-      p_timezone: 'UTC',
-    }),
-  ])
+  const { data: raw, error } = await supabase.rpc('ask_facts', {
+    p_workspace_id: workspaceId,
+    p_words: wordsToFind(about.text),
+    p_people: about.mentioned,
+  })
   const facts = raw as AskFacts | null
   if (!facts) {
     console.error('[ask] reading the facts failed:', error)
@@ -113,6 +119,7 @@ export async function POST(request: Request) {
   const { text, refs } = askFactsText(
     facts,
     activity.error ? null : parseWorkspaceReport(activity.data),
+    user.id,
   )
   const reference = (id: string) => `[[${refs.shortOf('person', id)}]]`
   const answer = await callAiService<{ source: 'ai' | 'none'; answer: string }>(

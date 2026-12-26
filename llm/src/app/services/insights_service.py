@@ -23,6 +23,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.app.core.config import get_settings
+from src.app.gateway.gateway import INTERACTIVE_TIMEOUT
 from src.app.schemas.common import ProviderStatusEventSchema, UsageInfo
 from src.app.schemas.insights import (
     Insight,
@@ -207,7 +208,7 @@ async def generate_insights(request: InsightsRequest) -> InsightsResponse:
         SystemMessage(content=INSIGHTS_SYSTEM_PROMPT),
         HumanMessage(content=(
             "FACTS (the only source of truth):\n"
-            + json.dumps(_insights_model_input(request, table), indent=2, ensure_ascii=False)
+            + json.dumps(_insights_model_input(request, table), separators=(",", ":"), ensure_ascii=False)
             + "\n\nWrite the lines."
         )),
     ]
@@ -358,11 +359,12 @@ async def generate_live_comments(request: LiveCommentsRequest) -> LiveCommentsRe
     }
     messages = [
         SystemMessage(content=COMMENTS_SYSTEM_PROMPT),
-        HumanMessage(content=json.dumps(model_input, indent=2, ensure_ascii=False)),
+        HumanMessage(content=json.dumps(model_input, separators=(",", ":"), ensure_ascii=False)),
     ]
     try:
         draft, provider, model, _usage, _events = await gateway.generate_structured(
             messages=messages, schema=LiveCommentsDraft, temperature=COMMENTS_TEMPERATURE,
+            timeout=INTERACTIVE_TIMEOUT,
         )
     except Exception as exc:
         logger.error(f"live comments: gateway exhausted: {exc}")

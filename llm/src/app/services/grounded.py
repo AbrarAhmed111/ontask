@@ -16,6 +16,7 @@ from typing import Callable, Iterable, List, Optional, Sequence, Set, Tuple, Typ
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel
 
+from src.app.gateway.gateway import INTERACTIVE_TIMEOUT
 from src.app.services.insights_service import PRONOUN_PATTERN
 from src.app.services.summary_service import gateway
 
@@ -122,7 +123,7 @@ async def write(
     for _ in range(2):
         try:
             draft, provider, model, _usage, _events = await gateway.generate_structured(
-                messages=messages, schema=schema, temperature=temperature,
+                messages=messages, schema=schema, temperature=temperature, timeout=INTERACTIVE_TIMEOUT,
             )
         except Exception as exc:  # every provider exhausted
             logger.error(f"{schema.__name__}: gateway exhausted: {exc}")

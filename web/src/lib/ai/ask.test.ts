@@ -4,6 +4,7 @@ import {
   askFactsText,
   askHistory,
   namePeople,
+  tasksToRead,
   wordsToFind,
 } from '@/lib/ai/ask'
 
@@ -225,5 +226,59 @@ describe('askFactsText', () => {
       { role: 'person', text: 'And [[m1]]?' },
       { role: 'assistant', text: '[[m1]] has [[t2]].' },
     ])
+  })
+})
+
+describe('tasksToRead', () => {
+  const many = (
+    count: number,
+    over: (n: number) => object = () => ({}),
+  ): AskFacts['tasks'] =>
+    Array.from({ length: count }, (_, n) => ({
+      ...facts.tasks[1],
+      id: `t${n}`,
+      status: 'queued' as const,
+      open: true,
+      due_on: null,
+      finished_on: null,
+      people: ['o'],
+      ...over(n),
+    }))
+  const ids = (tasks: { id: string }[]) => tasks.map(t => t.id)
+
+  it('leaves a short list alone', () => {
+    const tasks = many(40)
+    expect(tasksToRead({ tasks, blockers: [] })).toBe(tasks)
+  })
+
+  it('takes the top of a long one, in its order', () => {
+    const read = tasksToRead({ tasks: many(120), blockers: [] })
+    expect(ids(read)).toEqual(ids(many(20)))
+  })
+
+  it('keeps what questions are about, however far down', () => {
+    const special: Record<number, object> = {
+      60: { status: 'blocked' },
+      70: { late: true, due_on: '2026-12-01' },
+      80: { status: 'working' },
+      90: { people: ['sk'] },
+      95: { people: [] },
+      100: { due_on: '2026-12-28' },
+      110: { open: false, status: 'completed', finished_on: '2026-12-25' },
+    }
+    const tasks = many(120, n => special[n] ?? {})
+    const blockers = [{ ...facts.blockers[0], task_id: 't60' }]
+    expect(ids(tasksToRead({ tasks, blockers }, 'sk')).slice(20)).toEqual(
+      Object.keys(special).map(n => `t${n}`),
+    )
+  })
+
+  it('says how many are left out, and gives notes to the first only', () => {
+    const { text } = askFactsText(
+      { ...facts, tasks: many(120, () => ({ note: 'Why' })), blockers: [] },
+      null,
+    )
+    expect(text).toContain('107 more are not listed')
+    expect(text.match(/note: /g)).toHaveLength(10)
   })
 })
