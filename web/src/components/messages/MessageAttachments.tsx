@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,19 +10,18 @@ import {
   FileSpreadsheet,
   FileText,
   Loader2,
-  Mic,
   Presentation,
   X,
 } from 'lucide-react'
 import { VoicePlayer } from '@/components/messages/VoicePlayer'
 import { Modal } from '@/components/ui/Modal'
-import { chatFileUrl, downloadChatFile } from '@/lib/messages/fileUrls'
+import { takeOver } from '@/lib/messages/audioPlayer'
 import {
-  ChatFile,
-  LocalFile,
-  durationLabel,
-  fileShape,
-} from '@/lib/messages/files'
+  chatFileUrl,
+  downloadChatFile,
+  renewedFileUrl,
+} from '@/lib/messages/fileUrls'
+import { ChatFile, LocalFile, fileShape } from '@/lib/messages/files'
 import { formatFileSize, getPreviewKind } from '@/lib/resources'
 import { showErrorToast } from '@/lib/toast'
 
@@ -147,25 +146,67 @@ function Picture({ file, onOpen }: { file: ChatFile; onOpen: () => void }) {
   )
 }
 
+function Video({ file, url: first }: { file: ChatFile; url?: string }) {
+  const [renewed, setRenewed] = useState<string | null>(null)
+  const [broken, setBroken] = useState(false)
+  const mayRenew = useRef(true)
+  // Where to go on with another address.
+  const goOn = useRef<{ at: number; isOn: boolean } | null>(null)
+  if (broken) return <FileCard file={file} />
+  return (
+    <video
+      src={renewed ?? first}
+      controls
+      playsInline
+      preload="metadata"
+      aria-label={file.name}
+      onPlay={event => {
+        const video = event.currentTarget
+        takeOver(video, () => video.pause())
+      }}
+      onPlaying={() => {
+        mayRenew.current = true
+      }}
+      onLoadedMetadata={event => {
+        const video = event.currentTarget
+        if (!goOn.current) return
+        video.currentTime = goOn.current.at
+        if (goOn.current.isOn) void video.play().catch(() => {})
+        goOn.current = null
+      }}
+      onError={event => {
+        // Its address is valid for a short time only.
+        if (!mayRenew.current) return setBroken(true)
+        mayRenew.current = false
+        const { currentTime, paused } = event.currentTarget
+        goOn.current = { at: currentTime, isOn: !paused }
+        void renewedFileUrl(file.path).then(url =>
+          url ? setRenewed(url) : setBroken(true),
+        )
+      }}
+      className="max-h-60 min-h-[8rem] w-full max-w-sm rounded-xl border border-line bg-black"
+    />
+  )
+}
+
 function Media({ file }: { file: ChatFile }) {
   const url = useChatFileUrl(file.path)
   if (url === null) return <FileCard file={file} />
-  if (fileShape(file) === 'video')
-    return (
-      <video
-        src={url}
-        controls
-        preload="metadata"
-        aria-label={file.name}
-        className="max-h-60 w-full max-w-sm rounded-xl border border-line bg-black"
-      />
-    )
-  return (
+  if (fileShape(file) === 'video') return <Video file={file} url={url} />
+  const player = (
     <VoicePlayer
       url={url}
       label={file.duration === null ? file.name : 'Voice message'}
       duration={file.duration}
+      renew={() => renewedFileUrl(file.path)}
     />
+  )
+  if (file.duration !== null) return player
+  return (
+    <div className="flex w-full max-w-sm items-center gap-1">
+      {player}
+      <DownloadButton file={file} />
+    </div>
   )
 }
 
@@ -189,6 +230,9 @@ export function FilePreview({
   )
   const file = files[at] ?? first
   const url = useChatFileUrl(file.path)
+  // The address of the picture that was drawn, or could not be.
+  const [drawn, setDrawn] = useState<string | null>(null)
+  const [broken, setBroken] = useState<string | null>(null)
   const isMany = files.length > 1
   const go = (step: number) =>
     setPath(files[(at + step + files.length) % files.length].path)
@@ -206,7 +250,7 @@ export function FilePreview({
           <div className="grid min-h-[12rem] flex-1 place-items-center overflow-auto rounded-xl bg-slate-50">
             {url === undefined ? (
               <Loader2 size={18} className="animate-spin text-muted" />
-            ) : url === null ? (
+            ) : url === null || broken === url ? (
               <p className="text-xs text-muted">Couldn’t open the file.</p>
             ) : fileShape(file) === 'pdf' ? (
               <iframe
@@ -215,13 +259,23 @@ export function FilePreview({
                 className="h-[65dvh] w-full rounded-xl"
               />
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={file.path}
-                src={url}
-                alt={file.name}
-                className="max-h-[65dvh] max-w-full object-contain motion-safe:animate-[fadeIn_200ms_ease-out]"
-              />
+              <>
+                {drawn !== url && (
+                  <Loader2
+                    size={18}
+                    className="col-start-1 row-start-1 animate-spin text-muted"
+                  />
+                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  key={file.path}
+                  src={url}
+                  alt={file.name}
+                  onLoad={() => setDrawn(url)}
+                  onError={() => setBroken(url)}
+                  className={`col-start-1 row-start-1 max-h-[65dvh] max-w-full object-contain transition-opacity duration-200 ${drawn === url ? 'opacity-100' : 'opacity-0'}`}
+                />
+              </>
             )}
           </div>
           {isMany && (
@@ -297,14 +351,29 @@ export function MessageAttachments({ files }: { files: ChatFile[] }) {
   )
 }
 
-// A chosen picture, from the device itself.
-function Thumbnail({ file }: { file: File }) {
-  const [url, setUrl] = useState<string | null>(null)
+// The address of a file on the device itself.
+function useLocalUrl(file: File): string | undefined {
+  const [url, setUrl] = useState<string>()
   useEffect(() => {
     const made = URL.createObjectURL(file)
     setUrl(made)
     return () => URL.revokeObjectURL(made)
   }, [file])
+  return url
+}
+
+// A recording can be listened to before it is sent.
+const LocalVoice = ({ file, duration }: { file: File; duration: number }) => (
+  <VoicePlayer
+    url={useLocalUrl(file)}
+    label="Voice message"
+    duration={duration}
+  />
+)
+
+// A chosen picture.
+function Thumbnail({ file }: { file: File }) {
+  const url = useLocalUrl(file)
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -331,32 +400,43 @@ export function LocalFiles({
   return (
     <ul className="flex flex-wrap gap-2">
       {files.map(({ id, file, progress, done, duration }) => {
-        const Icon = duration !== null ? Mic : iconFor(file.name, file.type)
+        const Icon = iconFor(file.name, file.type)
         const percent = Math.round(progress * 100)
+        const isVoice = duration !== null
         return (
           <li
             key={id}
-            className="relative flex max-w-[15rem] items-center gap-2 overflow-hidden rounded-lg border border-line bg-surface py-1.5 pl-2 pr-1.5 motion-safe:animate-[popIn_160ms_ease-out]"
+            className={`relative flex items-center overflow-hidden motion-safe:animate-[popIn_160ms_ease-out] ${
+              isVoice
+                ? 'w-full max-w-xs gap-1 rounded-xl'
+                : 'max-w-[15rem] gap-2 rounded-lg border border-line bg-surface py-1.5 pl-2 pr-1.5'
+            }`}
           >
-            {duration === null && fileShape(file) === 'image' ? (
-              <Thumbnail file={file} />
+            {isVoice ? (
+              <LocalVoice file={file} duration={duration} />
             ) : (
-              <Icon size={14} className="shrink-0 text-muted" />
+              <>
+                {fileShape(file) === 'image' ? (
+                  <Thumbnail file={file} />
+                ) : (
+                  <Icon size={14} className="shrink-0 text-muted" />
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate text-[11px] font-semibold text-ink">
+                    {file.name}
+                  </span>
+                  <span className="block text-[10px] tabular-nums text-muted">
+                    {isSending && !done
+                      ? `${percent}%`
+                      : formatFileSize(file.size)}
+                  </span>
+                </span>
+              </>
             )}
-            <span className="min-w-0">
-              <span className="block truncate text-[11px] font-semibold text-ink">
-                {duration !== null
-                  ? `Voice message ${durationLabel(duration)}`
-                  : file.name}
-              </span>
-              <span className="block text-[10px] tabular-nums text-muted">
-                {isSending && !done ? `${percent}%` : formatFileSize(file.size)}
-              </span>
-            </span>
             {onRemove && (
               <button
                 type="button"
-                aria-label={`Remove ${file.name}`}
+                aria-label={`Remove ${isVoice ? 'the voice message' : file.name}`}
                 onClick={() => onRemove(id)}
                 className="shrink-0 rounded p-1 text-muted transition hover:bg-slate-100 hover:text-ink"
               >
