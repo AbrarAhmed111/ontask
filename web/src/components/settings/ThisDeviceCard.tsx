@@ -7,31 +7,25 @@ import { Button } from '@/components/ui/Button'
 import { PreferenceToggle } from '@/components/ui/PreferenceToggle'
 import {
   type PushSupport,
-  isAppleTouch,
-  isInstalled,
   pushIsOn,
   pushSupport,
   subscribeToPush,
   turnPushOff,
   turnPushOn,
 } from '@/lib/alerts/device'
-import {
-  askToInstall,
-  canInstall,
-  subscribeToInstall,
-} from '@/lib/alerts/install'
+import { askToInstall } from '@/lib/alerts/install'
 import {
   type BrowserPermission,
   browserPermission,
 } from '@/lib/browserNotifications'
+import { type InstallState, useInstall } from '@/hooks/useInstall'
 import { showErrorToast } from '@/lib/toast'
-
-export type InstallState = 'installed' | 'offered' | 'apple' | 'by-menu'
 
 const INSTALL_TEXT: Record<InstallState, string> = {
   installed: 'Installed. You are using it as an app.',
   offered: 'With its own icon and window, on this phone or computer.',
   apple: 'In Safari, tap Share, then Add to Home Screen.',
+  unknown: '',
   'by-menu':
     'Look for “Install” or “Add to Home Screen” in your browser’s menu.',
 }
@@ -104,11 +98,7 @@ export function ThisDeviceCard({ userId }: { userId: string }) {
     () => pushIsOn(userId),
     () => false,
   )
-  const offered = useSyncExternalStore(
-    subscribeToInstall,
-    canInstall,
-    () => false,
-  )
+  const install = useInstall()
   const [permission, setPermission] =
     useState<BrowserPermission>(browserPermission)
   const [busy, setBusy] = useState(false)
@@ -123,14 +113,6 @@ export function ThisDeviceCard({ userId }: { userId: string }) {
     setPermission(browserPermission())
     setBusy(false)
   }
-
-  const install: InstallState = isInstalled()
-    ? 'installed'
-    : offered
-      ? 'offered'
-      : isAppleTouch()
-        ? 'apple'
-        : 'by-menu'
 
   return (
     <ThisDeviceView
