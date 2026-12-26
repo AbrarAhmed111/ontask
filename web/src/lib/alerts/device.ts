@@ -85,8 +85,18 @@ async function registration(): Promise<ServiceWorkerRegistration | null> {
   return (await navigator.serviceWorker.getRegistration()) ?? null
 }
 
+// Right after the first visit or an install the worker is still starting, and
+// takes no subscription yet.
+async function startedWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (!('serviceWorker' in navigator)) return null
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<null>(resolve => setTimeout(() => resolve(null), 10_000)),
+  ])
+}
+
 async function subscribeAndSave(userId: string): Promise<boolean> {
-  const worker = await registration()
+  const worker = await startedWorker()
   if (!worker) return false
   const options = {
     userVisibleOnly: true,
@@ -145,7 +155,7 @@ export async function turnPushOff(): Promise<void> {
   }
 }
 
-// When the app starts: browsers change a subscription now and then, and
+// When the app starts or comes back: browsers change a subscription now and then, and
 // somebody else may have signed in.
 export async function syncPush(userId: string): Promise<void> {
   const saved = readSaved()
@@ -155,9 +165,8 @@ export async function syncPush(userId: string): Promise<void> {
     return
   }
   try {
-    const worker = await registration()
-    const current = await worker?.pushManager.getSubscription()
-    if (!worker || current?.endpoint === saved.endpoint) return
+    // Saved again even when nothing changed: the server may have forgotten this
+    // device, and then nothing would ever arrive.
     if (await subscribeAndSave(userId)) return
   } catch (error) {
     console.error('Push could not be renewed:', error)

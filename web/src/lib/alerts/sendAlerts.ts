@@ -38,13 +38,21 @@ export async function sendPushAlerts(
       devices: PushDevice[]
     }[]
 
+    const unread = await countUnread(
+      service,
+      alerts
+        .filter(alert => alert.devices.length > 0)
+        .map(alert => alert.notification.user_id),
+    )
     const gone: string[] = []
     const done = await Promise.all(
       alerts.map(async ({ notification: row, devices }) => {
         const notification = rowToNotification(row)
         // Nobody to send it to, or nothing they may see.
         if (!notification || devices.length === 0) return row.id
-        const payload = pushPayload(notification)
+        const payload = pushPayload(notification, {
+          unread: unread.get(row.user_id),
+        })
         const results = await Promise.all(
           devices.map(async device => {
             const result = await sendPush(device, payload, vapid)
@@ -67,6 +75,25 @@ export async function sendPushAlerts(
     if (alerts.length < PUSH_BATCH) break
   }
   return sent
+}
+
+// Whoever can't be counted is left out: the alert matters more than the number.
+async function countUnread(
+  service: SupabaseClient,
+  userIds: string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  await Promise.all(
+    [...new Set(userIds)].map(async userId => {
+      const { count, error } = await service
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .is('read_at', null)
+      if (!error && count !== null) counts.set(userId, count)
+    }),
+  )
+  return counts
 }
 
 export async function sendEmailAlerts(

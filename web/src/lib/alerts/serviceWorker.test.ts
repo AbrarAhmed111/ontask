@@ -79,13 +79,14 @@ function start(userAgent = 'Mozilla/5.0 Chrome/130 Safari/537.36') {
   }
   const showNotification = vi.fn(async () => {})
   const openWindow = vi.fn(async () => {})
+  const setAppBadge = vi.fn(async () => {})
   const windows: Record<string, unknown>[] = []
   const self = {
     addEventListener: (type: string, handler: Handler) =>
       handlers.set(type, handler),
     skipWaiting: async () => {},
     location: { origin: ORIGIN },
-    navigator: { userAgent },
+    navigator: { userAgent, setAppBadge },
     registration: { showNotification },
     clients: {
       claim: async () => {},
@@ -110,7 +111,15 @@ function start(userAgent = 'Mozilla/5.0 Chrome/130 Safari/537.36') {
   }
   const get = (url: string, mode = 'cors', method = 'GET') =>
     fire('fetch', { request: { url: new URL(url, ORIGIN).href, mode, method } })
-  return { fire, get, stores, showNotification, openWindow, windows }
+  return {
+    fire,
+    get,
+    stores,
+    showNotification,
+    openWindow,
+    setAppBadge,
+    windows,
+  }
 }
 
 beforeEach(() => {
@@ -212,7 +221,11 @@ describe('alerts', () => {
   }
   const push = (worker: ReturnType<typeof start>, overrides = {}) =>
     worker.fire('push', { data: { json: () => ({ ...alert, ...overrides }) } })
-  const inFront = { focused: true, visibilityState: 'visible' }
+  const inFront = {
+    focused: true,
+    visibilityState: 'visible',
+    url: `${ORIGIN}/workspaces/acme`,
+  }
 
   it('shows it while OnTask is closed or behind something else', async () => {
     const worker = start()
@@ -232,6 +245,24 @@ describe('alerts', () => {
     await push(worker)
     expect(worker.showNotification).not.toHaveBeenCalled()
     await push(worker, { urgent: true })
+    expect(worker.showNotification).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows it over a page that has no bell', async () => {
+    const worker = start()
+    worker.windows.push({ ...inFront, url: `${ORIGIN}/workspaces` })
+    await push(worker)
+    expect(worker.showNotification).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the number of unread ones on the icon, also when it shows nothing', async () => {
+    const worker = start()
+    worker.windows.push(inFront)
+    await push(worker, { unread: 3 })
+    expect(worker.setAppBadge).toHaveBeenCalledWith(3)
+    worker.setAppBadge.mockRejectedValue(new Error('no'))
+    worker.windows.pop()
+    await push(worker, { unread: 4 })
     expect(worker.showNotification).toHaveBeenCalledTimes(1)
   })
 

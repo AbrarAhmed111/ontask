@@ -58,13 +58,15 @@ function browser({
     matchMedia: () => ({ matches: false }),
     ...(push ? { PushManager: class {}, Notification: notification } : {}),
   })
+  const worker = {
+    pushManager: { subscribe, getSubscription: async () => current },
+  }
   vi.stubGlobal('navigator', {
     userAgent,
     maxTouchPoints: 0,
     serviceWorker: {
-      getRegistration: async () => ({
-        pushManager: { subscribe, getSubscription: async () => current },
-      }),
+      getRegistration: async () => worker,
+      ready: Promise.resolve(worker),
     },
   })
   return { notification }
@@ -147,12 +149,16 @@ describe('syncPush', () => {
     expect(subscribe).not.toHaveBeenCalled()
   })
 
-  it('saves the new address when the browser changed it', async () => {
+  it('saves the device again, with the new address when it changed', async () => {
     browser()
     await turnPushOn('sam')
     rpc.mockClear()
+    // Also when it is the same: the server may have forgotten this device.
     await syncPush('sam')
-    expect(rpc).not.toHaveBeenCalled()
+    expect(rpc).toHaveBeenCalledWith(
+      'save_push_subscription',
+      expect.objectContaining({ p_endpoint: 'https://push/1' }),
+    )
 
     current = null
     await syncPush('sam')

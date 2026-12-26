@@ -26,6 +26,8 @@ export type PushPayload = {
   urgent: boolean
   // Stays on screen until it is dealt with: an event that starts now.
   sticky: boolean
+  // For the number on the app's icon; absent when it could not be counted.
+  unread?: number
 }
 
 // Push services take about 4 KB, encrypted.
@@ -33,7 +35,7 @@ const MAX_BODY = 300
 
 export function pushPayload(
   notification: NotificationWithWorkspace,
-  now?: number,
+  { now, unread }: { now?: number; unread?: number } = {},
 ): PushPayload {
   const body = notificationBody(notification, now) ?? ''
   return {
@@ -51,6 +53,7 @@ export function pushPayload(
       notification_type: notification.notificationType,
       metadata: notification.metadata,
     }),
+    ...(unread === undefined ? {} : { unread }),
   }
 }
 
@@ -105,9 +108,11 @@ export async function sendPush(
   try {
     await sendNotification(device, JSON.stringify(payload), {
       vapidDetails: vapid,
-      // A device that is off for longer finds it in the bell.
-      TTL: 60 * 60,
-      urgency: payload.urgent ? 'high' : 'normal',
+      // How long the push service keeps it for a device that is off. A
+      // reminder is of no use later; the rest waits for a day.
+      TTL: payload.urgent ? 60 * 60 : 24 * 60 * 60,
+      // Anything lower waits until a sleeping phone is picked up.
+      urgency: 'high',
       // At most 32 characters: a uuid without its dashes.
       topic: payload.tag.replace(/-/g, '').slice(0, 32),
       timeout: 10_000,

@@ -129,6 +129,17 @@ describe('sendPush', () => {
     expect(options.topic).toMatch(/^[0-9a-f]{32}$/)
   })
 
+  it('wakes a sleeping phone, and waits for one that is off', async () => {
+    await sendPush(device, pushPayload(notification()), vapid)
+    expect(sendNotification.mock.calls[0][2]).toMatchObject({
+      urgency: 'high',
+      TTL: 86_400,
+    })
+    const reminder = notification({ notificationType: 'event_reminder' })
+    await sendPush(device, pushPayload(reminder), vapid)
+    expect(sendNotification.mock.calls[1][2].TTL).toBe(3600)
+  })
+
   it('calls nobody but a push service', async () => {
     const elsewhere = { ...device, endpoint: 'https://10.0.0.1/x' }
     expect(await sendPush(elsewhere, pushPayload(notification()), vapid)).toBe(

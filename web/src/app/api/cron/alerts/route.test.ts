@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  countUnread: vi.fn(),
   removed: vi.fn(),
   sendPush: vi.fn(),
   sendMail: vi.fn(),
@@ -15,6 +16,11 @@ vi.mock('@/lib/supabase/service', () => ({
   createServiceRoleClient: () => ({
     rpc: mocks.rpc,
     from: (table: string) => ({
+      select: () => ({
+        eq: (_: string, userId: string) => ({
+          is: async () => mocks.countUnread(userId),
+        }),
+      }),
       delete: () => ({
         in: async (column: string, values: string[]) =>
           mocks.removed(table, column, values),
@@ -91,6 +97,7 @@ beforeEach(() => {
           : null
     return { data, error: null }
   })
+  mocks.countUnread.mockReturnValue({ count: 7, error: null })
   mocks.sendPush.mockResolvedValue('sent')
   mocks.sendMail.mockResolvedValue(undefined)
   mocks.verifyMailer.mockResolvedValue(true)
@@ -128,8 +135,16 @@ describe('POST /api/cron/alerts', () => {
     expect(mocks.sendPush).toHaveBeenCalledTimes(2)
     expect(mocks.sendPush.mock.calls[0][1]).toMatchObject({
       href: '/workspaces/acme?task=task-1',
+      unread: 7,
     })
     expect(finished('push')).toEqual(['n1'])
+  })
+
+  it('sends it without the number when that cannot be counted', async () => {
+    push = [{ notification: row('n1'), devices: [phone] }]
+    mocks.countUnread.mockReturnValue({ count: null, error: { message: 'x' } })
+    expect((await call()).body.push).toBe(1)
+    expect(mocks.sendPush.mock.calls[0][1]).not.toHaveProperty('unread')
   })
 
   it('forgets a device that is gone', async () => {

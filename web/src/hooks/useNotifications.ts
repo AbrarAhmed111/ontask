@@ -11,6 +11,7 @@ import {
   isInScope,
   rowsToNotifications,
 } from '@/lib/workspaceNotifications'
+import { refreshAlerts } from '@/lib/alerts/badge'
 import { isBeingRead } from '@/lib/messages/openConversation'
 import { onResync } from '@/lib/realtime/onResync'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
@@ -118,6 +119,11 @@ export function useNotifications(
     // A burst of notifications (an event reminder fan-out, a bulk action)
     // re-reads the bell once. The sound and desktop pop-up below stay immediate.
     const refresh = coalesce(() => fetchNotifications(), REALTIME_COALESCE_MS)
+    // Every workspace's count, so not only for what this bell shows.
+    const refreshIcon = coalesce(
+      () => void refreshAlerts(userId),
+      REALTIME_COALESCE_MS,
+    )
 
     // The scope is in the channel name so a workspace switch never reuses --
     // or tears down -- the previous workspace's channel.
@@ -133,6 +139,7 @@ export function useNotifications(
         },
         payload => {
           if (cancelled) return
+          refreshIcon.run()
           if (payload.eventType === 'DELETE') {
             const deletedId = (payload.old as { id?: string }).id
             if (deletedId)
@@ -183,6 +190,7 @@ export function useNotifications(
       cancelled = true
       stopResync()
       refresh.cancel()
+      refreshIcon.cancel()
       supabase.removeChannel(channel)
     }
   }, [

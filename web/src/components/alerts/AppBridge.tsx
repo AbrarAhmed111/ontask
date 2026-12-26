@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { clearAlerts, refreshAlerts } from '@/lib/alerts/badge'
 import { syncPush } from '@/lib/alerts/device'
 import { watchInstallPrompt } from '@/lib/alerts/install'
 import { watchKeyboard } from '@/lib/keyboard'
@@ -84,10 +85,23 @@ export function AppBridge() {
       const userId = session?.user.id ?? null
       if (userId && userId !== current)
         // Not within the callback: calls to the database wait for it to end.
-        window.setTimeout(() => void syncPush(userId), 0)
+        window.setTimeout(() => {
+          void syncPush(userId)
+          void refreshAlerts(userId)
+        }, 0)
+      if (!userId && current) void clearAlerts()
       current = userId
     })
-    return () => data.subscription.unsubscribe()
+    // An installed app is rarely closed, only put away.
+    const back = () => {
+      if (document.visibilityState === 'visible' && current)
+        void refreshAlerts(current)
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      document.removeEventListener('visibilitychange', back)
+      data.subscription.unsubscribe()
+    }
   }, [])
 
   return null

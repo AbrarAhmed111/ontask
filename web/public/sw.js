@@ -180,9 +180,13 @@ async function showAlert(alert) {
     type: 'window',
     includeUncontrolled: true,
   })
-  // Whoever looks at OnTask sees it there.
+  if (Number.isInteger(alert.unread)) await showCount(alert.unread)
+  // Whoever looks at a workspace sees it there. Other pages have no bell.
   const inFront = windows.some(
-    client => client.focused && client.visibilityState === 'visible',
+    client =>
+      client.focused &&
+      client.visibilityState === 'visible' &&
+      new URL(client.url).pathname.startsWith('/workspaces/'),
   )
   if (inFront && !alert.urgent && !ALWAYS_SHOWS) return
   await self.registration.showNotification(alert.title || 'OnTask', {
@@ -194,6 +198,15 @@ async function showAlert(alert) {
     requireInteraction: alert.sticky === true,
     data: { id: alert.id, href: alert.href },
   })
+}
+
+// The number on the app's icon. The open app corrects it: lib/alerts/badge.ts.
+async function showCount(count) {
+  try {
+    await self.navigator.setAppBadge?.(count)
+  } catch {
+    // Not installed, or numbers are switched off.
+  }
 }
 
 self.addEventListener('notificationclick', event => {
