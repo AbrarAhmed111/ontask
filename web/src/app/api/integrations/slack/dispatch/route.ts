@@ -1,7 +1,24 @@
 import { NextResponse } from 'next/server'
 import { dispatchSlackNotification } from '@/lib/integrations/slack/slackDispatcher'
 
+// Called by the database when something happens in a workspace (the triggers in
+// supabase/migrations/20270101120000_slack_dispatch_secret.sql), never by a
+// browser. pg_net does not send a refused message again, so a refusal is logged:
+// it means that cron_secret in app_cron_config is not this CRON_SECRET.
 export async function POST(request: Request) {
+  const secret = process.env.CRON_SECRET
+  if (!secret) {
+    console.error('CRON_SECRET is not configured')
+    return NextResponse.json(
+      { error: 'Slack dispatch is not configured' },
+      { status: 500 },
+    )
+  }
+  if (request.headers.get('x-cron-secret') !== secret) {
+    console.error('[Slack] Refused a dispatch with a missing or wrong secret')
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
   try {
     const body = await request.json()
     const {

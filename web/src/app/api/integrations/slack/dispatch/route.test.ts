@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Every field the trigger sends has to be read off the body here, or it is
 // dropped between Postgres and the dispatcher (0046's eventId bug). The
@@ -11,15 +11,22 @@ vi.mock('@/lib/integrations/slack/slackDispatcher', () => ({
 
 const { POST } = await import('./route')
 
-const post = (body: unknown) =>
+const SECRET = 'test-cron-secret'
+const post = (
+  body: unknown,
+  headers: Record<string, string> = { 'x-cron-secret': SECRET },
+) =>
   POST(
     new Request('http://localhost/api/integrations/slack/dispatch', {
       method: 'POST',
+      headers,
       body: JSON.stringify(body),
     }),
   )
 
 beforeEach(() => {
+  vi.stubEnv('CRON_SECRET', SECRET)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
   dispatchSlackNotification.mockReset()
   dispatchSlackNotification.mockResolvedValue({
     success: true,
@@ -27,7 +34,32 @@ beforeEach(() => {
   })
 })
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+
 describe('POST /api/integrations/slack/dispatch', () => {
+  const event = { workspaceId: 'ws-a', eventType: 'completed' }
+
+  it.each([
+    ['no secret', {}],
+    ['a wrong secret', { 'x-cron-secret': 'guess' }],
+    ['an empty secret', { 'x-cron-secret': '' }],
+  ])('refuses %s, and says so in the log', async (_, headers) => {
+    const response = await post(event, headers as Record<string, string>)
+    expect(response.status).toBe(401)
+    expect(dispatchSlackNotification).not.toHaveBeenCalled()
+    expect(console.error).toHaveBeenCalledOnce()
+  })
+
+  it('refuses everything while CRON_SECRET is not configured', async () => {
+    vi.stubEnv('CRON_SECRET', '')
+    const response = await post(event, { 'x-cron-secret': '' })
+    expect(response.status).toBe(500)
+    expect(dispatchSlackNotification).not.toHaveBeenCalled()
+  })
+
   it('passes a Development Task status change through whole', async () => {
     const development = {
       status: 'completed',

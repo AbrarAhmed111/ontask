@@ -951,6 +951,19 @@ row as the Daily Report, so there is nothing more to configure. **Once that row
 is set and the app is deployed, alert emails and Weekly Reports start for
 everybody who has not turned them off.**
 
+`20270101120000_slack_dispatch_secret.sql` makes the database send `CRON_SECRET`
+with every Slack message, and the app now refuses messages without it. Messages
+sent while the two disagree are lost, so keep this order:
+
+1. Check that `CRON_SECRET` is set where the app runs, and that `cron_secret` in
+   `app_cron_config` is the same value. Slack used to work without either.
+2. Apply the migration. The app that is already running ignores the secret.
+3. Deploy the app.
+
+To check it, run `supabase/tests/20270101120000_slack_dispatch_secret.sql`
+against a scratch project. If Slack goes quiet after deploying, look for
+`[Slack] Refused a dispatch` in the app's log: the two values differ.
+
 Start the development server:
 
 ```bash
