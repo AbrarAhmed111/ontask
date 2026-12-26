@@ -8,6 +8,7 @@ import type { TurnOnResult } from '@/lib/alerts/device'
 const turnPushOn = vi.fn<() => Promise<TurnOnResult>>()
 const showErrorToast = vi.fn()
 let isPhone = true
+let installed = true
 let permission = 'default'
 vi.mock('@/hooks/useIsPhone', () => ({ useIsPhone: () => isPhone }))
 vi.mock('@/lib/browserNotifications', () => ({
@@ -17,7 +18,7 @@ vi.mock('@/lib/toast', () => ({
   showErrorToast: (text: string) => showErrorToast(text),
 }))
 vi.mock('@/lib/alerts/device', () => ({
-  isInstalled: () => true,
+  isInstalled: () => installed,
   pushIsOn: () => false,
   pushSupport: () => 'ready',
   subscribeToPush: () => () => {},
@@ -59,7 +60,7 @@ describe('the offer to turn on notifications', () => {
   })
 })
 
-describe('the sheet on a phone', () => {
+describe('the dialog that asks', () => {
   let page: ReactTestRenderer
   let dialogOpen: boolean
 
@@ -86,6 +87,7 @@ describe('the sheet on a phone', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     isPhone = true
+    installed = true
     permission = 'default'
     dialogOpen = false
     turnPushOn.mockReset()
@@ -151,10 +153,18 @@ describe('the sheet on a phone', () => {
     expect(shown()).toEqual([])
   })
 
-  it('is not used on a computer', () => {
+  it('asks in the installed app on a computer too', () => {
     isPhone = false
     open()
     wait()
-    expect(shown()).toEqual(row)
+    expect(shown()).toEqual(sheet)
+  })
+
+  it('never asks in a browser tab on a computer', () => {
+    isPhone = false
+    installed = false
+    open()
+    wait()
+    expect(shown()).toEqual([])
   })
 })

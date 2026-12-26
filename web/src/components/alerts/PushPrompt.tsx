@@ -52,7 +52,7 @@ export const offersPush = (device: {
   !device.hidden
 
 // An app that was installed, or is open on a phone, is expected to alert, but no
-// browser lets it before somebody clicked. A phone asks once in a sheet; after
+// browser lets it before somebody clicked. It asks once in a dialog; after
 // that only the row in the page is left, until it is hidden too. Settings keeps
 // the switch for whoever says no here.
 export function PushPrompt({ userId }: { userId: string }) {
@@ -78,7 +78,7 @@ export function PushPrompt({ userId }: { userId: string }) {
     )
   }, [isPhone])
 
-  const asks = offered && isPhone && !isOn
+  const asks = offered && !isOn
   useEffect(() => {
     if (!asks || remembers(ASKED_KEY)) return
     // Never on top of a dialog, a tour or the start screen: it waits for them.
@@ -113,14 +113,14 @@ export function PushPrompt({ userId }: { userId: string }) {
       setOffered(false)
   }
 
-  const sheet = asking && isPhone && (
+  const sheet = asking && (
     <Modal title="Turn on notifications" onClose={closeSheet}>
       <div className="grid justify-items-center gap-3 text-center">
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]">
           <BellRing size={26} />
         </span>
         <p className="max-w-xs text-[15px] leading-6 text-muted">
-          Messages, tasks and reminders reach you on this phone, even while
+          Messages, tasks and reminders reach you on this device, even while
           OnTask is closed.
         </p>
       </div>
