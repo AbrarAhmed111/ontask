@@ -314,7 +314,9 @@ export const MessageItem = memo(function MessageItem({
             <CornerUpLeft size={13} />
           </span>
         )}
-        <span className={`shrink-0 ${compact ? 'w-7' : 'w-8'}`}>
+        <span
+          className={`shrink-0 ${compact ? 'w-7' : 'w-8'} ${isMine ? 'order-first' : ''}`}
+        >
           {startsGroup && isMine ? null : startsGroup ? (
             <PersonFace
               person={{
@@ -523,115 +525,134 @@ export const MessageItem = memo(function MessageItem({
           )}
         </div>
         {isThere && draft === null && (
+          // The room beside the bubble. The buttons stay within this row: over
+          // another one they would look like that message's, and take its hover.
           <div
-            ref={tools}
             className={`${isMine ? 'order-first' : ''} ${
-              // Beside the bubble; over the row where there is no room for that.
               compact
-                ? `absolute -top-3 ${isMine ? 'left-3' : 'right-3'}`
-                : 'self-start'
-            } flex shrink-0 rounded-lg border border-line bg-panel shadow-sm transition-opacity duration-150 has-[:focus-visible]:opacity-100 group-hover:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:self-start [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none ${
-              open ? 'opacity-100' : 'opacity-0 [@media(hover:none)]:opacity-60'
+                ? 'relative min-w-0 flex-1 [@media(hover:none)]:flex-none'
+                : 'shrink-0'
             }`}
           >
-            {!compact &&
-              QUICK_REACTIONS.slice(0, 3).map(emoji => (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-label={`React with ${emoji}`}
-                  onClick={() => actions.react(message, emoji)}
-                  className={`${toolButton} text-xs leading-none motion-safe:hover:scale-125 [@media(hover:none)]:hidden`}
-                >
-                  {emoji}
-                </button>
-              ))}
-            <button
-              type="button"
-              aria-label="React"
-              title="React"
-              aria-expanded={open === 'emoji'}
-              onClick={() => setOpen(open === 'emoji' ? null : 'emoji')}
-              className={`${toolButton} [@media(hover:none)]:hidden`}
+            <div
+              ref={tools}
+              className={`${
+                // Over the bubble's edge where there is no room beside it.
+                compact
+                  ? `absolute top-0 z-10 ${
+                      isMine
+                        ? 'right-[min(0px,calc(100%-3rem))]'
+                        : 'left-[min(0px,calc(100%-4.5rem))]'
+                    } [@media(hover:none)]:static`
+                  : ''
+              } ${
+                // Level with the bubble, not with the name and time above it.
+                startsGroup ? 'mt-[1.125rem]' : ''
+              } flex rounded-lg border border-line bg-panel shadow-sm transition-opacity duration-150 has-[:focus-visible]:opacity-100 group-hover:opacity-100 [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none ${
+                open
+                  ? 'opacity-100'
+                  : 'opacity-0 [@media(hover:none)]:opacity-60'
+              }`}
             >
-              <SmilePlus size={13} />
-            </button>
-            {actions.reply && (
+              {!compact &&
+                QUICK_REACTIONS.slice(0, 3).map(emoji => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`React with ${emoji}`}
+                    onClick={() => actions.react(message, emoji)}
+                    className={`${toolButton} text-xs leading-none motion-safe:hover:scale-125 [@media(hover:none)]:hidden`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
               <button
                 type="button"
-                aria-label="Reply"
-                title="Reply"
-                onClick={() => actions.reply?.(message)}
+                aria-label="React"
+                title="React"
+                aria-expanded={open === 'emoji'}
+                onClick={() => setOpen(open === 'emoji' ? null : 'emoji')}
                 className={`${toolButton} [@media(hover:none)]:hidden`}
               >
-                <CornerUpLeft size={13} />
+                <SmilePlus size={13} />
               </button>
-            )}
-            <button
-              type="button"
-              aria-label="More"
-              title="More"
-              aria-haspopup="menu"
-              aria-expanded={open === 'menu'}
-              onClick={() => setOpen(open === 'menu' ? null : 'menu')}
-              className={toolButton}
-            >
-              <MoreHorizontal size={13} />
-            </button>
-            {open === 'emoji' && (
-              <FloatingPanel anchor={tools} onClose={() => setOpen(null)}>
-                <EmojiPicker
-                  onPick={emoji => {
-                    setOpen(null)
-                    actions.react(message, emoji)
-                  }}
-                />
-              </FloatingPanel>
-            )}
-            {open === 'menu' && (
-              <FloatingPanel
-                anchor={tools}
-                onClose={() => setOpen(null)}
-                className="w-48"
+              {actions.reply && (
+                <button
+                  type="button"
+                  aria-label="Reply"
+                  title="Reply"
+                  onClick={() => actions.reply?.(message)}
+                  className={`${toolButton} [@media(hover:none)]:hidden`}
+                >
+                  <CornerUpLeft size={13} />
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="More"
+                title="More"
+                aria-haspopup="menu"
+                aria-expanded={open === 'menu'}
+                onClick={() => setOpen(open === 'menu' ? null : 'menu')}
+                className={toolButton}
               >
-                <div className="flex justify-between border-b border-line p-1.5">
-                  {QUICK_REACTIONS.map(emoji => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      aria-label={`React with ${emoji}`}
-                      onClick={() => {
-                        setOpen(null)
-                        actions.react(message, emoji)
-                      }}
-                      className="rounded-lg p-1 text-base leading-none transition hover:bg-slate-100 motion-safe:hover:scale-125 motion-safe:active:scale-95"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-                <div role="menu" className="p-1">
-                  {menu.map(({ label, icon, run, isDanger }) => (
-                    <button
-                      key={label}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setOpen(null)
-                        run()
-                      }}
-                      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
-                        isDanger
-                          ? 'text-coral hover:bg-coral/10'
-                          : 'text-ink hover:bg-slate-100'
-                      }`}
-                    >
-                      {icon} {label}
-                    </button>
-                  ))}
-                </div>
-              </FloatingPanel>
-            )}
+                <MoreHorizontal size={13} />
+              </button>
+              {open === 'emoji' && (
+                <FloatingPanel anchor={tools} onClose={() => setOpen(null)}>
+                  <EmojiPicker
+                    onPick={emoji => {
+                      setOpen(null)
+                      actions.react(message, emoji)
+                    }}
+                  />
+                </FloatingPanel>
+              )}
+              {open === 'menu' && (
+                <FloatingPanel
+                  anchor={tools}
+                  onClose={() => setOpen(null)}
+                  className="w-48"
+                >
+                  <div className="flex justify-between border-b border-line p-1.5">
+                    {QUICK_REACTIONS.map(emoji => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        aria-label={`React with ${emoji}`}
+                        onClick={() => {
+                          setOpen(null)
+                          actions.react(message, emoji)
+                        }}
+                        className="rounded-lg p-1 text-base leading-none transition hover:bg-slate-100 motion-safe:hover:scale-125 motion-safe:active:scale-95"
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                  <div role="menu" className="p-1">
+                    {menu.map(({ label, icon, run, isDanger }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpen(null)
+                          run()
+                        }}
+                        className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                          isDanger
+                            ? 'text-coral hover:bg-coral/10'
+                            : 'text-ink hover:bg-slate-100'
+                        }`}
+                      >
+                        {icon} {label}
+                      </button>
+                    ))}
+                  </div>
+                </FloatingPanel>
+              )}
+            </div>
           </div>
         )}
       </div>
