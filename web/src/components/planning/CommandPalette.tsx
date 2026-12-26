@@ -8,7 +8,6 @@ import {
   useState,
 } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -23,6 +22,7 @@ import {
   Target,
   X,
 } from 'lucide-react'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import { AskModal } from '@/components/ai/AskModal'
 import { Modal } from '@/components/ui/Modal'
 import { usePaletteSearch } from '@/hooks/usePaletteSearch'
@@ -149,7 +149,7 @@ function Palette({
   onClose: () => void
   onAsk: (workspace: PaletteWorkspace, question: string) => void
 }) {
-  const router = useRouter()
+  const openPage = useOpenPage()
   const listId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -222,7 +222,7 @@ function Palette({
       if (!active) return
       if (!('href' in active)) return choose(active)
       onClose()
-      router.push(active.href)
+      openPage(active.href)
     } else if (event.key === 'Backspace' && step && !query) {
       event.preventDefault()
       goToStep(null)

@@ -13,6 +13,7 @@ export function PersonalWorkspaceCard() {
   const isPhone = useIsPhone()
   return (
     <Link
+      prefetch
       // The first tab of a phone.
       href={
         isPhone ? `${PERSONAL_WORKSPACE_PATH}/today` : PERSONAL_WORKSPACE_PATH

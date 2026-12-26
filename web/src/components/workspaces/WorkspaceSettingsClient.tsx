@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import {
   WorkspaceSettingsSection,
   WorkspaceSettingsTab,
@@ -43,6 +44,7 @@ function tabFromSearchParams(searchParams: {
 
 export function WorkspaceSettingsClient() {
   const router = useRouter()
+  const openPage = useOpenPage()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { requestReplay } = useTour()
@@ -162,7 +164,7 @@ export function WorkspaceSettingsClient() {
   const handleReplayTour = () => {
     if (!workspace) return
     requestReplay(tour.id)
-    router.push(isPersonal ? PERSONAL_WORKSPACE_PATH : workspacePath(workspace))
+    openPage(isPersonal ? PERSONAL_WORKSPACE_PATH : workspacePath(workspace))
   }
 
   // The Development tour runs on the Overview's Development section, which
@@ -170,7 +172,7 @@ export function WorkspaceSettingsClient() {
   const handleDevelopmentTour = () => {
     if (!workspace || isPersonal) return
     requestReplay('development')
-    router.push(workspacePath(workspace))
+    openPage(workspacePath(workspace))
   }
 
   return (

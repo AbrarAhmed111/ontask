@@ -14,7 +14,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { PersonButton } from '@/components/profile/ProfileContext'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { PageSkeleton, Skeleton } from '@/components/ui/Skeleton'
 import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
@@ -552,9 +552,10 @@ export function WorkspaceShell({
             <div
               key={section}
               aria-busy={navigating || undefined}
-              className={`animate-[fadeIn_200ms_ease-out] transition-opacity duration-150 ${
-                navigating ? 'opacity-60' : ''
-              }`}
+              // The page being left goes at once; the next one's outline is
+              // below.
+              hidden={navigating}
+              className="animate-[fadeIn_200ms_ease-out]"
             >
               {(section === 'members' || section === 'settings') && (
                 <h1 className="phone-title mb-4 text-ink sm:hidden">
@@ -564,6 +565,7 @@ export function WorkspaceShell({
               {section !== 'messages' && <PushPrompt userId={user.id} />}
               {children}
             </div>
+            {navigating && <PageSkeleton label="Opening page" />}
           </div>
         </div>
       </div>

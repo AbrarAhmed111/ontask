@@ -7,6 +7,7 @@ import { AppBridge } from '@/components/alerts/AppBridge'
 import { OfflineNotice } from '@/components/alerts/OfflineNotice'
 import { AppearanceSync } from '@/components/appearance/AppearanceSync'
 import { CookieNotice } from '@/components/cookies/CookieNotice'
+import { NavigationProgress } from '@/components/navigation/NavigationProgress'
 import { StartScreen } from '@/components/start/StartScreen'
 import { APPEARANCE_SCRIPT } from '@/lib/appearance/appearance'
 import { ReduxProvider } from '@/lib/redux/ReduxProvider'
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <StartScreen />
         <AppearanceSync />
         <AppBridge />
+        <NavigationProgress />
         <ReduxProvider>
           <Toaster
             position="bottom-right"

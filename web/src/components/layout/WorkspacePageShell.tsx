@@ -1,10 +1,11 @@
 'use client'
 
 import { ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
 import { Check } from 'lucide-react'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
+import { WorkspaceSkeleton } from '@/components/workspaces/WorkspaceSkeleton'
 import { useAuthGuard } from '@/hooks/useAuthGuard'
 import type { AuthUser } from '@/hooks/useAuth'
 import { PERSONAL_WORKSPACE_PATH } from '@/lib/workspaces'
@@ -23,17 +24,17 @@ export function WorkspacePageShell({
   children: (context: { user: AuthUser }) => ReactNode
 }) {
   const { user, ready, handleLogout } = useAuthGuard()
-  const router = useRouter()
+  const openPage = useOpenPage()
 
   if (!ready || !user) {
-    return <main className="min-h-screen bg-paper" />
+    return <WorkspaceSkeleton />
   }
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-page text-ink">
       <Header
         user={user}
-        onOpenPersonal={() => router.push(PERSONAL_WORKSPACE_PATH)}
+        onOpenPersonal={() => openPage(PERSONAL_WORKSPACE_PATH)}
         onLogout={handleLogout}
       />
       <div className="mx-auto w-[min(1120px,calc(100%-32px))] pb-16 pt-10 max-sm:pt-4">

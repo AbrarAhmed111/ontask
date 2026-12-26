@@ -15,6 +15,7 @@ export function ClientProjectCard({
   return (
     <Link
       href={`/projects/${project.id}`}
+      prefetch
       style={workspaceThemeVars(getWorkspaceTheme(project.accent))}
       className="flex flex-col rounded-2xl border border-line bg-panel p-5 shadow-sm transition hover:border-sage hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sage/30 sm:p-6"
     >

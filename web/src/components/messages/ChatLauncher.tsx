@@ -7,8 +7,9 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { ChevronDown, Maximize2, MessageCircle, X } from 'lucide-react'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import { useChatHere } from '@/components/messages/ChatContext'
 import { ChatWindow } from '@/components/messages/ChatWindow'
 import { ConversationSidebar } from '@/components/messages/ConversationSidebar'
@@ -38,7 +39,7 @@ const PHONE = 640
 // which has all of it already.
 export function ChatLauncher() {
   const { conversations, ready, me, workspaceId, inboxPath } = useChatHere()
-  const router = useRouter()
+  const openPage = useOpenPage()
   const pathname = usePathname()
   const width = useSyncExternalStore(
     subscribeToWidth,
@@ -121,7 +122,7 @@ export function ChatLauncher() {
   const unread = unreadMessages(conversations)
   const inbox = (id?: string) => {
     setIsOpen(false)
-    router.push(id ? `${inboxPath}?c=${id}` : inboxPath)
+    openPage(id ? `${inboxPath}?c=${id}` : inboxPath)
   }
 
   return (

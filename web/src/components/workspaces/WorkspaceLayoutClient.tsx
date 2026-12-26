@@ -29,6 +29,7 @@ import { GuestWorkPrompt } from '@/components/auth/GuestWorkPrompt'
 import { ProfileProvider } from '@/components/profile/ProfileContext'
 import { SlackToastFromUrl } from '@/components/workspaces/SlackToastFromUrl'
 import { TourProvider } from '@/components/tour/TourProvider'
+import { WorkspaceSkeleton } from '@/components/workspaces/WorkspaceSkeleton'
 import { WorkspaceShell } from '@/components/workspaces/WorkspaceShell'
 import { WorkspaceThemeScope } from '@/components/workspaces/WorkspaceThemeScope'
 import { WorkspaceLiveCommentary } from '@/components/workspaces/WorkspaceLiveCommentary'
@@ -37,6 +38,7 @@ import {
   WorkspaceDetailContextValue,
 } from '@/components/workspaces/WorkspaceDetailContext'
 import type { AuthUser } from '@/hooks/useAuth'
+import { isOffline } from '@/lib/offline/connection'
 import { Can, isAdminRole, whatIMay } from '@/lib/access'
 import { useAppSelector } from '@/lib/redux/hooks'
 import {
@@ -100,7 +102,7 @@ export function WorkspaceLayoutClient({
   const { user, ready: authReady, handleLogout } = useAuthGuard()
 
   if (!authReady || !user) {
-    return <main className="min-h-screen bg-paper" />
+    return <WorkspaceSkeleton />
   }
 
   return (
@@ -258,15 +260,29 @@ export function WorkspaceLayout({
 
   // Warm every section's route as soon as the real slug is known, so a click
   // doesn't wait on fetching (or, in `next dev`, compiling) the page first.
+  // Again on every page and on coming back to the app, which may stay open for
+  // days: what is still fresh (`staleTimes` in next.config.mjs) is not asked for.
   const routeSlug = workspace?.slug
   const missing = workspace?.type === 'personal' ? SHARED_ONLY : PERSONAL_ONLY
   useEffect(() => {
     if (!routeSlug) return
     const base = `/workspaces/${routeSlug}`
-    router.prefetch(base)
-    for (const next of SECTION_ROUTES)
-      if (!missing.includes(next)) router.prefetch(`${base}/${next}`)
-  }, [routeSlug, missing, router])
+    const warm = () => {
+      // One that fails would be remembered as long as one that works.
+      if (document.visibilityState === 'hidden' || isOffline()) return
+      router.prefetch(base)
+      for (const next of SECTION_ROUTES)
+        if (!missing.includes(next)) router.prefetch(`${base}/${next}`)
+      router.prefetch('/workspaces')
+    }
+    warm()
+    document.addEventListener('visibilitychange', warm)
+    window.addEventListener('online', warm)
+    return () => {
+      document.removeEventListener('visibilitychange', warm)
+      window.removeEventListener('online', warm)
+    }
+  }, [routeSlug, missing, router, pathname])
 
   if (ready && (error || !workspace)) {
     return (

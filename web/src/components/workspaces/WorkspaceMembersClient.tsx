@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { WorkspaceMembersSection } from '@/components/workspaces/WorkspaceMembersSection'
 import { WorkspaceActivitySection } from '@/components/workspaces/WorkspaceActivitySection'
@@ -18,7 +18,7 @@ type PendingAction =
   { type: 'remove'; member: WorkspaceMember } | { type: 'leave' }
 
 export function WorkspaceMembersClient() {
-  const router = useRouter()
+  const openPage = useOpenPage()
   const {
     workspaceId,
     workspace,
@@ -91,7 +91,7 @@ export function WorkspaceMembersClient() {
     const result = await removeMember(user.id)
     setPendingAction(null)
     if (result.success) {
-      router.push('/workspaces')
+      openPage('/workspaces')
       return
     }
     const message = result.error || 'Failed to leave workspace.'
@@ -160,7 +160,7 @@ export function WorkspaceMembersClient() {
           role={role}
           canInvite={can('invite_members')}
           onMessage={member =>
-            router.push(
+            openPage(
               `/workspaces/${workspace?.slug}/messages?with=${member.userId}`,
             )
           }

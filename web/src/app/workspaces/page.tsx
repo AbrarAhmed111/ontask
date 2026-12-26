@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { AlertTriangle, CirclePlus, Mail, Users, X } from 'lucide-react'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import { WorkspacePageShell } from '@/components/layout/WorkspacePageShell'
 import { WorkspaceCard } from '@/components/workspaces/WorkspaceCard'
 import { PersonalWorkspaceCard } from '@/components/workspaces/PersonalWorkspaceCard'
@@ -63,7 +63,7 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
     respond,
   } = useMyInvitations(user)
   const { projects: sharedProjects } = useClientProjects(user)
-  const router = useRouter()
+  const openPage = useOpenPage()
   const [creating, setCreating] = useState(false)
   const [rejecting, setRejecting] = useState<WorkspaceInvitation | null>(null)
   const [respondingId, setRespondingId] = useState<string | null>(null)
@@ -149,7 +149,7 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
       return
     }
     if (invitation.role === 'client' && invitation.projectId) {
-      router.push(`/projects/${invitation.projectId}`)
+      openPage(`/projects/${invitation.projectId}`)
       return
     }
     showSuccessToast(

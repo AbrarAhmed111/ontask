@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { MessageSquare, Pencil } from 'lucide-react'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import { JobTitle } from '@/components/members/JobTitle'
 import { MemberStatusLine } from '@/components/members/MemberStatusLine'
 import { STATE_LABELS } from '@/components/planning/PeopleOnTask'
@@ -59,7 +59,7 @@ export function MemberProfile({
     updateMyName,
     updateMemberAvailability,
   } = useWorkspaceDetail()
-  const router = useRouter()
+  const openPage = useOpenPage()
   const now = useNow(30_000)
   const [editingHours, setEditingHours] = useState(false)
 
@@ -184,7 +184,7 @@ export function MemberProfile({
               className="mt-2.5 w-full justify-center"
               onClick={() => {
                 onClose()
-                router.push(`${base}/messages?with=${member.userId}`)
+                openPage(`${base}/messages?with=${member.userId}`)
               }}
             >
               <MessageSquare size={14} /> Message

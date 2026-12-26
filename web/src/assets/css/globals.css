@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The line at the top while a page is on its way. Not for one that opens at
+   once. */
+@keyframes navigationProgress {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+.navigation-outline {
+  animation: fadeIn 100ms 60ms ease-out backwards;
+}
+.navigation-progress {
+  animation: fadeIn 100ms 100ms ease-out backwards;
+}
+.navigation-progress > div {
+  transform-origin: left;
+  animation: navigationProgress 8s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -210,6 +231,16 @@
     a {
       touch-action: manipulation;
     }
+  }
+
+  /* Everything that can be pressed answers the press at once. Not what is
+     around it: a button in a card dims alone. */
+  :where(button, a[href], summary, [role='button']):active:not(
+      :disabled,
+      :has(:is(button, a, input, select, textarea):active)
+    ) {
+    opacity: 0.6;
+    transition-duration: 0s;
   }
 
   /* One keyboard focus ring for every control that doesn't draw its own.

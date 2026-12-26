@@ -6,6 +6,7 @@ import { fakeSupabase, stubBrowser } from '@/test/fakeSupabase'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+vi.mock('@/lib/navigation/pending', () => ({ navigationStarted: vi.fn() }))
 vi.mock('next/link', () => ({
   default: ({ prefetch: _, ...props }: Record<string, unknown>) => (
     <a {...props} />

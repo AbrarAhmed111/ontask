@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
   FolderKanban,
@@ -10,6 +9,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import {
   HealthBadge,
   PrivateBadge,
@@ -61,7 +61,7 @@ const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as ProjectStatus[]).map(
 // One project in full: how far it is, what is said about it, who is on it, who
 // follows it from outside, and its files.
 export function ProjectPageClient({ projectId }: { projectId: string }) {
-  const router = useRouter()
+  const openPage = useOpenPage()
   const {
     workspaceId,
     workspace,
@@ -354,7 +354,7 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
             void list.remove(projectId).then(result => {
               if (result.success) {
                 showSuccessToast('Project deleted.')
-                router.push(`${base}/projects`)
+                openPage(`${base}/projects`)
               } else showErrorToast(result.error)
             })
           }}

@@ -113,6 +113,7 @@ export function PhoneTabBar({
         <div className="grid flex-1 place-items-center">
           <Link
             href={`${base}/tasks?new`}
+            prefetch
             aria-label="New task"
             className="grid h-11 w-12 place-items-center rounded-2xl bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm transition active:scale-95"
           >

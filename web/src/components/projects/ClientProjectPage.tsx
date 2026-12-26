@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
   ChevronDown,
@@ -12,6 +11,7 @@ import {
   Target,
   Users,
 } from 'lucide-react'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import { WorkspacePageShell } from '@/components/layout/WorkspacePageShell'
 import { ClientChat, ClientInboxLink } from '@/components/messages/ClientChat'
 import { HealthBadge, StatusBadge } from '@/components/projects/ProjectBadges'
@@ -155,7 +155,7 @@ function SharedProject({
   projectId: string
   user: AuthUser
 }) {
-  const router = useRouter()
+  const openPage = useOpenPage()
   const { project, failed, leave } = useClientProject(projectId, user)
   const feed = useProjectPosts(projectId, user)
   const [leaving, setLeaving] = useState(false)
@@ -341,7 +341,7 @@ function SharedProject({
           onConfirm={() => {
             setLeaving(false)
             void leave().then(result => {
-              if (result.success) router.push('/workspaces')
+              if (result.success) openPage('/workspaces')
               else showErrorToast(result.error)
             })
           }}

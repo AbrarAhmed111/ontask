@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { CirclePlus, FolderKanban } from 'lucide-react'
+import { useOpenPage } from '@/hooks/useOpenPage'
 import {
   HealthBadge,
   PrivateBadge,
@@ -138,7 +138,7 @@ function ProjectCard({
 }
 
 export function ProjectsPageClient() {
-  const router = useRouter()
+  const openPage = useOpenPage()
   const { workspaceId, workspace, user, members, can, isPersonal } =
     useWorkspaceDetail()
   const [shown, setShown] = useUrlChoice<Shown>('show', [
@@ -257,7 +257,7 @@ export function ProjectsPageClient() {
             const result = await list.create(values)
             if (result.success) {
               showSuccessToast('Project created.')
-              router.push(`${base}/${result.id}`)
+              openPage(`${base}/${result.id}`)
             }
             return result
           }}
