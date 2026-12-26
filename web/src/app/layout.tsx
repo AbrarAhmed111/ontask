@@ -41,7 +41,12 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <AppearanceSync />
         <AppBridge />
         <ReduxProvider>
-          <Toaster position="bottom-right" reverseOrder={false} />
+          <Toaster
+            position="bottom-right"
+            reverseOrder={false}
+            // Above the round button of the messages.
+            containerStyle={{ bottom: 76 }}
+          />
           {children}
           <OfflineNotice />
         </ReduxProvider>

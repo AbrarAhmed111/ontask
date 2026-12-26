@@ -1,6 +1,13 @@
-// Conversations between the members of a workspace
-// (supabase/migrations/20261229120000_messaging.sql). Only those in one can
-// read it, so everything here is about the signed-in person's own.
+// Conversations between the members of a workspace and their clients
+// (supabase/migrations/20261229120000_messaging.sql, 20270102120000_chat.sql).
+// Only those in one can read it, so everything here is about the signed-in
+// person's own.
+import type { ChatFile, FileRow, LocalFile } from '@/lib/messages/files'
+import { rowToFile } from '@/lib/messages/files'
+
+export type PersonKind = 'member' | 'client'
+export type Notify = 'all' | 'mentions' | 'none'
+export type Who = 'everyone' | 'admins'
 
 export type ConversationPerson = {
   userId: string
@@ -11,12 +18,19 @@ export type ConversationPerson = {
   // False once they left the workspace: a direct message with them can be read,
   // not continued.
   inWorkspace: boolean
+  // Null once they left.
+  kind: PersonKind | null
+  isAdmin: boolean
 }
 
 export type Conversation = {
   id: string
   kind: 'direct' | 'group'
   name: string | null
+  description: string | null
+  avatarPath: string | null
+  // The one everybody in the workspace is in.
+  isGeneral: boolean
   createdBy: string | null
   createdAt: string
   lastMessageAt: string | null
@@ -27,8 +41,24 @@ export type Conversation = {
     deleted: boolean
   } | null
   unread: number
+  unreadMentions: number
   lastReadAt: string
   muted: boolean
+  notify: Notify
+  pinned: boolean
+  archived: boolean
+  posting: Who
+  adding: Who
+  editing: Who
+  // What the signed-in person may do in it.
+  isAdmin: boolean
+  canWrite: boolean
+  canAdd: boolean
+  canEdit: boolean
+  // They blocked the other person.
+  blocked: boolean
+  peopleCount: number
+  // Of a large group the first 30; the rest is read when it is opened.
   people: ConversationPerson[]
 }
 
@@ -36,6 +66,9 @@ export type ConversationRow = {
   id: string
   kind: 'direct' | 'group'
   name: string | null
+  description: string | null
+  avatar_path: string | null
+  is_general: boolean
   created_by: string | null
   created_at: string
   last_message_at: string | null
@@ -46,24 +79,53 @@ export type ConversationRow = {
     deleted: boolean
   } | null
   unread: number
+  unread_mentions: number
   last_read_at: string
   muted: boolean
-  people:
-    | {
-        user_id: string
-        full_name: string | null
-        email: string | null
-        avatar_url: string | null
-        last_read_at: string
-        in_workspace: boolean
-      }[]
-    | null
+  notify: Notify
+  pinned: boolean
+  archived: boolean
+  posting: Who
+  adding: Who
+  editing: Who
+  is_admin: boolean
+  can_write: boolean
+  can_add: boolean
+  can_edit: boolean
+  blocked: boolean
+  people_count: number
+  people: PersonRow[] | null
 }
+
+export type PersonRow = {
+  user_id: string
+  full_name: string | null
+  email: string | null
+  avatar_url: string | null
+  last_read_at: string
+  in_workspace: boolean
+  kind: PersonKind | null
+  role: 'admin' | 'member'
+}
+
+export const rowToPerson = (person: PersonRow): ConversationPerson => ({
+  userId: person.user_id,
+  fullName: person.full_name,
+  email: person.email,
+  avatarUrl: person.avatar_url,
+  lastReadAt: person.last_read_at,
+  inWorkspace: person.in_workspace,
+  kind: person.kind,
+  isAdmin: person.role === 'admin',
+})
 
 export const rowToConversation = (row: ConversationRow): Conversation => ({
   id: row.id,
   kind: row.kind,
   name: row.name,
+  description: row.description,
+  avatarPath: row.avatar_path,
+  isGeneral: row.is_general,
   createdBy: row.created_by,
   createdAt: row.created_at,
   lastMessageAt: row.last_message_at,
@@ -75,19 +137,26 @@ export const rowToConversation = (row: ConversationRow): Conversation => ({
   },
   unread: row.unread,
   lastReadAt: row.last_read_at,
+  unreadMentions: row.unread_mentions,
   muted: row.muted,
-  people: (row.people ?? []).map(person => ({
-    userId: person.user_id,
-    fullName: person.full_name,
-    email: person.email,
-    avatarUrl: person.avatar_url,
-    lastReadAt: person.last_read_at,
-    inWorkspace: person.in_workspace,
-  })),
+  notify: row.notify,
+  pinned: row.pinned,
+  archived: row.archived,
+  posting: row.posting,
+  adding: row.adding,
+  editing: row.editing,
+  isAdmin: row.is_admin,
+  canWrite: row.can_write,
+  canAdd: row.can_add,
+  canEdit: row.can_edit,
+  blocked: row.blocked,
+  peopleCount: row.people_count,
+  people: (row.people ?? []).map(rowToPerson),
 })
 
 export type Message = {
   id: string
+  conversationId: string
   authorId: string | null
   authorName: string
   kind: 'text' | 'info'
@@ -95,12 +164,28 @@ export type Message = {
   createdAt: string
   editedAt: string | null
   deletedAt: string | null
+  replyToId: string | null
+  // Set for what is written in a thread; it is not in the conversation itself.
+  threadRootId: string | null
+  replyCount: number
+  lastReplyAt: string | null
+  mentions: string[]
+  mentionsAll: boolean
+  // Who reacted, by emoji.
+  reactions: Record<string, string[]>
+  files: ChatFile[]
+  forwarded: boolean
+  pinnedAt: string | null
   // Only for one's own that the server has not confirmed.
   state?: 'sending' | 'failed'
+  // Its files, while they are on their way.
+  uploads?: LocalFile[]
+  problem?: string
 }
 
 export type MessageRow = {
   id: string
+  conversation_id: string
   author_id: string | null
   author_name: string
   kind: 'text' | 'info'
@@ -108,10 +193,24 @@ export type MessageRow = {
   created_at: string
   edited_at: string | null
   deleted_at: string | null
+  reply_to_id: string | null
+  thread_root_id: string | null
+  reply_count: number
+  last_reply_at: string | null
+  mentions: string[] | null
+  mentions_all: boolean
+  reactions: Record<string, string[]> | null
+  attachments: FileRow[] | null
+  forwarded: boolean
+  pinned_at: string | null
 }
+
+export const MESSAGE_COLUMNS =
+  'id, conversation_id, author_id, author_name, kind, body, created_at, edited_at, deleted_at, reply_to_id, thread_root_id, reply_count, last_reply_at, mentions, mentions_all, reactions, attachments, forwarded, pinned_at'
 
 export const rowToMessage = (row: MessageRow): Message => ({
   id: row.id,
+  conversationId: row.conversation_id,
   authorId: row.author_id,
   authorName: row.author_name,
   kind: row.kind,
@@ -119,12 +218,27 @@ export const rowToMessage = (row: MessageRow): Message => ({
   createdAt: row.created_at,
   editedAt: row.edited_at,
   deletedAt: row.deleted_at,
+  replyToId: row.reply_to_id,
+  threadRootId: row.thread_root_id,
+  replyCount: row.reply_count,
+  lastReplyAt: row.last_reply_at,
+  mentions: row.mentions ?? [],
+  mentionsAll: row.mentions_all,
+  reactions: row.reactions ?? {},
+  files: (row.attachments ?? []).map(rowToFile),
+  forwarded: row.forwarded,
+  pinnedAt: row.pinned_at,
 })
 
 export const MAX_MESSAGE = 4000
 
-export const nameOf = (person: ConversationPerson) =>
-  person.fullName || person.email || 'Former member'
+// A client's address is not given out, so there may be no more than the name.
+export const nameOf = (person: {
+  fullName: string | null
+  email: string | null
+  kind?: PersonKind | null
+}) =>
+  person.fullName || person.email || (person.kind ? 'Someone' : 'Former member')
 
 // The other half of a direct conversation; nobody once their account is gone.
 export const otherPerson = (conversation: Conversation, meId: string) =>
@@ -141,9 +255,55 @@ export function conversationTitle(
   return other ? nameOf(other) : 'Former member'
 }
 
-export const mayWriteIn = (conversation: Conversation, meId: string) =>
-  conversation.kind === 'group' ||
-  Boolean(otherPerson(conversation, meId)?.inWorkspace)
+// Why nothing can be written here, for the place where the field would be.
+export function whyReadOnly(
+  conversation: Conversation,
+  meId: string,
+): string | null {
+  if (conversation.canWrite) return null
+  if (conversation.kind === 'group')
+    return conversation.posting === 'admins' && !conversation.isAdmin
+      ? 'Only administrators write here.'
+      : 'Nobody of the workspace is left in this group.'
+  const title = conversationTitle(conversation, meId)
+  if (conversation.blocked) return `You blocked ${title}.`
+  return `You can’t write to ${title} any more.`
+}
+
+// With a client in it, so that nobody forgets who reads along.
+export const hasClients = (conversation: Conversation) =>
+  conversation.people.some(person => person.kind === 'client')
+
+export type InboxFilter =
+  'all' | 'unread' | 'direct' | 'groups' | 'clients' | 'pinned' | 'archived'
+
+export function filterConversations(
+  conversations: Conversation[],
+  filter: InboxFilter,
+): Conversation[] {
+  if (filter === 'archived') return conversations.filter(c => c.archived)
+  const here = conversations.filter(c => !c.archived)
+  switch (filter) {
+    case 'unread':
+      return here.filter(c => c.unread > 0)
+    case 'direct':
+      return here.filter(c => c.kind === 'direct')
+    case 'groups':
+      return here.filter(c => c.kind === 'group')
+    case 'clients':
+      return here.filter(hasClients)
+    case 'pinned':
+      return here.filter(c => c.pinned)
+    default:
+      return here
+  }
+}
+
+// Pinned ones first; the server has them by their last message.
+export const pinnedFirst = (conversations: Conversation[]) => [
+  ...conversations.filter(c => c.pinned),
+  ...conversations.filter(c => !c.pinned),
+]
 
 // The line under a conversation's name in the list.
 export function conversationPreview(
@@ -152,7 +312,7 @@ export function conversationPreview(
 ): string {
   const last = conversation.lastMessage
   if (!last) return 'No messages yet'
-  const text = last.deleted ? 'Message deleted' : last.body.replace(/\s+/g, ' ')
+  const text = last.deleted ? 'Message deleted' : last.body
   if (last.authorId === meId) return `You: ${text}`
   return conversation.kind === 'group'
     ? `${last.authorName.split(' ')[0]}: ${text}`
@@ -180,9 +340,20 @@ export function searchConversations(
   })
 }
 
-// Muted ones wait without asking for attention.
+// Muted ones wait without asking for attention; of the ones that only tell of
+// mentions, those are what counts.
+const waitingIn = (conversation: Conversation) =>
+  conversation.notify === 'none'
+    ? 0
+    : conversation.notify === 'mentions'
+      ? conversation.unreadMentions
+      : conversation.unread
+
 export const unreadConversations = (conversations: Conversation[]) =>
-  conversations.filter(c => c.unread > 0 && !c.muted).length
+  conversations.filter(c => waitingIn(c) > 0).length
+
+export const unreadMessages = (conversations: Conversation[]) =>
+  conversations.reduce((sum, c) => sum + waitingIn(c), 0)
 
 const dayKey = (at: Date) =>
   `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`
@@ -284,6 +455,8 @@ export function seenLabel(
   meId: string,
 ): string | null {
   const last = messages.filter(m => m.kind === 'text').at(-1)
+  // Of a large group not everybody is known here.
+  if (conversation.people.length < conversation.peopleCount) return null
   if (!last || last.authorId !== meId || last.state || last.deletedAt)
     return null
   const sentAt = Date.parse(last.createdAt)
@@ -294,29 +467,4 @@ export function seenLabel(
   return seen.length === others.length
     ? 'Seen by everyone'
     : `Seen by ${seen.map(p => nameOf(p).split(' ')[0]).join(', ')}`
-}
-
-export type TextPart = { text: string; href?: string }
-
-const LINK = /https?:\/\/[^\s<>"']+/gi
-// What usually belongs to the sentence around a link and not to the link.
-const TRAILING = /[.,;:!?)\]}]+$/
-
-// A message is plain text; only web addresses in it become links.
-export function linkParts(text: string): TextPart[] {
-  const parts: TextPart[] = []
-  let from = 0
-  for (const match of text.matchAll(LINK)) {
-    let link = match[0]
-    const tail = link.match(TRAILING)?.[0] ?? ''
-    // Keeps the bracket of an address that has one of its own: …/Name_(thing)
-    if (tail && !(tail === ')' && link.includes('(')))
-      link = link.slice(0, -tail.length)
-    if (!/^https?:\/\/[^/]/i.test(link)) continue
-    if (match.index > from) parts.push({ text: text.slice(from, match.index) })
-    parts.push({ text: link, href: link })
-    from = match.index + link.length
-  }
-  if (from < text.length) parts.push({ text: text.slice(from) })
-  return parts
 }
