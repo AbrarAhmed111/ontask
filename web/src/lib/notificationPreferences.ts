@@ -129,13 +129,13 @@ export const NOTIFICATION_PREFERENCE_GROUPS: {
         key: 'messages',
         title: 'Messages',
         description:
-          'When someone writes to you or in a group you’re in. A single conversation can be muted instead.',
+          'When someone writes to you, answers you, or adds you to a group. A single conversation can be muted instead.',
       },
       {
         key: 'mentions',
         title: 'Mentions',
         description:
-          'When you’re named in a blocker or tagged in a Daily Update.',
+          'When you’re named in a message, a blocker or a Daily Update.',
       },
       {
         key: 'blockers_resolved',

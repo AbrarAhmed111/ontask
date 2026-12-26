@@ -65,8 +65,22 @@ export function notificationHref(
     return notification.entityId
       ? `${base}/events?event=${encodeURIComponent(notification.entityId)}`
       : `${base}/events`
-  if (notification.entityType === 'conversation' && notification.entityId)
-    return `${base}/messages?c=${encodeURIComponent(notification.entityId)}`
+  if (notification.entityType === 'conversation' && notification.entityId) {
+    const { messageId, projectId } = notification.metadata ?? {}
+    // One that is about a certain message goes to it.
+    const isAboutOne =
+      notification.notificationType === 'message_mention' ||
+      notification.notificationType === 'message_reply'
+    const query = `?c=${encodeURIComponent(notification.entityId)}${
+      isAboutOne && typeof messageId === 'string'
+        ? `&m=${encodeURIComponent(messageId)}`
+        : ''
+    }`
+    // A client has no way into the workspace; they read it with their project.
+    return notification.workspaceSlug || typeof projectId !== 'string'
+      ? `${base}/messages${query}`
+      : `/projects/${encodeURIComponent(projectId)}/messages${query}`
+  }
   if (notification.entityType === 'project' && notification.entityId) {
     const project = `projects/${encodeURIComponent(notification.entityId)}`
     // A client has no way into the workspace; their page is their own.
@@ -123,7 +137,11 @@ export function rowToNotification(
   const workspace = Array.isArray(row.workspaces)
     ? row.workspaces[0]
     : row.workspaces
-  if (!workspace && row.entity_type !== 'project') return null
+  const isForClient =
+    row.entity_type === 'project' ||
+    (row.entity_type === 'conversation' &&
+      typeof row.metadata?.projectId === 'string')
+  if (!workspace && !isForClient) return null
   if (!workspace)
     return {
       ...fromRow(row),

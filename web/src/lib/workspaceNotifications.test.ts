@@ -220,6 +220,40 @@ describe('notificationHref', () => {
     ).toBe('/workspaces/team-alpha/messages?c=c-7')
   })
 
+  it('goes to the very message when somebody was named or answered', () => {
+    const about = (notificationType: 'message_mention' | 'message_received') =>
+      notificationHref(
+        notification({
+          entityType: 'conversation',
+          entityId: 'c-7',
+          notificationType,
+          metadata: { messageId: 'm-1' },
+        }),
+      )
+    expect(about('message_mention')).toBe(
+      '/workspaces/team-alpha/messages?c=c-7&m=m-1',
+    )
+    expect(about('message_received')).toBe(
+      '/workspaces/team-alpha/messages?c=c-7',
+    )
+  })
+
+  it('takes a client to the messages of their project', () => {
+    const forClient = row({
+      entity_type: 'conversation',
+      entity_id: 'c-7',
+      notification_type: 'message_received',
+      metadata: { projectId: 'p-1' },
+      workspaces: null,
+    })
+    const shown = rowToNotification(forClient)
+    expect(shown && notificationHref(shown)).toBe(
+      '/projects/p-1/messages?c=c-7',
+    )
+    // Without a project there is nowhere they could read it.
+    expect(rowToNotification({ ...forClient, metadata: {} })).toBeNull()
+  })
+
   it('opens just the workspace when the notification is not about a task', () => {
     expect(
       notificationHref(
