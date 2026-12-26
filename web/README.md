@@ -115,7 +115,7 @@ includes:
 | Reports with a written summary, Ask OnTask, suggested tasks  |       —        |               ✓                |            ✓            |
 | Weekly Report on Monday morning                              |       —        |             Opt-in             | ✓ (Admins can turn off) |
 | Projects, with pages for clients                             |       —        |               —                |            ✓            |
-| Messages, one to one and in groups                           |       —        |               —                |            ✓            |
+| Messages, one to one and in groups, also with clients        |       —        |               —                |            ✓            |
 | Google Calendar meetings on Today and Events                 |       —        |               ✓                |            —            |
 | Video call links on Events, files from Google Drive          |       —        |               ✓                |            ✓            |
 | Push and email alerts                                        |       —        |               ✓                |            ✓            |
@@ -356,14 +356,48 @@ refusing them; they read through one database function
 
 ### Messages
 
-- **Messages** in every Shared Workspace holds conversations between two people
-  and groups with a name and chosen people. New messages appear as they are
-  written; you can correct or delete your own.
-- **Only those in a conversation can read it**: not the Owner, not an Admin, and
-  no AI feature. Clients are not part of it. Somebody added to a group later
-  sees what is written from then on, and leaving the workspace ends access.
-- Unread conversations are marked in the sidebar and in the bell, with one entry
-  for each conversation. A conversation can be muted.
+One chat, in two places: the **Inbox** in the sidebar, with conversations on the
+left, the open one in the middle and its details on the right; and a **round
+button** in the corner of every other page of a Shared Workspace, which opens
+the same conversations in up to four small windows. The windows stay open from
+page to page; on a phone a conversation fills the screen.
+
+- **General** is there in every Shared Workspace. Everybody who joins is in it
+  and everybody who leaves is out of it, by triggers in the database. Clients
+  never are.
+- **Direct messages** are one conversation for two people, however often it is
+  started. **Groups** have a name, a description, a picture and administrators,
+  who choose who may write, add people and change the group.
+- **Messages** can be formatted, answered, continued in a thread, reacted to,
+  forwarded, pinned, saved, corrected and deleted. Up to 10 files of 50 MB each,
+  pictures and voice messages go with them. A link gets a card with the title of
+  its page. One that could not be sent says so and is sent again when the
+  connection is back.
+- **Search** covers people and messages, in one conversation or all of them, and
+  finds by author, date and what is in a message.
+- **Status**: online, away, do not disturb (for a while or until turned off) and
+  when somebody was last there. Who is writing and who has read a message shows
+  as well.
+- **Notifications** for each conversation: every message, only mentions, or
+  nothing. There is a sound, which each device can turn off, and none of it
+  while the conversation is on screen or during do not disturb.
+
+**Who can read what** is decided in the database
+([`20270102120000_chat.sql`](supabase/migrations/20270102120000_chat.sql)), by
+Row Level Security and functions, never by the app:
+
+- Only those in a conversation can read it and its files: not the Owner, not an
+  Admin, and no AI feature. Somebody added to a group later sees what is written
+  from then on. Leaving the workspace or the project ends access at once.
+- Members see each other. They see a **client** only if they are on a project
+  that the client follows, and only then can write to them or put them in a
+  group.
+- A **client** reads their messages at `/projects/<id>/messages`. They see the
+  people on their projects and those in groups they were put in, without email
+  addresses; no list of members, no other client, and no other conversation.
+- Files are in a private bucket, under the id of their conversation. A file is
+  opened by a signed address that lasts ten minutes and is given only to
+  somebody who can read its message.
 
 ### Google Calendar, Meet and Drive
 
@@ -934,7 +968,7 @@ app: without the second, the app shows only Owner and Member as before. To check
 them, run `supabase/tests/20261226120000_membership_gaps.sql` and
 `supabase/tests/20261226130000_team_access.sql` against a scratch project.
 
-Then five more, in this order, each before deploying the app that uses it:
+Then six more, in this order, each before deploying the app that uses it:
 
 | Migration                      | For                                        |
 | ------------------------------ | ------------------------------------------ |
@@ -943,13 +977,16 @@ Then five more, in this order, each before deploying the app that uses it:
 | `20261229120000_messaging.sql` | Messages                                   |
 | `20261230120000_alerts.sql`    | Push and email alerts                      |
 | `20261231120000_ai.sql`        | Summaries, Weekly Report and the assistant |
+| `20270102120000_chat.sql`      | General, clients, files and groups in chat |
 
-Each has a test of the same name in [`supabase/tests`](supabase/tests). The last
-two add the `alerts-tick` (every minute) and `weekly-reports-tick` (every 15
-minutes) `pg_cron` jobs. They call the site through the same `app_cron_config`
-row as the Daily Report, so there is nothing more to configure. **Once that row
-is set and the app is deployed, alert emails and Weekly Reports start for
-everybody who has not turned them off.**
+Each has a test of the same name in [`supabase/tests`](supabase/tests). The one
+for chat puts everybody who is already in a Shared Workspace into its General
+and makes the private `chat-files` bucket. The two before it add the
+`alerts-tick` (every minute) and `weekly-reports-tick` (every 15 minutes)
+`pg_cron` jobs. They call the site through the same `app_cron_config` row as the
+Daily Report, so there is nothing more to configure. **Once that row is set and
+the app is deployed, alert emails and Weekly Reports start for everybody who has
+not turned them off.**
 
 Start the development server:
 
