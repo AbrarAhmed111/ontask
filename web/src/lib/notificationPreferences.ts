@@ -25,6 +25,7 @@ export type NotificationPreferenceKey =
   | 'members'
   | 'daily_reports'
   | 'browser'
+  | 'email'
 
 export type NotificationPreferences = Partial<
   Record<NotificationPreferenceKey, boolean>

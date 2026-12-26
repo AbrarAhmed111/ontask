@@ -20,6 +20,11 @@ function getTransporter() {
   return transporter
 }
 
+// Whether this site sends email at all.
+export function mailerConfigured(): boolean {
+  return !!process.env.SMTP_HOST && !!process.env.SMTP_FROM_EMAIL
+}
+
 // Checks the SMTP server once per process. A failure is not remembered: the
 // next call checks again, or one bad moment would stop every later email.
 export function verifyMailer(): Promise<unknown> {

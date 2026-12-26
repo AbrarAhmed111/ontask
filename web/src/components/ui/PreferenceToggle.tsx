@@ -27,7 +27,7 @@ export function PreferenceToggle({
         checked={checked}
         disabled={disabled}
         onChange={event => onChange(event.target.checked)}
-        className="mt-0.5 h-4 w-4 accent-[var(--ws-accent,#375b4b)]"
+        className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--ws-accent,#375b4b)]"
       />
       <span>
         <span className="flex items-center gap-2 text-xs font-semibold text-ink">

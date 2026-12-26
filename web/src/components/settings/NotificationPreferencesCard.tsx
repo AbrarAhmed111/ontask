@@ -5,6 +5,7 @@ import {
   Bell,
   BellRing,
   Inbox,
+  Mail,
   ShieldCheck,
   Sparkles,
   Volume2,
@@ -104,6 +105,13 @@ export function NotificationPreferencesView({
                   </span>
                 </span>
               </div>
+              <PreferenceToggle
+                icon={Mail}
+                title="Email"
+                description="One email with what you have not read after 15 minutes: your work, dates, mentions, messages and changes to your access."
+                checked={isPreferenceEnabled(preferences, 'email')}
+                onChange={enabled => onChange('email', enabled)}
+              />
               <PreferenceToggle
                 icon={BellRing}
                 title="Browser notifications"
