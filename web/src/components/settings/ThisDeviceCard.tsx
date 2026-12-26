@@ -23,6 +23,7 @@ import { showErrorToast } from '@/lib/toast'
 
 const INSTALL_TEXT: Record<InstallState, string> = {
   installed: 'Installed. You are using it as an app.',
+  installing: 'Installing…',
   offered: 'With its own icon and window, on this phone or computer.',
   apple: 'In Safari, tap Share, then Add to Home Screen.',
   unknown: '',

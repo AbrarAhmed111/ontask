@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { Download, LoaderCircle } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { useInstall } from '@/hooks/useInstall'
 import { askToInstall } from '@/lib/alerts/install'
@@ -30,13 +30,24 @@ export function InstallButton({ className = '' }: { className?: string }) {
     <>
       <button
         type="button"
-        className={className}
+        className={`${className} disabled:cursor-default`}
+        disabled={install === 'installing'}
+        aria-live="polite"
         onClick={() => {
           if (install === 'offered') void askToInstall()
           else setShowSteps(true)
         }}
       >
-        <Download size={16} aria-hidden /> Install OnTask
+        {install === 'installing' ? (
+          <>
+            <LoaderCircle size={16} aria-hidden className="animate-spin" />
+            Installing…
+          </>
+        ) : (
+          <>
+            <Download size={16} aria-hidden /> Install OnTask
+          </>
+        )}
       </button>
       {showSteps && (
         <Modal title="Install OnTask" onClose={() => setShowSteps(false)}>

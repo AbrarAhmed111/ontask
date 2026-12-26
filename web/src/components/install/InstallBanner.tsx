@@ -11,7 +11,7 @@ import { installHidden, hideInstall } from '@/lib/alerts/installNotice'
 // Only where installing is known to work, and until somebody says no. Settings
 // keeps the way to do it later.
 export const showsBanner = (install: InstallState, hidden: boolean) =>
-  !hidden && (install === 'offered' || install === 'apple')
+  !hidden && ['offered', 'installing', 'apple'].includes(install)
 
 export function InstallBanner() {
   const install = useInstall()
