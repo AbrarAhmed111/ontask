@@ -13,6 +13,7 @@ import {
   Play,
   UserPlus,
 } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
@@ -199,7 +200,11 @@ function MemberChip({
 }) {
   const firstName = (member.fullName || member.email || 'Member').split(' ')[0]
   return (
-    <div className="flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5">
+    <PersonButton
+      userId={member.userId}
+      name={member.fullName || member.email || 'Member'}
+      className="flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 hover:bg-slate-100"
+    >
       <MemberAvatar
         member={member}
         online={online}
@@ -213,7 +218,7 @@ function MemberChip({
       >
         {firstName}
       </span>
-    </div>
+    </PersonButton>
   )
 }
 
@@ -382,12 +387,9 @@ export function WorkspaceShell({
             </div>
 
             {showMembers && (
-              <button
-                type="button"
+              <div
                 {...tourAnchor('workspace-members')}
-                onClick={() => onSectionChange('members')}
-                aria-label="View all members"
-                className={`absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full border bg-surface/60 px-2 py-1.5 shadow-sm transition hover:border-[var(--ws-accent,#375b4b)] hover:bg-surface/90 lg:flex ${
+                className={`absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full border bg-surface/60 px-2 py-1.5 shadow-sm transition lg:flex ${
                   allMembersWorking
                     ? 'border-[var(--ws-accent,#375b4b)]'
                     : 'border-line'
@@ -403,42 +405,53 @@ export function WorkspaceShell({
                   />
                 ))}
                 {headerOverflow > 0 && (
-                  <span className="ml-1 shrink-0 rounded-full bg-[var(--ws-accent,#375b4b)] px-2.5 py-1.5 text-[11px] font-bold text-on-accent">
+                  <button
+                    type="button"
+                    onClick={() => onSectionChange('members')}
+                    aria-label="View all members"
+                    className="ml-1 shrink-0 rounded-full bg-[var(--ws-accent,#375b4b)] px-2.5 py-1.5 text-[11px] font-bold text-on-accent transition hover:opacity-90"
+                  >
                     +{headerOverflow} more
-                  </span>
+                  </button>
                 )}
-              </button>
+              </div>
             )}
 
             <div className="ml-auto flex shrink-0 items-center sm:gap-2.5">
               {showMembers && (
-                <button
-                  type="button"
+                <div
                   {...tourAnchor('workspace-members')}
-                  onClick={() => onSectionChange('members')}
-                  aria-label="View all members"
-                  className="hidden items-center rounded-full transition hover:opacity-80 sm:flex lg:hidden"
+                  className="hidden items-center rounded-full sm:flex lg:hidden"
                 >
                   <div className="flex -space-x-2">
                     {compactPreview.map(member => (
-                      <MemberAvatar
+                      <PersonButton
                         key={member.id}
-                        member={member}
-                        online={onlineUserIds.has(member.userId)}
-                        session={workSessionsByUserId.get(member.userId)}
-                        activeTask={activeTasksByUserId.get(member.userId)}
-                      />
+                        userId={member.userId}
+                        name={member.fullName || member.email || 'Member'}
+                        className="flex rounded-full"
+                      >
+                        <MemberAvatar
+                          member={member}
+                          online={onlineUserIds.has(member.userId)}
+                          session={workSessionsByUserId.get(member.userId)}
+                          activeTask={activeTasksByUserId.get(member.userId)}
+                        />
+                      </PersonButton>
                     ))}
                   </div>
                   {compactOverflow > 0 && (
-                    <span
+                    <button
+                      type="button"
+                      onClick={() => onSectionChange('members')}
+                      aria-label="View all members"
                       title={`${compactOverflow} more ${compactOverflow === 1 ? 'member' : 'members'}`}
                       className="-ml-2 grid h-8 w-8 place-items-center rounded-full border-2 border-paper bg-slate-200 font-mono text-[10px] font-bold text-muted"
                     >
                       &hellip;
-                    </span>
+                    </button>
                   )}
-                </button>
+                </div>
               )}
               {workspaceTime && (
                 <div

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react'
 import { Crown, Loader2, Pencil, UserPlus, Users } from 'lucide-react'
 import { personName } from '@/components/planning/PeopleOnTask'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { SettingsCard } from '@/components/settings/SettingsCard'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -180,13 +181,22 @@ export function ProjectPeople({
           const load = workload.find(l => l.userId === person.userId)
           return (
             <li key={person.userId} className="flex items-center gap-3 py-3">
-              <Avatar
-                person={member ?? {}}
-                className="h-8 w-8 shrink-0 text-xs"
-              />
+              <PersonButton
+                userId={member?.userId}
+                name={personName(member)}
+                className="shrink-0 rounded-full"
+              >
+                <Avatar person={member ?? {}} className="h-8 w-8 text-xs" />
+              </PersonButton>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                  <span className="truncate">{personName(member)}</span>
+                  <PersonButton
+                    userId={member?.userId}
+                    name={personName(member)}
+                    className="truncate"
+                  >
+                    {personName(member)}
+                  </PersonButton>
                   {person.isLead && (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-[10px] font-bold text-[var(--ws-accent,#375b4b)]">
                       <Crown size={10} aria-hidden /> Lead

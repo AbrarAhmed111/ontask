@@ -25,6 +25,7 @@ import { FloatingPanel } from '@/components/messages/FloatingPanel'
 import { FoundMessages } from '@/components/messages/FoundMessages'
 import { MessageAttachments } from '@/components/messages/MessageAttachments'
 import { PeoplePicker } from '@/components/messages/PeoplePicker'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
@@ -143,10 +144,18 @@ function PersonRow({
     : []
   return (
     <li className="flex items-center gap-2.5 py-1.5">
-      <PersonFace person={person} className="h-7 w-7 text-[10px]" />
+      <PersonButton
+        userId={person.userId}
+        name={nameOf(person)}
+        className="shrink-0 rounded-full"
+      >
+        <PersonFace person={person} className="block h-7 w-7 text-[10px]" />
+      </PersonButton>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold text-ink">
-          {nameOf(person)}
+          <PersonButton userId={person.userId} name={nameOf(person)}>
+            {nameOf(person)}
+          </PersonButton>
           {isMe && <span className="ml-1 font-normal text-muted">(you)</span>}
         </span>
         <span className="block truncate text-[10px] text-muted">

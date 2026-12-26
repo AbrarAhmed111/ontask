@@ -18,6 +18,7 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import type {
@@ -252,14 +253,16 @@ export function IdeaCard({
             {creditedMembers.length > 0 ? (
               <div className="flex items-center gap-1">
                 {creditedMembers.map(m => (
-                  <span
+                  <PersonButton
                     key={m.userId}
+                    userId={m.userId}
+                    name={m.fullName || m.email || 'Member'}
                     title={m.fullName || m.email || 'Member'}
                     className="inline-flex items-center gap-1 rounded-full bg-paper px-2 py-0.5 text-[11px] font-medium text-ink border border-line"
                   >
                     <Avatar person={m} className="h-3.5 w-3.5" />
                     {m.fullName?.split(' ')[0] || m.email?.split('@')[0]}
-                  </span>
+                  </PersonButton>
                 ))}
               </div>
             ) : (
@@ -271,9 +274,14 @@ export function IdeaCard({
           <div className="flex items-center gap-1.5 text-[11px]">
             <span>
               Added by{' '}
-              {creator?.fullName?.split(' ')[0] ||
-                creator?.email?.split('@')[0] ||
-                'Unknown'}
+              <PersonButton
+                userId={creator?.userId}
+                name={creator?.fullName || creator?.email || 'Member'}
+              >
+                {creator?.fullName?.split(' ')[0] ||
+                  creator?.email?.split('@')[0] ||
+                  'Unknown'}
+              </PersonButton>
             </span>
             <span>·</span>
             <span>{createdDateStr}</span>

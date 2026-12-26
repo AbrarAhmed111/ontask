@@ -12,6 +12,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { NamedLink, ReferencedText } from '@/components/ai/ReferencedText'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -222,14 +223,22 @@ function MemberWorkCard({
     <article className="rounded-xl border border-line/70 bg-paper/60 p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar
-            person={profile}
+          <PersonButton
+            userId={member.user_id}
+            name={profile.fullName}
             title={profile.fullName}
-            className="h-9 w-9 shrink-0 text-sm shadow-sm ring-2 ring-surface"
-          />
+            className="shrink-0 rounded-full"
+          >
+            <Avatar
+              person={profile}
+              className="h-9 w-9 text-sm shadow-sm ring-2 ring-surface"
+            />
+          </PersonButton>
           <div className="min-w-0">
             <h4 className="truncate text-sm font-bold text-ink">
-              {profile.fullName}
+              <PersonButton userId={member.user_id} name={profile.fullName}>
+                {profile.fullName}
+              </PersonButton>
             </h4>
             <p className="text-[11px] text-muted">Member report</p>
           </div>

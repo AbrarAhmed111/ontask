@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import { Check, ChevronDown, UserRound, X } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import type { MayAssign } from '@/lib/access'
@@ -22,24 +23,50 @@ function AssigneeAvatar({ member }: { member?: WorkspaceMember }) {
   return <Avatar person={member} className={AVATAR_CLASS} />
 }
 
-function AssigneeStack({ members }: { members: WorkspaceMember[] }) {
+function AssigneeStack({
+  members,
+  opensProfiles = false,
+}: {
+  members: WorkspaceMember[]
+  opensProfiles?: boolean
+}) {
+  const face = (member: WorkspaceMember, avatar: ReactNode) => {
+    const name = member.fullName || member.email || 'Member'
+    return opensProfiles ? (
+      <PersonButton
+        key={member.userId}
+        userId={member.userId}
+        name={name}
+        title={name}
+        className="shrink-0 rounded-full"
+      >
+        {avatar}
+      </PersonButton>
+    ) : (
+      <span key={member.userId} title={name} className="shrink-0">
+        {avatar}
+      </span>
+    )
+  }
   const shown = members.slice(0, 3)
   const overflow = members.length - shown.length
 
   if (members.length === 0) return <AssigneeAvatar />
-  if (members.length === 1) return <AssigneeAvatar member={members[0]} />
+  if (members.length === 1)
+    return face(members[0], <AssigneeAvatar member={members[0]} />)
 
   return (
     <span className="flex shrink-0 items-center pl-0.5">
       <span className="flex -space-x-1.5">
-        {shown.map(member => (
-          <Avatar
-            key={member.userId}
-            person={member}
-            title={member.fullName || member.email || 'Member'}
-            className="h-[22px] w-[22px] border-2 border-surface text-[8px]"
-          />
-        ))}
+        {shown.map(member =>
+          face(
+            member,
+            <Avatar
+              person={member}
+              className="h-[22px] w-[22px] border-2 border-surface text-[8px]"
+            />,
+          ),
+        )}
       </span>
       {overflow > 0 && (
         <span className="-ml-1.5 grid h-[22px] w-[22px] place-items-center rounded-full border-2 border-surface bg-slate-200 font-mono text-[8px] font-bold text-muted">
@@ -122,7 +149,7 @@ export function AssigneePicker({
         title={names}
         className="flex items-center gap-1.5 rounded-full border border-line/70 py-1 pl-1 pr-2.5"
       >
-        <AssigneeStack members={selectedAssignees} />
+        <AssigneeStack members={selectedAssignees} opensProfiles />
         <span className="max-w-[90px] truncate text-[11px] font-semibold text-ink">
           {label}
         </span>
@@ -141,27 +168,34 @@ export function AssigneePicker({
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={() =>
-          setOpen(current => {
-            if (!current) setDraftSelectedIds(propSelectedIds)
-            return !current
-          })
-        }
-        aria-label="Change assignee"
+      <div
         title={names}
-        className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)]"
+        className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 pl-1 transition hover:border-[var(--ws-accent,#375b4b)]"
       >
-        <AssigneeStack members={selectedAssignees} />
-        <span className="max-w-[90px] truncate text-[11px] font-semibold text-ink">
-          {label}
-        </span>
-        <ChevronDown
-          size={12}
-          className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
+        {selectedAssignees.length > 0 && (
+          <AssigneeStack members={selectedAssignees} opensProfiles />
+        )}
+        <button
+          type="button"
+          onClick={() =>
+            setOpen(current => {
+              if (!current) setDraftSelectedIds(propSelectedIds)
+              return !current
+            })
+          }
+          aria-label="Change assignee"
+          className="flex min-h-[30px] items-center gap-1.5 rounded-full py-1 pr-2"
+        >
+          {selectedAssignees.length === 0 && <AssigneeAvatar />}
+          <span className="max-w-[90px] truncate text-[11px] font-semibold text-ink">
+            {label}
+          </span>
+          <ChevronDown
+            size={12}
+            className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
       {open && (
         <DropdownPanel
           onClose={() => setOpen(false)}

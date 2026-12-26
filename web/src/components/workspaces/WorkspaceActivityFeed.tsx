@@ -1,3 +1,4 @@
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { WorkspaceMember } from '@/types/workspace'
 import { ActivityEvent } from '@/hooks/useWorkspaceActivity'
 import { timeAgo } from '@/lib/time'
@@ -206,13 +207,24 @@ export function WorkspaceActivityFeed({
       {events.map(event => {
         const actor = members.find(member => member.userId === event.actorId)
         const actorName = actor?.fullName || actor?.email || 'Someone'
+        const sentence = describeEvent(event, actorName)
+        const startsWithActor = actor && sentence.startsWith(actorName)
         return (
           <div
             key={event.id}
             className="flex items-center justify-between gap-3 px-5 py-3 animate-[slideInFade_260ms_ease-out]"
           >
             <p className="text-xs leading-5 text-ink">
-              {describeEvent(event, actorName)}
+              {startsWithActor ? (
+                <>
+                  <PersonButton userId={actor.userId} name={actorName}>
+                    {actorName}
+                  </PersonButton>
+                  {sentence.slice(actorName.length)}
+                </>
+              ) : (
+                sentence
+              )}
             </p>
             <span className="shrink-0 text-[10px] text-muted">
               {timeAgo(event.createdAt)}

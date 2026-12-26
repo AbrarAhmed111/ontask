@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Link2, MessageSquare } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import { Avatar } from '@/components/ui/Avatar'
 import { WorkspaceTaskCard } from '@/components/workspaces/WorkspaceTaskCard'
@@ -23,12 +24,18 @@ function AssigneeStack({ members }: { members: WorkspaceMember[] }) {
     <div className="flex shrink-0 items-center">
       <div className="flex -space-x-1.5">
         {shown.map(member => (
-          <Avatar
+          <PersonButton
             key={member.userId}
-            person={member}
+            userId={member.userId}
+            name={member.fullName || member.email || 'Member'}
             title={member.fullName || member.email || 'Member'}
-            className="h-5 w-5 border-2 border-panel text-[8px]"
-          />
+            className="rounded-full"
+          >
+            <Avatar
+              person={member}
+              className="h-5 w-5 border-2 border-panel text-[8px]"
+            />
+          </PersonButton>
         ))}
       </div>
       {overflow > 0 && (

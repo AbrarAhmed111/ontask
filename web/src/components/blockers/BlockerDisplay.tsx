@@ -1,4 +1,5 @@
 import { OctagonAlert, Pencil } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { blockerResolvers } from '@/lib/tasks/blockerPermissions'
@@ -62,8 +63,10 @@ export function BlockerDisplay({
             Waiting on
           </span>
           {mentioned.map(member => (
-            <span
+            <PersonButton
               key={member.userId}
+              userId={member.userId}
+              name={mentionLabel(member)}
               className="flex items-center gap-1 rounded-full border border-line bg-surface/70 py-0.5 pl-0.5 pr-2"
             >
               <Avatar
@@ -73,7 +76,7 @@ export function BlockerDisplay({
               <span className="max-w-[140px] truncate text-[11px] font-semibold text-ink">
                 {mentionLabel(member)}
               </span>
-            </span>
+            </PersonButton>
           ))}
         </div>
       )}

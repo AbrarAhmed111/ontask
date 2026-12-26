@@ -1,6 +1,7 @@
 import { ReactNode } from 'react'
 import Link from 'next/link'
 import { ClipboardList, Star } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Button } from '@/components/ui/Button'
 import {
   JoinCall,
@@ -165,7 +166,13 @@ export function EventDetail({
             ? 'None — cancelled'
             : remindersLabel(event.reminderOffsets)}
         </Row>
-        {creatorName && <Row label="Created by">{creatorName}</Row>}
+        {creatorName && (
+          <Row label="Created by">
+            <PersonButton userId={event.createdBy} name={creatorName}>
+              {creatorName}
+            </PersonButton>
+          </Row>
+        )}
       </dl>
 
       {event.description && (

@@ -12,7 +12,15 @@ import {
   ConversationView,
   JumpTarget,
 } from '@/components/messages/ConversationView'
-import { Conversation, conversationTitle } from '@/lib/messages/messages'
+import {
+  PersonButton,
+  useOpenProfile,
+} from '@/components/profile/ProfileContext'
+import {
+  Conversation,
+  conversationTitle,
+  otherPerson,
+} from '@/lib/messages/messages'
 
 const Count = ({ count }: { count: number }) =>
   count > 0 ? (
@@ -52,6 +60,18 @@ export function ChatWindow({
   const line = useConversationLine(conversation)
   const title = conversationTitle(conversation, me.id)
   const onThread = useCallback((id: string | null) => setThreadId(id), [])
+
+  const other =
+    conversation.kind === 'direct'
+      ? otherPerson(conversation, me.id)
+      : undefined
+  const hasProfile = Boolean(useOpenProfile(other?.userId))
+  const face = (
+    <ConversationFace
+      conversation={conversation}
+      className="block h-8 w-8 text-[11px]"
+    />
+  )
 
   if (minimized)
     return (
@@ -106,6 +126,15 @@ export function ChatWindow({
             <ArrowLeft size={16} />
           </button>
         )}
+        {hasProfile && (
+          <PersonButton
+            userId={other?.userId}
+            name={title}
+            className="mr-1.5 shrink-0 rounded-full"
+          >
+            {face}
+          </PersonButton>
+        )}
         <button
           type="button"
           onClick={() => (isFull ? onExpand() : onMinimize(true))}
@@ -114,10 +143,7 @@ export function ChatWindow({
           }
           className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
         >
-          <ConversationFace
-            conversation={conversation}
-            className="h-8 w-8 text-[11px]"
-          />
+          {!hasProfile && face}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-bold text-ink">
               {title}

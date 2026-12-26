@@ -27,6 +27,7 @@ import {
   YAxis,
 } from 'recharts'
 import { AskModal } from '@/components/ai/AskModal'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { SummaryCard } from '@/components/reports/SummaryCard'
 import { Avatar } from '@/components/ui/Avatar'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -281,13 +282,19 @@ function InsightsCard({
                 className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 ${INSIGHT_STYLE[insight.kind]} animate-[fadeIn_0.4s_ease-out]`}
               >
                 {member ? (
-                  <Avatar
-                    person={{
-                      fullName: member.displayName,
-                      avatarUrl: member.avatarUrl,
-                    }}
-                    className="mt-0.5 h-7 w-7 shrink-0 text-[11px]"
-                  />
+                  <PersonButton
+                    userId={insight.userId}
+                    name={member.displayName}
+                    className="mt-0.5 shrink-0 rounded-full"
+                  >
+                    <Avatar
+                      person={{
+                        fullName: member.displayName,
+                        avatarUrl: member.avatarUrl,
+                      }}
+                      className="h-7 w-7 text-[11px]"
+                    />
+                  </PersonButton>
                 ) : (
                   <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface/80 text-violet-600">
                     <Users size={14} />
@@ -329,21 +336,27 @@ function MemberRow({
   const share = maxFocus > 0 ? (member.focusSeconds / maxFocus) * 100 : 0
   return (
     <li className="border-b border-line/70 last:border-0">
-      <button
-        type="button"
-        onClick={() => setOpen(value => !value)}
-        aria-expanded={open}
-        disabled={tasks.length === 0}
-        className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-1 py-3 text-left transition hover:bg-surface/60 disabled:cursor-default sm:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px]"
-      >
-        <span className="flex min-w-0 items-center gap-2.5">
+      <div className="flex items-center gap-2.5 px-1 transition hover:bg-surface/60">
+        <PersonButton
+          userId={member.userId}
+          name={member.displayName}
+          className="shrink-0 rounded-full"
+        >
           <Avatar
             person={{
               fullName: member.displayName,
               avatarUrl: member.avatarUrl,
             }}
-            className="h-8 w-8 shrink-0 text-xs"
+            className="h-8 w-8 text-xs"
           />
+        </PersonButton>
+        <button
+          type="button"
+          onClick={() => setOpen(value => !value)}
+          aria-expanded={open}
+          disabled={tasks.length === 0}
+          className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-left disabled:cursor-default sm:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px]"
+        >
           <span className="min-w-0">
             <span className="flex items-center gap-1.5 truncate text-xs font-bold text-ink">
               <span
@@ -370,29 +383,29 @@ function MemberRow({
               />
             </span>
           </span>
-        </span>
-        <span className="text-right text-xs font-bold tabular-nums text-ink sm:text-left">
-          {formatDuration(member.focusSeconds)}
-          <span className="block text-[10px] font-normal text-muted sm:hidden">
-            {member.tasksCompleted} done · {member.tasksWorked} worked on
+          <span className="text-right text-xs font-bold tabular-nums text-ink sm:text-left">
+            {formatDuration(member.focusSeconds)}
+            <span className="block text-[10px] font-normal text-muted sm:hidden">
+              {member.tasksCompleted} done · {member.tasksWorked} worked on
+            </span>
           </span>
-        </span>
-        <span className="hidden text-xs font-semibold tabular-nums text-ink sm:block">
-          {member.tasksCompleted}
-        </span>
-        <span className="hidden text-xs font-semibold tabular-nums text-ink sm:block">
-          {member.tasksWorked}
-        </span>
-        <span className="hidden text-xs font-semibold tabular-nums text-ink sm:block">
-          {member.sessionCount > 0
-            ? formatDuration(member.sessionSeconds)
-            : '—'}
-        </span>
-        <ChevronDown
-          size={14}
-          className={`hidden text-muted transition sm:block ${open ? 'rotate-180' : ''} ${tasks.length === 0 ? 'opacity-0' : ''}`}
-        />
-      </button>
+          <span className="hidden text-xs font-semibold tabular-nums text-ink sm:block">
+            {member.tasksCompleted}
+          </span>
+          <span className="hidden text-xs font-semibold tabular-nums text-ink sm:block">
+            {member.tasksWorked}
+          </span>
+          <span className="hidden text-xs font-semibold tabular-nums text-ink sm:block">
+            {member.sessionCount > 0
+              ? formatDuration(member.sessionSeconds)
+              : '—'}
+          </span>
+          <ChevronDown
+            size={14}
+            className={`hidden text-muted transition sm:block ${open ? 'rotate-180' : ''} ${tasks.length === 0 ? 'opacity-0' : ''}`}
+          />
+        </button>
+      </div>
       {open && tasks.length > 0 && (
         <ul className="mb-3 ml-10 space-y-1 rounded-xl border border-line/70 bg-surface/60 p-2">
           {tasks.map(task => (
@@ -1032,13 +1045,19 @@ export function ReportsClient() {
                           className="flex items-center gap-2.5"
                           title={`${member?.displayName}: ${bar.completed} completed`}
                         >
-                          <Avatar
-                            person={{
-                              fullName: member?.displayName,
-                              avatarUrl: member?.avatarUrl,
-                            }}
-                            className="h-6 w-6 shrink-0 text-[10px]"
-                          />
+                          <PersonButton
+                            userId={bar.userId}
+                            name={member?.displayName ?? bar.name}
+                            className="shrink-0 rounded-full"
+                          >
+                            <Avatar
+                              person={{
+                                fullName: member?.displayName,
+                                avatarUrl: member?.avatarUrl,
+                              }}
+                              className="h-6 w-6 text-[10px]"
+                            />
+                          </PersonButton>
                           <span className="w-16 shrink-0 truncate text-[11px] font-semibold text-ink">
                             {bar.name}
                           </span>
@@ -1076,8 +1095,8 @@ export function ReportsClient() {
           </div>
         ) : (
           <>
-            <div className="hidden grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px] gap-3 border-b border-line px-1 pb-2 text-[10px] font-bold uppercase tracking-[0.1em] text-muted sm:grid">
-              <span>Member</span>
+            <div className="hidden grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px] gap-3 border-b border-line pb-2 pl-[46px] pr-1 text-[10px] font-bold uppercase tracking-[0.1em] text-muted sm:grid">
+              <span className="-ml-[42px]">Member</span>
               <span>Focused</span>
               <span>Completed</span>
               <span>Worked on</span>

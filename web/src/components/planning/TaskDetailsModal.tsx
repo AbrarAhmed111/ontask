@@ -151,7 +151,7 @@ export function TaskDetailsModal({
                       {subtask.name}
                     </span>
                     {!context.isPersonal && (
-                      <PeopleOnTask task={subtask} members={members} />
+                      <PeopleOnTask task={subtask} members={members} isPlain />
                     )}
                     <span className="shrink-0 text-[10px] font-semibold text-muted">
                       {COLUMN_LABELS[columnOf(subtask)]}

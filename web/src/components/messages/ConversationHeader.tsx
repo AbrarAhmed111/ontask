@@ -16,6 +16,7 @@ import {
   hasClients,
   otherPerson,
 } from '@/lib/messages/messages'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { presenceOf, presenceText } from '@/lib/messages/presence'
 
 export const headerButton =
@@ -67,6 +68,11 @@ export function ConversationHeader({
 }) {
   const { me } = useChatHere()
   const line = useConversationLine(conversation)
+  const other =
+    conversation.kind === 'direct'
+      ? otherPerson(conversation, me.id)
+      : undefined
+  const title = conversationTitle(conversation, me.id)
   return (
     <header className="flex items-center gap-3 border-b border-line px-4 py-3 max-sm:gap-2 max-sm:px-2 max-sm:py-1.5">
       <button
@@ -78,12 +84,25 @@ export function ConversationHeader({
         <ChevronLeft className="!h-7 !w-7 sm:hidden" />
         <ArrowLeft size={16} className="max-sm:hidden" />
       </button>
-      <ConversationFace conversation={conversation} />
+      <PersonButton
+        userId={other?.userId}
+        name={title}
+        className="shrink-0 rounded-full"
+      >
+        <ConversationFace
+          conversation={conversation}
+          className="block h-9 w-9 text-xs"
+        />
+      </PersonButton>
       <div className="min-w-0 flex-1">
         <h2 className="flex items-center gap-1.5 text-sm max-sm:text-[17px] font-bold text-ink">
-          <span className="truncate">
-            {conversationTitle(conversation, me.id)}
-          </span>
+          <PersonButton
+            userId={other?.userId}
+            name={title}
+            className="truncate"
+          >
+            {title}
+          </PersonButton>
           {conversation.muted && (
             <BellOff
               size={12}

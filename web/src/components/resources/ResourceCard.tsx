@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Download, ExternalLink, Eye, Loader2, Trash2 } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { openFile } from '@/components/resources/openFile'
 import { ResourcePreview } from '@/components/resources/ResourcePreview'
 import {
@@ -80,8 +81,13 @@ export function ResourceCard({
             {inDrive ? 'Google Drive' : formatFileSize(resource.fileSize)}
           </p>
           <p className="mt-0.5 truncate text-[10px] text-muted/80">
-            {uploader?.fullName || uploader?.email || 'Someone'} ·{' '}
-            {timeAgo(resource.createdAt)}
+            <PersonButton
+              userId={uploader?.userId}
+              name={uploader?.fullName || uploader?.email || 'Someone'}
+            >
+              {uploader?.fullName || uploader?.email || 'Someone'}
+            </PersonButton>{' '}
+            · {timeAgo(resource.createdAt)}
           </p>
         </div>
 

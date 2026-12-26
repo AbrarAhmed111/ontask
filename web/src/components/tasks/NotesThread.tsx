@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, KeyboardEvent, useState } from 'react'
+import { FormEvent, KeyboardEvent, ReactNode, useState } from 'react'
 import { Pencil, Send, Trash2, X } from 'lucide-react'
 import { timeAgo } from '@/lib/time'
 
@@ -43,7 +43,7 @@ export function NotesThread<T extends Note>({
   maxLength?: number
   composerFirst?: boolean
   // Left out where every note is the reader's own.
-  authorOf?: (note: T) => string
+  authorOf?: (note: T) => ReactNode
   canEdit?: (note: T) => boolean
   // False, or a promise of it, when it was not saved: the text comes back.
   onAdd: (content: string) => boolean | Promise<boolean>
@@ -110,7 +110,8 @@ export function NotesThread<T extends Note>({
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[10px] font-semibold text-ink">
-                  {authorOf && `${authorOf(note)} `}
+                  {authorOf?.(note)}
+                  {authorOf && ' '}
                   <span className="font-normal text-muted">
                     {timeAgo(note.createdAt)}
                     {note.updatedAt !== note.createdAt ? ' · edited' : ''}

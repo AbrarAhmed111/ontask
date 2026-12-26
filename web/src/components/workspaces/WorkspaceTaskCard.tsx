@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Square,
 } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import { formatTime } from '@/lib/time'
 import {
@@ -459,8 +460,10 @@ export function WorkspaceTaskCard({
           {collaborators.map(collaborator => {
             const member = members.find(m => m.userId === collaborator.userId)
             return (
-              <span
+              <PersonButton
                 key={collaborator.id}
+                userId={member?.userId}
+                name={memberName(collaborator.userId)}
                 title={`${memberName(collaborator.userId)}: ${statusText(collaborator.participationStatus)}`}
                 className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 text-[10px] font-semibold text-ink"
               >
@@ -479,7 +482,7 @@ export function WorkspaceTaskCard({
                     liveCollaboratorSeconds(collaborator),
                   )}
                 </span>
-              </span>
+              </PersonButton>
             )
           })}
         </div>

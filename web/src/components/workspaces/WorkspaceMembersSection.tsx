@@ -1,7 +1,6 @@
 'use client'
 
 import { ReactNode, useState } from 'react'
-import { useNow } from '@/hooks/useNow'
 import {
   CalendarDays,
   Clock,
@@ -23,6 +22,8 @@ import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { JobTitle } from '@/components/members/JobTitle'
+import { MemberStatusLine } from '@/components/members/MemberStatusLine'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
 import {
   PERMISSIONS,
@@ -31,11 +32,7 @@ import {
   countExceptions,
   isAdminRole,
 } from '@/lib/access'
-import {
-  formatElapsedSeconds,
-  resolveMemberPresenceStatus,
-  workSessionActiveSeconds,
-} from '@/lib/memberPresence'
+import { formatDays, formatMinimum, formatRange } from '@/lib/availability'
 import {
   WorkSession,
   WorkspaceInvitation,
@@ -52,40 +49,6 @@ const INVITATION_STATUS_STYLE: Record<string, string> = {
   rejected: 'bg-coral/10 text-coral',
   expired: 'bg-slate-100 text-muted',
   cancelled: 'bg-slate-100 text-muted',
-}
-
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-function formatTime(value: string | null) {
-  if (!value) return null
-  const [hour = '0', minute = '0'] = value.split(':')
-  return new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(2024, 0, 1, Number(hour), Number(minute)))
-}
-
-function formatRange(start: string | null, end: string | null) {
-  const formattedStart = formatTime(start)
-  const formattedEnd = formatTime(end)
-  if (!formattedStart || !formattedEnd) return 'Not set'
-  return `${formattedStart} - ${formattedEnd}`
-}
-
-function formatDays(days: number[]) {
-  if (days.length === 0) return 'Days not set'
-  return days
-    .map(day => DAY_LABELS[day])
-    .filter(Boolean)
-    .join(', ')
-}
-
-function formatMinimum(minutes: number | null) {
-  if (minutes === null) return 'Not set'
-  if (minutes === 0) return '0h/day'
-  const hours = Math.floor(minutes / 60)
-  const remainder = minutes % 60
-  return remainder === 0 ? `${hours}h/day` : `${hours}h ${remainder}m/day`
 }
 
 // "..." on the row of somebody this person may change.
@@ -266,7 +229,11 @@ export function WorkspaceMembersSection({
                   className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-start"
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <div className="relative h-11 w-11 shrink-0">
+                    <PersonButton
+                      userId={member.userId}
+                      name={name}
+                      className="relative h-11 w-11 shrink-0 rounded-full"
+                    >
                       <MemberPresenceAvatar
                         member={member}
                         online={online}
@@ -274,11 +241,13 @@ export function WorkspaceMembersSection({
                         activeTask={activeTasksByUserId.get(member.userId)}
                         className="h-full w-full text-xs"
                       />
-                    </div>
+                    </PersonButton>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-xs font-bold text-ink">
-                          {name}
+                          <PersonButton userId={member.userId} name={name}>
+                            {name}
+                          </PersonButton>
                           {isMe && (
                             <span className="ml-1.5 font-normal text-muted">
                               (you)
@@ -478,59 +447,6 @@ export function WorkspaceMembersSection({
         </div>
       )}
     </div>
-  )
-}
-
-// What the member is doing right now, in words: the task they're on, a break
-// and for how long, clocked in, or simply online/offline. Re-renders with the
-// work-session and active-task data the layout already keeps live.
-function MemberStatusLine({
-  online,
-  session,
-  activeTask,
-  email,
-}: {
-  online: boolean
-  session?: WorkSession
-  activeTask?: WorkspaceTask
-  email: string | null
-}) {
-  const status = resolveMemberPresenceStatus({ online, session, activeTask })
-  // Ticks only while there is a duration to show.
-  const now = useNow(30_000, Boolean(session))
-  let tone = 'text-muted'
-  let text: ReactNode = email || 'Offline'
-  if (status.kind === 'working' && activeTask) {
-    tone = 'text-emerald-700'
-    text = (
-      <>
-        Working on <span className="font-bold">{activeTask.name}</span>
-      </>
-    )
-  } else if (status.kind === 'working' && session) {
-    tone = 'text-emerald-700'
-    text = `Clocked in · ${formatElapsedSeconds(workSessionActiveSeconds(session, now))} at work`
-  } else if (status.kind === 'blocked' && activeTask) {
-    tone = 'text-orange-700'
-    text = (
-      <>
-        Blocked on <span className="font-bold">{activeTask.name}</span>
-      </>
-    )
-  } else if (status.kind === 'break' && session) {
-    tone = 'text-amber-700'
-    const breakStarted = session.currentBreakStartedAt
-      ? new Date(session.currentBreakStartedAt).getTime()
-      : now
-    text = `On a break · ${formatElapsedSeconds((now - breakStarted) / 1000)}`
-  } else if (status.kind === 'online') {
-    tone = 'text-emerald-600'
-    text = 'Online now'
-  }
-  return (
-    <p className={`mt-0.5 truncate text-[10px] font-semibold ${tone}`}>
-      {text}
-    </p>
   )
 }
 

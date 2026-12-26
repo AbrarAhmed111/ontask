@@ -1,4 +1,5 @@
 import { OctagonAlert } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { mentionLabel } from '@/lib/mentions'
 import type {
   TaskBlocker,
@@ -69,7 +70,12 @@ export function BlockedNowPanel({
                 )}
               </div>
               <p className="shrink-0 text-[11px] text-muted">
-                {nameOf(task.assignedTo)}
+                <PersonButton
+                  userId={task.assignedTo}
+                  name={nameOf(task.assignedTo)}
+                >
+                  {nameOf(task.assignedTo)}
+                </PersonButton>
               </p>
             </li>
           )

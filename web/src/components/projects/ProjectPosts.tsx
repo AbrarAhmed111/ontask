@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react'
 import { Loader2, Lock, MessageSquare, Sparkles, Trash2 } from 'lucide-react'
 import { personName } from '@/components/planning/PeopleOnTask'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { HealthBadge } from '@/components/projects/ProjectBadges'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -224,15 +225,25 @@ export function ProjectPosts({
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <Avatar
-                    person={author ?? { fullName: item.authorName }}
-                    className="h-7 w-7 shrink-0 text-[10px]"
-                  />
+                  <PersonButton
+                    userId={author?.userId}
+                    name={personName(author)}
+                    className="shrink-0 rounded-full"
+                  >
+                    <Avatar
+                      person={author ?? { fullName: item.authorName }}
+                      className="h-7 w-7 text-[10px]"
+                    />
+                  </PersonButton>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-xs font-bold text-ink">
+                      <PersonButton
+                        userId={author?.userId}
+                        name={personName(author)}
+                        className="text-xs font-bold text-ink"
+                      >
                         {author ? personName(author) : item.authorName}
-                      </span>
+                      </PersonButton>
                       {item.byClient && (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-muted">
                           Client

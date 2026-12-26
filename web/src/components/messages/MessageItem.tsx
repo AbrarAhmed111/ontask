@@ -35,6 +35,7 @@ import {
 import { MessageBody } from '@/components/messages/MessageBody'
 import { MessageReactions } from '@/components/messages/MessageReactions'
 import { MessageTicks } from '@/components/messages/MessageTicks'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Button } from '@/components/ui/Button'
 import { useTouchGestures } from '@/hooks/useTouchGestures'
 import { QUICK_REACTIONS, emojiCount } from '@/lib/messages/emoji'
@@ -318,15 +319,21 @@ export const MessageItem = memo(function MessageItem({
           className={`shrink-0 ${compact ? 'w-7' : 'w-8'} ${isMine ? 'order-first' : ''}`}
         >
           {startsGroup && isMine ? null : startsGroup ? (
-            <PersonFace
-              person={{
-                userId: message.authorId ?? undefined,
-                fullName: name,
-                email: null,
-                avatarUrl: author?.avatarUrl ?? null,
-              }}
-              className={`block ${compact ? 'h-7 w-7 text-[10px]' : 'h-8 w-8 text-[11px]'}`}
-            />
+            <PersonButton
+              userId={message.authorId}
+              name={name}
+              className="block rounded-full"
+            >
+              <PersonFace
+                person={{
+                  userId: message.authorId ?? undefined,
+                  fullName: name,
+                  email: null,
+                  avatarUrl: author?.avatarUrl ?? null,
+                }}
+                className={`block ${compact ? 'h-7 w-7 text-[10px]' : 'h-8 w-8 text-[11px]'}`}
+              />
+            </PersonButton>
           ) : (
             <time
               dateTime={message.createdAt}
@@ -344,9 +351,13 @@ export const MessageItem = memo(function MessageItem({
               {isMine ? (
                 <span className="sr-only">You</span>
               ) : (
-                <span className="truncate text-xs font-bold text-ink">
+                <PersonButton
+                  userId={message.authorId}
+                  name={name}
+                  className="truncate text-xs font-bold text-ink"
+                >
                   {name}
-                </span>
+                </PersonButton>
               )}
               {author?.kind === 'client' && (
                 <span className="shrink-0 rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-800">

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Lock, Users } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { NotesThread } from '@/components/tasks/NotesThread'
 import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -91,7 +92,14 @@ export function TaskNotesPanel({
             placeholder={
               isPersonal ? 'Add a note…' : 'Add a note for the team…'
             }
-            authorOf={note => authorName(note.authorId, members)}
+            authorOf={note => (
+              <PersonButton
+                userId={note.authorId}
+                name={authorName(note.authorId, members)}
+              >
+                {authorName(note.authorId, members)}
+              </PersonButton>
+            )}
             canEdit={note => note.authorId === user?.id}
             onAdd={addNote}
             onUpdate={updateNote}

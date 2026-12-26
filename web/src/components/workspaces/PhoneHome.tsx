@@ -9,6 +9,7 @@ import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActi
 import { personName } from '@/components/planning/PeopleOnTask'
 import { TimerButton } from '@/components/planning/PhoneBoard'
 import { useTaskDetails } from '@/components/planning/useTaskDetails'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { Avatar } from '@/components/ui/Avatar'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -171,10 +172,17 @@ export function PhoneHome({ goals }: { goals: Goal[] }) {
                     key={`${userId}-${task.id}`}
                     className="relative flex min-h-[60px] items-center gap-3 px-4 py-2 active:bg-slate-50"
                   >
-                    <Avatar
-                      person={member ?? { fullName: 'Member' }}
-                      className="h-10 w-10 shrink-0 text-base"
-                    />
+                    {/* Above the task, which is the rest of the row. */}
+                    <PersonButton
+                      userId={userId}
+                      name={personName(member)}
+                      className="relative z-10 shrink-0 rounded-full"
+                    >
+                      <Avatar
+                        person={member ?? { fullName: 'Member' }}
+                        className="h-10 w-10 text-base"
+                      />
+                    </PersonButton>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-base font-semibold text-ink">
                         {personName(member)}

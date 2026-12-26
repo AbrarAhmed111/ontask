@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BellOff, Sparkles, X } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { createClient } from '@/lib/supabase/client'
 import { Avatar } from '@/components/ui/Avatar'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
@@ -288,7 +289,11 @@ export function WorkspaceLiveCommentary() {
             key={bubble.key}
             className="pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-line bg-panel/95 px-3 py-2.5 shadow-lg backdrop-blur animate-[slideInFade_0.35s_ease-out]"
           >
-            <span className="relative shrink-0">
+            <PersonButton
+              userId={bubble.subjectId}
+              name={member?.fullName || member?.email || 'Member'}
+              className="relative shrink-0 rounded-full"
+            >
               <Avatar
                 person={member ?? { fullName: 'OnTask' }}
                 className="h-8 w-8 text-xs ring-2 ring-surface"
@@ -296,7 +301,7 @@ export function WorkspaceLiveCommentary() {
               <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-violet-600 text-on-accent ring-2 ring-surface">
                 <Sparkles size={9} />
               </span>
-            </span>
+            </PersonButton>
             <p className="min-w-0 flex-1 pt-0.5 text-xs font-semibold leading-5 text-ink">
               {bubble.text}
             </p>

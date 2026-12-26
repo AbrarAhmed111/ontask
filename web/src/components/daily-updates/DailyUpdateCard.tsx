@@ -1,5 +1,6 @@
 import { ReactNode } from 'react'
 import { ArrowRight, Check, Pencil } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { TaskReference } from '@/components/daily-updates/TaskReference'
 import {
@@ -170,10 +171,18 @@ export function DailyUpdateCard({
       className="rounded-2xl border border-line bg-panel shadow-sm"
     >
       <header className="flex flex-wrap items-center gap-3 border-b border-line/70 px-5 py-4">
-        <Avatar person={member} className="h-9 w-9 shrink-0 text-xs" />
+        <PersonButton
+          userId={member.userId}
+          name={name}
+          className="shrink-0 rounded-full"
+        >
+          <Avatar person={member} className="h-9 w-9 text-xs" />
+        </PersonButton>
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-bold tracking-tight text-ink">
-            {name}
+            <PersonButton userId={member.userId} name={name}>
+              {name}
+            </PersonButton>
             {isCurrentUser && (
               <span className="ml-1.5 text-[11px] font-semibold text-muted">
                 (you)

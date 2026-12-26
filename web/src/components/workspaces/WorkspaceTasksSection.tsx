@@ -1,5 +1,6 @@
 import { ReactNode } from 'react'
 import { CircleCheck, CirclePlus, Clock3, ListTodo, Users } from 'lucide-react'
+import { PersonButton } from '@/components/profile/ProfileContext'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
@@ -158,7 +159,12 @@ export function WorkspaceTasksSection({
           <p className="truncate text-[10px] text-muted">Goal: {goalName}</p>
         </div>
         <p className="shrink-0 text-[11px] text-muted">
-          {workerName(task.assignedTo)}
+          <PersonButton
+            userId={task.assignedTo}
+            name={workerName(task.assignedTo)}
+          >
+            {workerName(task.assignedTo)}
+          </PersonButton>
         </p>
       </div>
     )
@@ -233,7 +239,12 @@ export function WorkspaceTasksSection({
                     )}
                   </div>
                   <p className="shrink-0 text-[11px] text-muted">
-                    {workerName(task.assignedTo)}
+                    <PersonButton
+                      userId={task.assignedTo}
+                      name={workerName(task.assignedTo)}
+                    >
+                      {workerName(task.assignedTo)}
+                    </PersonButton>
                   </p>
                 </div>
               )
