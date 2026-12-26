@@ -37,19 +37,27 @@ export function MessagesSkeleton({ compact = false }: { compact?: boolean }) {
   return (
     <div role="status" aria-busy="true" className="space-y-5 px-4 py-3">
       <span className="sr-only">Loading the messages…</span>
-      {MESSAGES.map(([name, ...lines], index) => (
-        <div key={index} className="flex gap-3">
-          <Skeleton
-            className={`shrink-0 !rounded-full ${compact ? 'h-7 w-7' : 'h-8 w-8'}`}
-          />
-          <div className="min-w-0 flex-1 space-y-2 pt-0.5">
-            <Skeleton className={`h-2.5 ${name}`} />
-            {lines.map(line => (
-              <Skeleton key={line} className={`h-3 ${line}`} />
-            ))}
+      {MESSAGES.map(([name, ...lines], index) => {
+        // One's own are on the right, without a face.
+        const isMine = index % 2 === 1
+        return (
+          <div key={index} className="flex gap-3">
+            {!isMine && (
+              <Skeleton
+                className={`shrink-0 !rounded-full ${compact ? 'h-7 w-7' : 'h-8 w-8'}`}
+              />
+            )}
+            <div
+              className={`flex min-w-0 flex-1 flex-col gap-2 pt-0.5 ${isMine ? 'items-end' : ''}`}
+            >
+              {!isMine && <Skeleton className={`h-2.5 ${name}`} />}
+              {lines.map(line => (
+                <Skeleton key={line} className={`h-3 ${line}`} />
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MessageBody } from '@/components/messages/MessageBody'
+import { MessageActions, MessageItem } from '@/components/messages/MessageItem'
 import { MessageReactions } from '@/components/messages/MessageReactions'
 import { MessagesIcon } from '@/components/messages/MessagesIcon'
 import { Message, rowToMessage, MessageRow } from '@/lib/messages/messages'
@@ -8,6 +9,7 @@ import { Message, rowToMessage, MessageRow } from '@/lib/messages/messages'
 const context = vi.hoisted(() => ({ value: null as unknown }))
 vi.mock('@/components/messages/ChatContext', () => ({
   useChatContext: () => context.value,
+  useChatHere: () => ({ presence: { rows: new Map(), now: 0 } }),
 }))
 
 describe('the navigation', () => {
@@ -58,6 +60,44 @@ describe('the text of a message', () => {
   it('marks one’s own name apart from others’', () => {
     expect(html('@Me Myself hi', ['@Me Myself'])).toContain('bg-amber-100')
     expect(html('@Sara hi', ['@Sara'])).not.toContain('bg-amber-100')
+  })
+})
+
+describe('a message', () => {
+  const html = (authorId: string) =>
+    renderToStaticMarkup(
+      <MessageItem
+        line={{
+          message: rowToMessage({
+            id: 'm',
+            conversation_id: 'c',
+            kind: 'text',
+            body: 'Hello',
+            author_id: authorId,
+            author_name: 'Sara',
+            created_at: '2026-12-26T10:00:00Z',
+          } as unknown as MessageRow),
+          day: null,
+          isFirstNew: false,
+          startsGroup: true,
+        }}
+        people={new Map()}
+        nameOfId={() => 'Sara'}
+        me={{ id: 'me', name: 'Me' }}
+        quoted={null}
+        isSaved={false}
+        isHighlighted={false}
+        mayRemoveAny={false}
+        compact={false}
+        actions={{} as MessageActions}
+      />,
+    )
+
+  it('is on the right when it is one’s own, on the left with a name when not', () => {
+    expect(html('me')).toContain('justify-end')
+    expect(html('me')).not.toContain('Sara')
+    expect(html('sara')).not.toContain('justify-end')
+    expect(html('sara')).toContain('Sara')
   })
 })
 

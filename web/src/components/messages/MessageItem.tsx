@@ -37,6 +37,7 @@ import { MessageReactions } from '@/components/messages/MessageReactions'
 import { Button } from '@/components/ui/Button'
 import { useTouchGestures } from '@/hooks/useTouchGestures'
 import { QUICK_REACTIONS, emojiCount } from '@/lib/messages/emoji'
+import { fileShape } from '@/lib/messages/files'
 import { messagePreview } from '@/lib/messages/liveList'
 import {
   ConversationPerson,
@@ -123,6 +124,18 @@ export const MessageItem = memo(function MessageItem({
   const name = author?.fullName || author?.email || message.authorName
   const isMine = message.authorId === me.id
   const isThere = !message.state && !message.deletedAt
+  const emoji = message.deletedAt ? 0 : emojiCount(message.body)
+  // A few emoji stand on their own.
+  const isBare =
+    emoji > 0 &&
+    !message.replyToId &&
+    !message.forwarded &&
+    message.files.length === 0 &&
+    !message.uploads?.length
+  // Players and file cards fill the bubble, so it can't take its width from them.
+  const isWide =
+    Boolean(message.uploads?.length) ||
+    message.files.some(file => fileShape(file) !== 'image')
   const mentions = useMemo(
     () => [
       ...message.mentions.map(id => `@${nameOfId(id)}`),
@@ -280,8 +293,8 @@ export const MessageItem = memo(function MessageItem({
             ? { transform: `translateX(${touch.offset}px)` }
             : undefined
         }
-        className={`group relative flex touch-pan-y transition-[background-color,transform] [@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none] ${touch.offset > 0 ? 'duration-0' : isHighlighted ? 'duration-200' : 'duration-300'} ${compact ? 'gap-2 px-3' : 'gap-3 px-4'} py-0.5 ${startsGroup ? 'mt-3' : ''} ${
-          isHighlighted ? 'bg-amber-100/70' : 'hover:bg-slate-100/60'
+        className={`group relative flex touch-pan-y transition-[background-color,transform] [@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none] ${touch.offset > 0 ? 'duration-0' : isHighlighted ? 'duration-200' : 'duration-300'} ${compact ? 'gap-2 px-3' : 'gap-3 px-4'} py-0.5 ${startsGroup ? 'mt-3' : ''} ${isMine ? 'justify-end' : ''} ${
+          isHighlighted ? 'bg-amber-100/70' : ''
         }`}
       >
         {touch.offset > 0 && (
@@ -297,7 +310,7 @@ export const MessageItem = memo(function MessageItem({
           </span>
         )}
         <span className={`shrink-0 ${compact ? 'w-7' : 'w-8'}`}>
-          {startsGroup ? (
+          {startsGroup && isMine ? null : startsGroup ? (
             <PersonFace
               person={{
                 userId: message.authorId ?? undefined,
@@ -316,12 +329,18 @@ export const MessageItem = memo(function MessageItem({
             </time>
           )}
         </span>
-        <div className="min-w-0 flex-1">
+        <div
+          className={`flex min-w-0 max-w-[min(80%,40rem)] flex-col ${isMine ? 'items-end' : 'items-start'} ${draft !== null ? 'w-full' : ''}`}
+        >
           {startsGroup && (
-            <p className="flex items-baseline gap-2">
-              <span className="truncate text-xs font-bold text-ink">
-                {name}
-              </span>
+            <p className="mb-0.5 flex max-w-full items-baseline gap-2">
+              {isMine ? (
+                <span className="sr-only">You</span>
+              ) : (
+                <span className="truncate text-xs font-bold text-ink">
+                  {name}
+                </span>
+              )}
               {author?.kind === 'client' && (
                 <span className="shrink-0 rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-800">
                   Client
@@ -336,102 +355,116 @@ export const MessageItem = memo(function MessageItem({
               </time>
             </p>
           )}
-          {isThere && message.pinnedAt && (
-            <p className="flex items-center gap-1 text-[10px] font-semibold text-muted">
-              <Pin size={10} /> Pinned
-            </p>
-          )}
-          {message.forwarded && !message.deletedAt && (
-            <p className="flex items-center gap-1 text-[10px] text-muted">
-              <Forward size={10} /> Forwarded
-            </p>
-          )}
-          {message.replyToId && !message.deletedAt && (
-            <button
-              type="button"
-              disabled={!quoted || Boolean(quoted.deletedAt)}
-              onClick={() => quoted && actions.jumpTo(quoted)}
-              className="my-0.5 flex max-w-full items-baseline gap-1.5 border-l-2 border-[var(--ws-accent,#375b4b)] pl-2 text-left text-[11px] text-muted enabled:hover:text-ink"
-            >
-              {quoted === undefined ? (
-                '…'
-              ) : quoted === null || quoted.deletedAt ? (
-                <i>The message is not there any more</i>
-              ) : (
-                <>
-                  <span className="shrink-0 font-semibold">
-                    {quoted.authorId === me.id
-                      ? 'You'
-                      : quoted.authorId
-                        ? nameOfId(quoted.authorId)
-                        : quoted.authorName}
-                  </span>
-                  <span className="truncate">{messagePreview(quoted)}</span>
-                </>
-              )}
-            </button>
-          )}
-          {draft !== null ? (
-            <div className="py-1">
-              <textarea
-                autoFocus
-                value={draft}
-                maxLength={MAX_MESSAGE}
-                aria-label="Correct the message"
-                rows={Math.min(8, draft.split('\n').length + 1)}
-                onChange={event => setDraft(event.target.value)}
-                onKeyDown={onKeyDown}
-                className="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]"
-              />
-              <div className="mt-1 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setDraft(null)}>
-                  Cancel
-                </Button>
-                <Button
-                  disabled={busy || !draft.trim()}
-                  onClick={() => void save()}
-                >
-                  Save
-                </Button>
-              </div>
-            </div>
-          ) : message.deletedAt ? (
-            <p className="text-[13px] italic leading-5 text-muted">
-              Message deleted
-            </p>
-          ) : (
-            <div
-              className={`transition-opacity duration-300 ${message.state ? 'opacity-60' : ''}`}
-            >
-              {message.body && (
-                <div className={EMOJI_SIZE[emojiCount(message.body)]}>
-                  <MessageBody
-                    body={message.body}
-                    mentions={mentions}
-                    myName={me.name}
+          <div
+            className={`min-w-0 max-w-full ${
+              draft !== null
+                ? 'w-full'
+                : isBare
+                  ? ''
+                  : `rounded-2xl border px-3 py-1.5 ${isWide ? 'w-80' : ''} ${
+                      isMine
+                        ? 'rounded-tr-md border-transparent bg-[var(--ws-accent-soft,#e9f0ec)]'
+                        : 'rounded-tl-md border-line bg-surface'
+                    }`
+            }`}
+          >
+            {isThere && message.pinnedAt && (
+              <p className="flex items-center gap-1 text-[10px] font-semibold text-muted">
+                <Pin size={10} /> Pinned
+              </p>
+            )}
+            {message.forwarded && !message.deletedAt && (
+              <p className="flex items-center gap-1 text-[10px] text-muted">
+                <Forward size={10} /> Forwarded
+              </p>
+            )}
+            {message.replyToId && !message.deletedAt && (
+              <button
+                type="button"
+                disabled={!quoted || Boolean(quoted.deletedAt)}
+                onClick={() => quoted && actions.jumpTo(quoted)}
+                className="my-0.5 flex max-w-full items-baseline gap-1.5 border-l-2 border-[var(--ws-accent,#375b4b)] pl-2 text-left text-[11px] text-muted enabled:hover:text-ink"
+              >
+                {quoted === undefined ? (
+                  '…'
+                ) : quoted === null || quoted.deletedAt ? (
+                  <i>The message is not there any more</i>
+                ) : (
+                  <>
+                    <span className="shrink-0 font-semibold">
+                      {quoted.authorId === me.id
+                        ? 'You'
+                        : quoted.authorId
+                          ? nameOfId(quoted.authorId)
+                          : quoted.authorName}
+                    </span>
+                    <span className="truncate">{messagePreview(quoted)}</span>
+                  </>
+                )}
+              </button>
+            )}
+            {draft !== null ? (
+              <div className="py-1">
+                <textarea
+                  autoFocus
+                  value={draft}
+                  maxLength={MAX_MESSAGE}
+                  aria-label="Correct the message"
+                  rows={Math.min(8, draft.split('\n').length + 1)}
+                  onChange={event => setDraft(event.target.value)}
+                  onKeyDown={onKeyDown}
+                  className="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]"
+                />
+                <div className="mt-1 flex justify-end gap-2">
+                  <Button variant="ghost" onClick={() => setDraft(null)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    disabled={busy || !draft.trim()}
+                    onClick={() => void save()}
                   >
-                    {message.editedAt && (
-                      <span className="ml-1.5 text-[10px] text-muted">
-                        (edited)
-                      </span>
-                    )}
-                  </MessageBody>
+                    Save
+                  </Button>
                 </div>
-              )}
-              <MessageAttachments files={message.files} />
-              {message.uploads && message.uploads.length > 0 && (
-                <div className="mt-1.5">
-                  <LocalFiles
-                    files={message.uploads}
-                    isSending={message.state === 'sending'}
-                  />
-                </div>
-              )}
-              {isThere && message.body.includes('://') && (
-                <LinkPreview message={message} />
-              )}
-            </div>
-          )}
+              </div>
+            ) : message.deletedAt ? (
+              <p className="text-[13px] italic leading-5 text-muted">
+                Message deleted
+              </p>
+            ) : (
+              <div
+                className={`transition-opacity duration-300 ${message.state ? 'opacity-60' : ''}`}
+              >
+                {message.body && (
+                  <div className={EMOJI_SIZE[emoji]}>
+                    <MessageBody
+                      body={message.body}
+                      mentions={mentions}
+                      myName={me.name}
+                    >
+                      {message.editedAt && (
+                        <span className="ml-1.5 text-[10px] text-muted">
+                          (edited)
+                        </span>
+                      )}
+                    </MessageBody>
+                  </div>
+                )}
+                <MessageAttachments files={message.files} />
+                {message.uploads && message.uploads.length > 0 && (
+                  <div className="mt-1.5">
+                    <LocalFiles
+                      files={message.uploads}
+                      isSending={message.state === 'sending'}
+                    />
+                  </div>
+                )}
+                {isThere && message.body.includes('://') && (
+                  <LinkPreview message={message} />
+                )}
+              </div>
+            )}
+          </div>
           {isThere && (
             <MessageReactions
               message={message}
@@ -482,7 +515,12 @@ export const MessageItem = memo(function MessageItem({
         {isThere && draft === null && (
           <div
             ref={tools}
-            className={`absolute -top-3 right-3 flex rounded-lg border border-line bg-panel shadow-sm transition-opacity duration-150 has-[:focus-visible]:opacity-100 group-hover:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:self-start [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none ${
+            className={`${isMine ? 'order-first' : ''} ${
+              // Beside the bubble; over the row where there is no room for that.
+              compact
+                ? `absolute -top-3 ${isMine ? 'left-3' : 'right-3'}`
+                : 'self-start'
+            } flex shrink-0 rounded-lg border border-line bg-panel shadow-sm transition-opacity duration-150 has-[:focus-visible]:opacity-100 group-hover:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:self-start [@media(hover:none)]:border-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none ${
               open ? 'opacity-100' : 'opacity-0 [@media(hover:none)]:opacity-60'
             }`}
           >
