@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     # CORS Whitelist (comma-separated strings)
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
+    # What a caller has to send as "Authorization: Bearer ..." (see api/auth.py).
+    # Empty: nobody is asked for anything.
+    SERVICE_TOKEN: str = ""
+
     # Gateway Default Settings
     GATEWAY_MAX_ATTEMPTS: int = 10
     GATEWAY_COOLDOWN_SECONDS: int = 60
@@ -39,7 +43,7 @@ class Settings(BaseSettings):
     GOOGLE_API_KEY3: str = ""
     GOOGLE_API_KEY4: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash-lite"
-    GEMINI_FALLBACK_MODEL: str = "gemini-2.5-flash"
+    GEMINI_FALLBACK_MODEL: str = "gemini-3.5-flash-lite"
 
     # 2. Groq
     GROQ_API_KEY: str = ""
