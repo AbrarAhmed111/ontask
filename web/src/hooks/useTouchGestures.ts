@@ -12,6 +12,10 @@ const isControl = (target: EventTarget) =>
   target instanceof Element &&
   Boolean(target.closest('a, button, input, textarea, audio, video, pre'))
 
+// These are moved with the finger themselves.
+const isMoved = (target: EventTarget) =>
+  target instanceof Element && Boolean(target.closest('input, audio, video'))
+
 // What a finger does on a message: held down it opens the menu, pulled to the
 // right it answers. Scrolling stays the browser's.
 export function useTouchGestures({
@@ -46,7 +50,7 @@ export function useTouchGestures({
     handlers: {
       onTouchStart: (event: TouchEvent) => {
         held.current = false
-        if (event.touches.length !== 1) return end()
+        if (event.touches.length !== 1 || isMoved(event.target)) return end()
         const { clientX: x, clientY: y } = event.touches[0]
         start.current = { x, y }
         direction.current = null
