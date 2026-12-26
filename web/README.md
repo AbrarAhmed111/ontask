@@ -248,6 +248,12 @@ includes:
 - **Job titles** — people write their own on the Members page ("Software
   Engineer"), and it shows wherever they are picked or listed. It is a label and
   gives no access. The Owner and Admins can correct one.
+- **Profiles** — clicking a person (top bar, Members, tasks, daily updates,
+  activity, chat, projects, reports) opens their profile: email, role, job
+  title, live status, local time, working hours and open tasks, with a button to
+  message them. **My profile** in the account menu is the same panel for
+  yourself, where you change your name, job title and hours. Only people who
+  share the workspace can open one; clients can't.
 - **Handing over** (Settings → Team access, Owner only) — choose a person and
   type the workspace's name. They become the Owner and you become an Admin; only
   the new Owner can undo it. The Owner can leave after handing over.
