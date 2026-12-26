@@ -11,6 +11,7 @@ import {
   Sparkles,
   UserPlus,
 } from 'lucide-react'
+import { NamedLink, ReferencedText } from '@/components/ai/ReferencedText'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -26,8 +27,11 @@ import {
   memberHasReportActivity,
   reportTaskStatus,
 } from '@/lib/dailyReportMetrics'
+import { Named, referToTitles } from '@/lib/ai/references'
 import { formatHM } from '@/lib/time'
+import { workspacePath } from '@/lib/workspaces'
 import { useReportFocus } from '@/components/workspaces/FocusedReportContext'
+import { useOptionalWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import {
   StructuredSnapshotBlocker,
   StructuredSnapshotMember,
@@ -87,6 +91,51 @@ const STATUS_LABEL: Record<ReportTaskStatus, string> = {
   deleted: 'Deleted',
 }
 
+// Where a task named in the report opens; null outside a workspace page.
+function useReportBase() {
+  const workspace = useOptionalWorkspaceDetail()?.workspace
+  return workspace ? workspacePath(workspace) : null
+}
+
+const asNamed = ({
+  task_id,
+  title,
+}: StructuredSnapshotTaskActivity): Named => ({
+  kind: 'task',
+  id: task_id,
+  name: title,
+})
+const isThere = (task: StructuredSnapshotTaskActivity) =>
+  reportTaskStatus(task) !== 'deleted'
+
+// A paragraph of the narrative, with the tasks it names as links.
+function Paragraph({
+  text,
+  tasks,
+}: {
+  text: string
+  tasks: StructuredSnapshotTaskActivity[]
+}) {
+  const base = useReportBase()
+  const names = tasks.filter(isThere).map(asNamed)
+  return (
+    <p className="text-sm leading-6 text-ink">
+      {base ? (
+        <ReferencedText
+          text={referToTitles(
+            text,
+            names.map(({ id, name }) => ({ id, title: name })),
+          )}
+          names={names}
+          base={base}
+        />
+      ) : (
+        text
+      )}
+    </p>
+  )
+}
+
 function TaskActivityRow({
   task,
   indented = false,
@@ -95,11 +144,18 @@ function TaskActivityRow({
   indented?: boolean
 }) {
   const status = reportTaskStatus(task)
+  const base = useReportBase()
   return (
     <div
       className={`flex items-center justify-between gap-3 py-1.5 text-xs ${indented ? 'pl-5' : ''}`}
     >
-      <span className="min-w-0 truncate text-ink">{task.title}</span>
+      <span className="min-w-0 truncate text-ink">
+        {base && isThere(task) ? (
+          <NamedLink named={asNamed(task)} base={base} />
+        ) : (
+          task.title
+        )}
+      </span>
       <span className="flex shrink-0 items-center gap-2">
         {task.progress_start !== null && task.progress_end !== null && (
           <span className="font-mono text-[10px] text-muted">
@@ -185,9 +241,7 @@ function MemberWorkCard({
 
       <div className="mt-3 space-y-2 border-t border-line/50 pt-3">
         {section.paragraphs.map((paragraph, i) => (
-          <p key={i} className="text-sm leading-6 text-ink">
-            {paragraph}
-          </p>
+          <Paragraph key={i} text={paragraph} tasks={member.task_activity} />
         ))}
       </div>
 
@@ -418,6 +472,7 @@ export function ReportMetrics({
 // The AI's reading of what happened, as the paragraph(s) it wrote.
 function Narrative({ summary }: { summary: WorkspaceDailySummary }) {
   const sections = dailyReportNarrativeSections(summary.narrative)
+  const tasks = summary.structuredSnapshot.members.flatMap(m => m.task_activity)
   return (
     <div className="space-y-5">
       {sections.map((section, sectionIndex) => (
@@ -425,9 +480,7 @@ function Narrative({ summary }: { summary: WorkspaceDailySummary }) {
           <h3 className="text-sm font-bold text-ink">{section.name}</h3>
           <div className="mt-2 space-y-3">
             {section.paragraphs.map((paragraph, i) => (
-              <p key={i} className="text-sm leading-6 text-ink">
-                {paragraph}
-              </p>
+              <Paragraph key={i} text={paragraph} tasks={tasks} />
             ))}
           </div>
         </section>
