@@ -161,8 +161,8 @@ export const NOTIFICATION_PREFERENCE_GROUPS: {
       },
       {
         key: 'daily_reports',
-        title: 'Daily Report ready',
-        description: 'When a workspace’s Daily Report is written.',
+        title: 'Reports ready',
+        description: 'When a workspace’s Daily or Weekly Report is written.',
       },
     ],
   },

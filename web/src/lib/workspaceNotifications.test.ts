@@ -202,6 +202,16 @@ describe('notificationHref', () => {
     ).toBe('/workspaces/team-alpha?task=task-7')
   })
 
+  it('opens the week a Weekly Report is about', () => {
+    const weekly = (metadata: Record<string, unknown>) =>
+      notificationHref(
+        notification({ notificationType: 'weekly_report_ready', metadata }),
+      )
+    expect(weekly({ week: '2026-12-21' })).toBe(
+      '/workspaces/team-alpha/reports?week=2026-12-21',
+    )
+  })
+
   it('opens the conversation somebody wrote in', () => {
     expect(
       notificationHref(

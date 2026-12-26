@@ -74,6 +74,7 @@ const CATEGORY: Record<NotificationType, NotificationCategory> = {
   message_received: 'mention',
   daily_update_mention: 'mention',
   daily_report_ready: 'report',
+  weekly_report_ready: 'report',
   development_branch_detected: 'code',
   development_pr_opened: 'code',
   development_pr_merged: 'code',

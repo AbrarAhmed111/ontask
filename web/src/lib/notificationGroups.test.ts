@@ -73,6 +73,9 @@ describe('filters and arrivals', () => {
   it('every type has a category', () => {
     expect(notificationCategory('blocker_mention')).toBe('blocker')
     expect(notificationCategory('development_pr_merged')).toBe('code')
+    expect(notificationCategory('weekly_report_ready')).toBe(
+      notificationCategory('daily_report_ready'),
+    )
     expect(notificationCategory('something_new')).toBe('task')
   })
 })

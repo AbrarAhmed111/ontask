@@ -43,7 +43,8 @@ export type NotificationRow = {
 // that task, so the page can bring it into view (and open the Goal it's in);
 // for a Daily Update mention, the Daily Updates page; for GitHub progress on a
 // Development Task, that task opened in the Overview's Development section; for
-// a change in what this person may do, where the workspace says what that is.
+// a change in what this person may do, where the workspace says what that is;
+// for the weekly report, the Reports page at that week.
 // Routing is slug-based -- the notification's workspaceSlug is already the
 // personal alias for a personal workspace.
 const ACCESS_TYPES = ['role_changed', 'access_changed', 'ownership_received']
@@ -53,7 +54,7 @@ export function notificationHref(
     NotificationWithWorkspace,
     'workspaceSlug' | 'entityType' | 'entityId'
   > &
-    Partial<Pick<NotificationWithWorkspace, 'notificationType'>>,
+    Partial<Pick<NotificationWithWorkspace, 'notificationType' | 'metadata'>>,
 ): string {
   const base = `/workspaces/${notification.workspaceSlug}`
   // Being tagged in a Daily Update leads to the Daily Updates page.
@@ -70,6 +71,12 @@ export function notificationHref(
     const project = `projects/${encodeURIComponent(notification.entityId)}`
     // A client has no way into the workspace; their page is their own.
     return notification.workspaceSlug ? `${base}/${project}` : `/${project}`
+  }
+  if (notification.notificationType === 'weekly_report_ready') {
+    const week = notification.metadata?.week
+    return typeof week === 'string'
+      ? `${base}/reports?week=${encodeURIComponent(week)}`
+      : `${base}/reports`
   }
   if (
     notification.notificationType &&

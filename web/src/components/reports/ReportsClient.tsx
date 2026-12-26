@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   BarChart3,
   CheckCircle2,
@@ -25,9 +26,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { AskModal } from '@/components/ai/AskModal'
+import { SummaryCard } from '@/components/reports/SummaryCard'
 import { Avatar } from '@/components/ui/Avatar'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
+import { useWorkspaceBrief } from '@/hooks/useWorkspaceBrief'
 import {
   useWorkspaceInsights,
   useWorkspaceReport,
@@ -56,6 +60,7 @@ import {
 } from '@/lib/reports/report'
 import { ROLE_LABELS } from '@/lib/access'
 import { themed } from '@/lib/appearance/themed'
+import { workspacePath } from '@/lib/workspaces'
 
 // The categorical series palette (lib/appearance/palette.ts; each mode's set is
 // checked for colour-blind separation and against its card), assigned to members
@@ -445,8 +450,13 @@ export function ReportsClient() {
     members: workspaceMembers,
     ready,
     isPersonal,
+    user,
   } = useWorkspaceDetail()
   const timeZone = useTimezone()
+  const router = useRouter()
+  const pathname = usePathname()
+  const week = useSearchParams().get('week')
+  const [asking, setAsking] = useState(false)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000)
@@ -471,6 +481,18 @@ export function ReportsClient() {
           ),
     )
   }, [timeZone])
+
+  // From "Your weekly report is ready": that week, once. The address is then
+  // free of it, so the arrows are not undone by a reload.
+  useEffect(() => {
+    if (!week) return
+    const day = parseLocalDate(week)
+    if (day) {
+      setPeriod('week')
+      setRange(reportRange('week', day, timeZone))
+    }
+    router.replace(pathname, { scroll: false })
+  }, [week, timeZone, router, pathname])
 
   const choosePeriod = (next: ReportPeriod) => {
     setPeriod(next)
@@ -503,6 +525,15 @@ export function ReportsClient() {
     range,
     phrase,
     ready && Boolean(workspaceId) && !isPersonal,
+  )
+
+  // Not before its migration, and not for days that are yet to come.
+  const hasSummary = workspace?.aiEnabled != null && range.startDate <= todayStr
+  const summary = useWorkspaceBrief(
+    workspaceId,
+    range.startDate,
+    range.endDate,
+    ready && hasSummary,
   )
 
   // Colour per member, in the workspace's own member order.
@@ -682,6 +713,15 @@ export function ReportsClient() {
               <ChevronRight size={14} />
             </button>
           </div>
+          {workspace?.aiEnabled && (
+            <button
+              type="button"
+              onClick={() => setAsking(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface/70 px-3 py-1.5 text-[11px] font-semibold text-ink transition hover:border-[var(--ws-accent,#375b4b)]"
+            >
+              <Sparkles size={13} className="text-violet-600" /> Ask OnTask
+            </button>
+          )}
           <button
             type="button"
             onClick={exportCsv}
@@ -764,6 +804,30 @@ export function ReportsClient() {
             Retry
           </button>
         </div>
+      )}
+
+      {hasSummary && (
+        <SummaryCard
+          // Its lists open again for another period.
+          key={range.start}
+          view={summary.view}
+          busy={summary.busy}
+          failed={summary.failed}
+          // One a model wrote after the period was over stays as it is.
+          onRefresh={
+            includesToday || summary.view?.source !== 'ai'
+              ? summary.refresh
+              : undefined
+          }
+          base={workspacePath(workspace)}
+        />
+      )}
+      {asking && workspace && user && (
+        <AskModal
+          userId={user.id}
+          workspace={workspace}
+          onClose={() => setAsking(false)}
+        />
       )}
 
       {/* Tiles */}
