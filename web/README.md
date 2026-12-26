@@ -480,10 +480,11 @@ Losing access to a workspace can't be switched off.
 so whatever you switch off there reaches neither.
 
 - **Push** is turned on for each device in Settings → Notifications, and then
-  works while OnTask is closed. The installed app offers it until you answer.
-  Signing out turns it off on that device. On an iPhone or iPad, OnTask has to
-  be added to the Home Screen first. The app's icon shows how many notifications
-  are unread, and what you read on one device leaves the others.
+  works while OnTask is closed. A phone asks once, in a sheet; there and in the
+  installed app, a row on the page then offers it until you answer. Signing out
+  turns it off on that device. On an iPhone or iPad, OnTask has to be added to
+  the Home Screen first. The app's icon shows how many notifications are unread,
+  and what you read on one device leaves the others.
 - **Email** is on unless you turn it off. It covers work given to you, words
   addressed to you, dates, changes to your access and the Weekly Report, and
   only what is still unread after 15 minutes. Whatever waits goes into one
