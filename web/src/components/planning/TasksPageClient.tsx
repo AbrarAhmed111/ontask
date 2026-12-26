@@ -7,10 +7,10 @@ import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActi
 import { DevelopmentDataProvider } from '@/components/development/DevelopmentDataContext'
 import type { BoardCardData } from '@/components/planning/BoardCard'
 import { personName } from '@/components/planning/PeopleOnTask'
+import { PhoneBoard } from '@/components/planning/PhoneBoard'
 import { TaskBoard } from '@/components/planning/TaskBoard'
 import { TaskCalendar } from '@/components/planning/TaskCalendar'
-import { TaskDetailsModal } from '@/components/planning/TaskDetailsModal'
-import { useTaskEditor } from '@/components/planning/useTaskEditor'
+import { useTaskDetails } from '@/components/planning/useTaskDetails'
 import { ClearCompletedButton } from '@/components/tasks/ClearCompletedButton'
 import { CompletionModal } from '@/components/tasks/CompletionModal'
 import { Button } from '@/components/ui/Button'
@@ -23,6 +23,7 @@ import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useOptionalWorkspaceBlockers } from '@/components/workspaces/WorkspaceBlockersContext'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { WorkspaceTaskCard } from '@/components/workspaces/WorkspaceTaskCard'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useBoardTasks } from '@/hooks/useBoardTasks'
 import { useCompletionAlert } from '@/hooks/useCompletionAlert'
 import { useSettings } from '@/hooks/useSettings'
@@ -68,6 +69,7 @@ export function TasksPageClient() {
 function TasksPage() {
   const { workspaceId, workspace, user, members, can, isPersonal, ready } =
     useWorkspaceDetail()
+  const isPhone = useIsPhone()
   const [view, setView] = useUrlChoice<View>('view', ['board', 'calendar'])
   const { settings } = useSettings()
   const completionAlert = useCompletionAlert<WorkspaceTask>(
@@ -107,40 +109,8 @@ function TasksPage() {
   }, [error, clearError])
 
   const userId = user?.id
-  const nameOf = useCallback(
-    (id: string) => personName(members.find(m => m.userId === id)),
-    [members],
-  )
-  const subtasksOf = useMemo(() => {
-    const byParent = new Map<string, WorkspaceTask[]>()
-    for (const task of tasks) {
-      if (!task.parentTaskId) continue
-      const list = byParent.get(task.parentTaskId) ?? []
-      list.push(task)
-      byParent.set(task.parentTaskId, list)
-    }
-    return (id: string) => byParent.get(id) ?? []
-  }, [tasks])
-  const contextOf = useCallback(
-    (task: WorkspaceTask): BoardContext => {
-      const subtasks = subtasksOf(task.id)
-      return {
-        userId,
-        isPersonal,
-        waitingOn: waitingOn(task.id),
-        subtasks: subtasks.length,
-        openSubtasks: subtasks.filter(t => !isOver(t)).length,
-        nameOf,
-      }
-    },
-    [userId, isPersonal, waitingOn, subtasksOf, nameOf],
-  )
-
-  // Tasks of a completed or archived Goal are no longer work to do.
-  const activeGoals = useMemo(
-    () => goals.filter(goal => goal.status === 'active'),
-    [goals],
-  )
+  const details = useTaskDetails(board, goals)
+  const { contextOf, move, editor, open } = details
   const current = useMemo(() => {
     const closed = new Set(
       goals.filter(goal => goal.status !== 'active').map(goal => goal.id),
@@ -191,46 +161,7 @@ function TasksPage() {
     ) as Record<BoardColumn, BoardCardData[]>
   }, [matching, filters.sort, goals, blockers, byId, contextOf])
 
-  const move = (task: WorkspaceTask, column: BoardColumn) => {
-    const context = contextOf(task)
-    const result = moveFor(task, column, context)
-    if (!result) return
-    if ('refused' in result) {
-      showErrorToast(result.refused, { id: 'board-move' })
-      return
-    }
-    const note = sharedMoveNote(task, result.action, context)
-    if (result.action === 'start') board.startTask(task.id)
-    if (result.action === 'finish') board.finishTask(task)
-    if (result.action === 'reopen') board.reopenTask(task)
-    if (result.action === 'queue') board.returnToQueue(task)
-    if (note) showSuccessToast(note)
-    else if (result.action === 'finish')
-      showSuccessToast(`${task.name} finished.`)
-  }
-
-  const editor = useTaskEditor({
-    tasks,
-    actions: board,
-    user,
-    members,
-    isPersonal,
-    goals: activeGoals,
-  })
-
-  const [openId, setOpenId] = useState<string | null>(null)
-  const openTask = openId ? byId.get(openId) : undefined
-  const openGoal = openTask?.goalId
-    ? goals.find(goal => goal.id === openTask.goalId)
-    : undefined
-  // `?task=<id>` opens that task, once.
-  const focus = useAnyTaskFocus()
-  const handledFocus = useRef<typeof focus>(null)
-  useEffect(() => {
-    if (!focus || handledFocus.current === focus || !byId.has(focus.id)) return
-    handledFocus.current = focus
-    setOpenId(focus.id)
-  }, [focus, byId])
+  const Board = isPhone ? PhoneBoard : TaskBoard
 
   const loaded = ready && board.ready
   // `?new` (Ctrl+K's "Add a task") opens the form, once.
@@ -250,8 +181,10 @@ function TasksPage() {
   return (
     <TaskBlockerActionsContext.Provider value={board.blockerActions}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4">
-          <h2 className="text-lg font-bold tracking-tight text-ink">Tasks</h2>
+        <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
+          <h2 className="phone-title text-lg font-bold tracking-tight text-ink">
+            Tasks
+          </h2>
           <SegmentedControl
             label="View"
             options={VIEWS}
@@ -259,7 +192,8 @@ function TasksPage() {
             onChange={setView}
           />
         </div>
-        <Button onClick={() => editor.openAdd()}>
+        {/* On a phone it is among the tabs. */}
+        <Button className="max-sm:hidden" onClick={() => editor.openAdd()}>
           <CirclePlus size={14} /> Add task
         </Button>
       </div>
@@ -285,7 +219,7 @@ function TasksPage() {
           now={minute}
           canMove={task => canEditTask(task, userId, can)}
           onMove={(task, day) => board.updateTask(task.id, { dueOn: day })}
-          onOpen={setOpenId}
+          onOpen={open}
           onAdd={day => editor.openAdd({ dueOn: day, reminderOffsets: [0] })}
         />
       ) : current.length === 0 ? (
@@ -313,7 +247,7 @@ function TasksPage() {
           }
         />
       ) : (
-        <TaskBoard
+        <Board
           columns={columns}
           contextOf={contextOf}
           members={members}
@@ -327,7 +261,7 @@ function TasksPage() {
           }
           now={minute}
           onMove={move}
-          onOpen={setOpenId}
+          onOpen={open}
           onToggleTimer={(task, to) =>
             to === 'start' ? board.startTask(task.id) : board.pauseTask(task)
           }
@@ -347,59 +281,7 @@ function TasksPage() {
         />
       )}
 
-      {openTask && (
-        <TaskDetailsModal
-          task={openTask}
-          subtasks={subtasksOf(openTask.id)}
-          goal={
-            openGoal && workspace
-              ? {
-                  name: openGoal.name,
-                  href: `${workspacePath(workspace)}?goal=${openGoal.id}`,
-                }
-              : null
-          }
-          parentName={
-            openTask.parentTaskId
-              ? (byId.get(openTask.parentTaskId)?.name ?? null)
-              : null
-          }
-          context={contextOf(openTask)}
-          members={members}
-          labels={labels}
-          timeZone={timeZone}
-          onMove={move}
-          onEdit={
-            canEditTask(openTask, userId, can) ? editor.openEdit : undefined
-          }
-          onOpenTask={setOpenId}
-          onClose={() => setOpenId(null)}
-        >
-          <WorkspaceTaskCard
-            task={openTask}
-            workedSeconds={Math.round(board.getLiveSeconds(openTask))}
-            members={members}
-            user={user}
-            onStart={() => board.startTask(openTask.id)}
-            onPause={() => board.pauseTask(openTask)}
-            onEmergencyStop={() => board.emergencyStopTask(openTask)}
-            onFinish={() => move(openTask, 'done')}
-            onReopen={() => {
-              board.reopenTask(openTask)
-              showSuccessToast(`${openTask.name} reopened.`)
-            }}
-            onEdit={() => editor.openEdit(openTask)}
-            onDelete={() => {
-              board.deleteTask(openTask.id)
-              setOpenId(null)
-              showSuccessToast('Task removed.')
-            }}
-            onReassign={userIds => board.reassignTask(openTask.id, userIds)}
-            blockedBy={waitingOn(openTask.id)}
-          />
-        </TaskDetailsModal>
-      )}
-      {editor.dialog}
+      {details.dialogs}
       {completionAlert.task && (
         <CompletionModal
           taskName={completionAlert.task.name}

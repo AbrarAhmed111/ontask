@@ -1,7 +1,13 @@
 'use client'
 
 import { ReactNode } from 'react'
-import { ArrowLeft, BellOff, PanelRight, Search } from 'lucide-react'
+import {
+  ArrowLeft,
+  BellOff,
+  ChevronLeft,
+  PanelRight,
+  Search,
+} from 'lucide-react'
 import { useChatHere } from '@/components/messages/ChatContext'
 import { ConversationFace } from '@/components/messages/ConversationFace'
 import {
@@ -13,7 +19,7 @@ import {
 import { presenceOf, presenceText } from '@/lib/messages/presence'
 
 export const headerButton =
-  'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink aria-pressed:bg-[var(--ws-accent-soft,#e9f0ec)] aria-pressed:text-[var(--ws-accent,#375b4b)]'
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted max-sm:h-11 max-sm:w-11 transition hover:bg-slate-100 hover:text-ink aria-pressed:bg-[var(--ws-accent-soft,#e9f0ec)] aria-pressed:text-[var(--ws-accent,#375b4b)]'
 
 // Who is on the other side and whether they are there, or how many are in it.
 export function useConversationLine(conversation: Conversation): string {
@@ -62,18 +68,19 @@ export function ConversationHeader({
   const { me } = useChatHere()
   const line = useConversationLine(conversation)
   return (
-    <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+    <header className="flex items-center gap-3 border-b border-line px-4 py-3 max-sm:gap-2 max-sm:px-2 max-sm:py-1.5">
       <button
         type="button"
         aria-label="All conversations"
         onClick={onBack}
-        className={`-ml-2 lg:hidden ${headerButton}`}
+        className={`-ml-2 max-sm:-mr-1 max-sm:ml-0 max-sm:text-[var(--ws-accent,#375b4b)] lg:hidden ${headerButton}`}
       >
-        <ArrowLeft size={16} />
+        <ChevronLeft size={28} className="sm:hidden" />
+        <ArrowLeft size={16} className="max-sm:hidden" />
       </button>
       <ConversationFace conversation={conversation} />
       <div className="min-w-0 flex-1">
-        <h2 className="flex items-center gap-1.5 text-sm font-bold text-ink">
+        <h2 className="flex items-center gap-1.5 text-sm max-sm:text-[17px] font-bold text-ink">
           <span className="truncate">
             {conversationTitle(conversation, me.id)}
           </span>

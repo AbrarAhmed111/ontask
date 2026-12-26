@@ -168,11 +168,11 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
 
   return (
     <>
-      <div className="mb-8">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-coral">
+      <div className="mb-8 max-sm:mb-5">
+        <p className="mb-2 max-sm:hidden text-[10px] font-semibold uppercase tracking-[0.16em] text-coral">
           Your workspaces
         </p>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1 className="phone-title text-3xl font-extrabold tracking-tight sm:text-4xl">
           Choose a workspace
         </h1>
         <p className="mt-2 max-w-md text-xs leading-5 text-muted">

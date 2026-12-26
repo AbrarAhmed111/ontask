@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
+import { PhoneHome } from '@/components/workspaces/PhoneHome'
 import { WorkspaceTasksSection } from '@/components/workspaces/WorkspaceTasksSection'
 import { useOptionalWorkspaceBlockers } from '@/components/workspaces/WorkspaceBlockersContext'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
@@ -22,6 +23,7 @@ import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { TaskFilterBar } from '@/components/workspaces/TaskFilterBar'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useCompletionAlert } from '@/hooks/useCompletionAlert'
 import { useSettings } from '@/hooks/useSettings'
 import { useWorkspaceTour } from '@/hooks/useWorkspaceTour'
@@ -54,6 +56,7 @@ type GoalWorkingTask = {
 export function WorkspaceOverviewClient() {
   const { workspaceId, user, workspace, members, can, isPersonal, ready } =
     useWorkspaceDetail()
+  const isPhone = useIsPhone()
   // The completion-sound preference is per person and device (localStorage),
   // not per workspace, so the same setting governs a guest's tasks, a
   // personal workspace and every shared one. Read once here and handed down.
@@ -319,60 +322,67 @@ export function WorkspaceOverviewClient() {
 
   return (
     <DevelopmentDataProvider>
-      <div className="space-y-8">
+      <div className="space-y-8 max-sm:space-y-7">
+        <h1 className="phone-title !-mb-3 text-ink sm:hidden">
+          {isPersonal ? 'Overview' : 'Home'}
+        </h1>
         {/* The next event and its countdown; renders nothing when Settings
           has it off (or, in the Personal Workspace, when nothing is coming). */}
         <UpcomingEventCard key={`event-${workspaceId}`} />
 
-        <TaskBlockerActionsContext.Provider value={blockerActions}>
-          <WorkspaceTasksSection
-            ready={ready && tasksReady}
-            error={tasksError}
-            isPersonal={isPersonal}
-            stats={stats}
-            workingNow={workingNow}
-            workingGoalTasks={workingGoalTasks}
-            blockedItems={blockedItems}
-            tasks={tasks}
-            members={members}
-            user={user}
-            queueTasks={queueTasks}
-            completedTasks={completedTasks}
-            getLiveSeconds={getLiveSeconds}
-            onAddTask={openAddTask}
-            onStart={startTask}
-            onPause={pauseTask}
-            onEmergencyStop={emergencyStopTask}
-            onFinish={handleFinishTask}
-            onReopen={handleReopenTask}
-            onEdit={openEditTask}
-            onDelete={handleDeleteTask}
-            // Clearing covers every finished task, so not while some are hidden,
-            // and not for somebody who may only change their own. The same goes
-            // for the order of the list.
-            onClearCompleted={
-              planning?.filtering || !can('edit_others_tasks')
-                ? undefined
-                : () => clearCompletedTasks(null)
-            }
-            onReassign={reassignTask}
-            onReorder={
-              can('edit_others_tasks') && (!planning || planning.reorderable)
-                ? handleReorder
-                : undefined
-            }
-            hiddenByFilters={hiddenByFilters}
-            filterBar={
-              (tasks.length > 0 || goals.length > 0) && (
-                <TaskFilterBar
-                  members={members}
-                  isPersonal={isPersonal}
-                  canManageViews={can('manage_library')}
-                />
-              )
-            }
-          />
-        </TaskBlockerActionsContext.Provider>
+        {isPhone ? (
+          <PhoneHome goals={goals} />
+        ) : (
+          <TaskBlockerActionsContext.Provider value={blockerActions}>
+            <WorkspaceTasksSection
+              ready={ready && tasksReady}
+              error={tasksError}
+              isPersonal={isPersonal}
+              stats={stats}
+              workingNow={workingNow}
+              workingGoalTasks={workingGoalTasks}
+              blockedItems={blockedItems}
+              tasks={tasks}
+              members={members}
+              user={user}
+              queueTasks={queueTasks}
+              completedTasks={completedTasks}
+              getLiveSeconds={getLiveSeconds}
+              onAddTask={openAddTask}
+              onStart={startTask}
+              onPause={pauseTask}
+              onEmergencyStop={emergencyStopTask}
+              onFinish={handleFinishTask}
+              onReopen={handleReopenTask}
+              onEdit={openEditTask}
+              onDelete={handleDeleteTask}
+              // Clearing covers every finished task, so not while some are hidden,
+              // and not for somebody who may only change their own. The same goes
+              // for the order of the list.
+              onClearCompleted={
+                planning?.filtering || !can('edit_others_tasks')
+                  ? undefined
+                  : () => clearCompletedTasks(null)
+              }
+              onReassign={reassignTask}
+              onReorder={
+                can('edit_others_tasks') && (!planning || planning.reorderable)
+                  ? handleReorder
+                  : undefined
+              }
+              hiddenByFilters={hiddenByFilters}
+              filterBar={
+                (tasks.length > 0 || goals.length > 0) && (
+                  <TaskFilterBar
+                    members={members}
+                    isPersonal={isPersonal}
+                    canManageViews={can('manage_library')}
+                  />
+                )
+              }
+            />
+          </TaskBlockerActionsContext.Provider>
+        )}
 
         <WorkspaceGoalsSection
           ready={ready && goalsReady}

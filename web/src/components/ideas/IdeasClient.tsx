@@ -72,7 +72,7 @@ export function IdeasClient() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink">
+          <h1 className="phone-title flex items-center gap-2 text-2xl font-bold text-ink">
             <Lightbulb className="h-6 w-6 text-[var(--ws-accent,#375b4b)]" />
             Ideas & Things to Remember
           </h1>

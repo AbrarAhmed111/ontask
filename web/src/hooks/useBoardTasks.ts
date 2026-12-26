@@ -47,6 +47,9 @@ export function useBoardTasks(
   members: WorkspaceMember[],
   onComplete?: (task: WorkspaceTask) => void,
   isPersonal = false,
+  // False where the page already watches the same tasks for their time running
+  // out.
+  completesTasks = true,
 ) {
   const userId = user?.id
   const snapshot = useWorkspaceSnapshot<WorkspaceTask[]>({
@@ -221,7 +224,7 @@ export function useBoardTasks(
   })
 
   useTaskAutoCompletion({
-    tasks: snapshot.authoritative,
+    tasks: completesTasks ? snapshot.authoritative : null,
     userId,
     isPersonal,
     now,

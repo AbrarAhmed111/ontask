@@ -92,7 +92,10 @@ export function WorkspaceTaskCard({
   drag,
   blockedBy,
   onManageDependencies,
+  asSheet,
 }: {
+  // See TaskCardShell.
+  asSheet?: boolean
   task: WorkspaceTask
   index?: number
   workedSeconds: number
@@ -268,6 +271,7 @@ export function WorkspaceTaskCard({
 
   return (
     <TaskCardShell
+      asSheet={asSheet}
       id={`task-${task.id}`}
       className={highlighted ? 'ring-2 ring-[var(--ws-accent,#375b4b)]' : ''}
       title={task.name}
@@ -381,6 +385,10 @@ export function WorkspaceTaskCard({
               </span>
             )}
           </button>
+        </>
+      }
+      mainActions={
+        <>
           {(completed || ownCompleted) && canReopen && onReopen && (
             <Button variant="secondary" onClick={onReopen}>
               <RotateCcw size={15} /> Continue

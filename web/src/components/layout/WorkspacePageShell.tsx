@@ -36,7 +36,7 @@ export function WorkspacePageShell({
         onOpenPersonal={() => router.push(PERSONAL_WORKSPACE_PATH)}
         onLogout={handleLogout}
       />
-      <div className="mx-auto w-[min(1120px,calc(100%-32px))] pb-16 pt-10">
+      <div className="mx-auto w-[min(1120px,calc(100%-32px))] pb-16 pt-10 max-sm:pt-4">
         {notice && (
           <div className="mb-6 flex items-center gap-2 rounded-xl border border-sage/40 bg-sage/10 px-4 py-3 text-xs text-forest animate-[fadeIn_180ms_ease-out]">
             <Check size={16} />

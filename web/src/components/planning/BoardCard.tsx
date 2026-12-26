@@ -29,7 +29,7 @@ export type BoardCardData = {
   locked: string | null
 }
 
-type CardProps = {
+export type CardProps = {
   card: BoardCardData
   members: WorkspaceMember[]
   labels: WorkspaceLabel[]
@@ -41,7 +41,7 @@ type CardProps = {
   now: number
 }
 
-function CardBody({
+export function CardBody({
   card,
   members,
   labels,

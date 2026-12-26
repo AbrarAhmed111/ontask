@@ -646,7 +646,7 @@ export function ReportsClient() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-ink">
+          <h1 className="phone-title flex items-center gap-2 text-2xl font-bold text-ink">
             <BarChart3 className="h-6 w-6 text-[var(--ws-accent,#375b4b)]" />
             Reports
           </h1>

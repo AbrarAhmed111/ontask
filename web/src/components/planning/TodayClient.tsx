@@ -253,7 +253,9 @@ function Today() {
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 className="text-lg font-bold tracking-tight text-ink">Today</h2>
+          <h2 className="phone-title text-lg font-bold tracking-tight text-ink">
+            Today
+          </h2>
           <p className="text-xs font-semibold text-muted">{fullDay(today)}</p>
         </div>
         {mine.available && (

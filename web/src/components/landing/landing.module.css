@@ -43,6 +43,7 @@
 .nav {
   position: sticky;
   top: 0;
+  padding-top: env(safe-area-inset-top);
   z-index: 20;
   background: var(--field);
   color: #fff;

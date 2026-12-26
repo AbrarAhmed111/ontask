@@ -180,7 +180,7 @@ export function ProjectsPageClient() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-ink">
+          <h1 className="phone-title text-xl font-extrabold tracking-tight text-ink">
             Projects
           </h1>
           <p className="mt-1 text-xs text-muted">

@@ -13,6 +13,7 @@ import {
   ConversationView,
   JumpTarget,
 } from '@/components/messages/ConversationView'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { Button } from '@/components/ui/Button'
 import {
   Message,
@@ -35,6 +36,8 @@ type Panel = 'details' | 'search' | null
 
 export function InboxPage({ className = '' }: { className?: string }) {
   const chat = useChatHere()
+  // Focusing the field there opens the keyboard over the messages.
+  const isPhone = useIsPhone()
   const { conversations, ready, actions, store, workspaceId, isClient } = chat
   const params = useSearchParams()
   const openId = params.get('c')
@@ -137,7 +140,13 @@ export function InboxPage({ className = '' }: { className?: string }) {
 
   return (
     <div
-      className={`flex min-h-[24rem] overflow-hidden rounded-2xl border border-line bg-panel shadow-sm ${className}`}
+      // On a phone an open conversation has the whole screen, above the keyboard.
+      data-fills-screen={openId ? '' : undefined}
+      className={`flex min-h-[24rem] overflow-hidden rounded-2xl border border-line bg-panel shadow-sm max-sm:min-h-0 max-sm:rounded-none max-sm:border-0 max-sm:shadow-none ${className} ${
+        openId
+          ? 'max-sm:fixed max-sm:inset-x-0 max-sm:top-[var(--visible-top)] max-sm:z-40 max-sm:!h-[var(--visible-height)] max-sm:pb-[var(--home-bar)] max-sm:pt-[env(safe-area-inset-top)]'
+          : ''
+      }`}
     >
       <aside
         className={`w-full min-w-0 flex-col border-line lg:flex lg:w-80 lg:shrink-0 lg:border-r ${openId ? 'hidden' : 'flex'}`}
@@ -171,7 +180,7 @@ export function InboxPage({ className = '' }: { className?: string }) {
               onTargetReached={reached}
               threadId={threadId}
               onThread={setThreadId}
-              autoFocus
+              autoFocus={!isPhone}
             />
           </section>
           {panel && (

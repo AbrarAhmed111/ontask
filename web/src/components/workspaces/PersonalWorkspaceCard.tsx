@@ -1,5 +1,8 @@
+'use client'
+
 import Link from 'next/link'
 import { ArrowRight, Lock, UserRound } from 'lucide-react'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { PERSONAL_WORKSPACE_PATH } from '@/lib/workspaces'
 
 // The hub's fixed entry for the user's own private workspace. Deliberately
@@ -7,9 +10,13 @@ import { PERSONAL_WORKSPACE_PATH } from '@/lib/workspaces'
 // description, exactly one exists per user, and it should read as "yours" —
 // visually distinct from the shared workspaces listed beneath it.
 export function PersonalWorkspaceCard() {
+  const isPhone = useIsPhone()
   return (
     <Link
-      href={PERSONAL_WORKSPACE_PATH}
+      // The first tab of a phone.
+      href={
+        isPhone ? `${PERSONAL_WORKSPACE_PATH}/today` : PERSONAL_WORKSPACE_PATH
+      }
       className="group flex flex-col gap-5 rounded-2xl border border-brand bg-brand p-5 text-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:p-6"
     >
       <div className="flex items-start gap-4">

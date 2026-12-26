@@ -77,7 +77,7 @@ const MARKS: { mark: Mark; label: string; key?: string; icon: ReactNode }[] = [
 ]
 
 const tool =
-  'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink aria-pressed:bg-slate-100 aria-pressed:text-ink'
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink max-sm:h-10 max-sm:w-10 max-sm:[&>svg]:h-5 max-sm:[&>svg]:w-5 aria-pressed:bg-slate-100 aria-pressed:text-ink'
 
 export type ComposerHandle = {
   replyTo: (messageId: string) => void
@@ -349,7 +349,7 @@ export function MessageComposer({
   const listId = `mentions-${draftKey}`
 
   return (
-    <div className="relative shrink-0 border-t border-line p-2.5">
+    <div className="relative shrink-0 border-t border-line p-2.5 max-sm:p-2">
       {suggestions.length > 0 && (
         <ul
           id={listId}
@@ -583,7 +583,7 @@ export function MessageComposer({
               type="submit"
               aria-label="Send"
               disabled={!canSend}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--ws-accent,#375b4b)] text-on-accent transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 motion-safe:enabled:active:scale-90"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg max-sm:h-10 max-sm:w-10 max-sm:rounded-full bg-[var(--ws-accent,#375b4b)] text-on-accent transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 motion-safe:enabled:active:scale-90"
             >
               <SendHorizontal size={14} />
             </button>

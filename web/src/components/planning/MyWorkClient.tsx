@@ -157,7 +157,9 @@ function MyWorkLists({ mine }: { mine: ReturnType<typeof useMyTasks> }) {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h2 className="text-lg font-bold tracking-tight text-ink">My Work</h2>
+          <h2 className="phone-title text-lg font-bold tracking-tight text-ink">
+            My Work
+          </h2>
           <SegmentedControl
             label="Group by"
             options={GROUPINGS}

@@ -100,7 +100,7 @@ function Row({
         type="button"
         aria-current={isOpen || undefined}
         onClick={onOpen}
-        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors ${
+        className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors max-sm:min-h-[68px] ${
           isOpen ? 'bg-[var(--ws-accent-soft,#e9f0ec)]' : 'hover:bg-slate-100'
         }`}
       >
@@ -108,7 +108,7 @@ function Row({
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-1.5">
             <span
-              className={`min-w-0 truncate text-xs text-ink ${isUnread ? 'font-bold' : 'font-semibold'}`}
+              className={`min-w-0 truncate text-xs text-ink max-sm:text-base ${isUnread ? 'font-bold' : 'font-semibold'}`}
             >
               {conversationTitle(conversation, me.id)}
             </span>
@@ -140,7 +140,7 @@ function Row({
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
             <span
-              className={`min-w-0 flex-1 truncate text-[11px] ${isUnread ? 'font-semibold text-ink' : 'text-muted'}`}
+              className={`min-w-0 flex-1 truncate text-[11px] max-sm:text-[15px] ${isUnread ? 'font-semibold text-ink' : 'text-muted'}`}
             >
               {draft && !isOpen ? (
                 <>
@@ -273,7 +273,7 @@ export function ConversationSidebar({
       aria-label={name}
       title={name}
       onClick={() => setView(view === id ? 'all' : id)}
-      className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full ${name ? 'px-1.5' : 'px-2'} text-[11px] font-semibold transition ${
+      className={`inline-flex h-6 shrink-0 max-sm:h-9 items-center gap-1 rounded-full ${name ? 'px-1.5 max-sm:px-3' : 'px-2 max-sm:px-3.5'} text-[11px] font-semibold transition ${
         view === id
           ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
           : 'text-muted hover:bg-slate-100 hover:text-ink'
@@ -285,8 +285,8 @@ export function ConversationSidebar({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-1 px-4 pb-2 pt-3">
-        <h1 className="mr-1 text-sm font-bold tracking-tight text-ink">
+      <div className="flex items-center gap-1 px-4 pb-2 pt-3 max-sm:pr-2">
+        <h1 className="phone-title mr-1 text-sm font-bold tracking-tight text-ink">
           {title}
         </h1>
         <StatusMenu />
@@ -297,7 +297,7 @@ export function ConversationSidebar({
           title="New message"
           disabled={people.length === 0}
           onClick={() => setComposing(true)}
-          className="grid h-8 w-8 place-items-center rounded-lg text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100 disabled:opacity-40"
+          className="grid h-8 w-8 place-items-center rounded-lg text-[var(--ws-accent,#375b4b)] transition max-sm:h-11 max-sm:w-11 max-sm:[&>svg]:h-6 max-sm:[&>svg]:w-6 hover:bg-slate-100 disabled:opacity-40"
         >
           <SquarePen size={15} />
         </button>
@@ -313,7 +313,7 @@ export function ConversationSidebar({
         <div
           role="group"
           aria-label="Which conversations"
-          className="flex flex-wrap gap-y-0.5 px-3 py-2"
+          className="flex flex-wrap gap-y-0.5 px-3 py-2 max-sm:flex-nowrap max-sm:gap-1 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]"
         >
           {filters.map(filter => chip(filter.id, filter.label))}
           {chip('mentions', <AtSign size={12} />, 'Messages that mention you')}

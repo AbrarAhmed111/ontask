@@ -41,7 +41,7 @@ import {
 
 // The buttons of the bar on a phone: large enough for a finger, without a frame.
 const PHONE_ICON =
-  'max-sm:h-11 max-sm:w-11 max-sm:border-transparent max-sm:bg-transparent max-sm:text-ink'
+  'max-sm:h-11 max-sm:w-11 max-sm:border-transparent max-sm:bg-transparent max-sm:text-ink max-sm:[&>svg]:h-[22px] max-sm:[&>svg]:w-[22px]'
 // Below a page, the tabs of a phone.
 const PHONE_ROOM_BELOW = 'max-sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
 

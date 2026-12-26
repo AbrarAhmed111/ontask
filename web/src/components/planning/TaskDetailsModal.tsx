@@ -8,6 +8,7 @@ import { RichTextView } from '@/components/tasks/RichText'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import {
   BOARD_COLUMNS,
   BoardColumn,
@@ -104,12 +105,14 @@ export function TaskDetailsModal({
   onClose: () => void
   children: ReactNode
 }) {
+  // The card of the task has no title there.
+  const isPhone = useIsPhone()
   return (
     <Modal
       eyebrow={
         [goal?.name, parentName].filter(Boolean).join(' › ') || undefined
       }
-      title={subtasks.length > 0 ? task.name : 'Task details'}
+      title={subtasks.length > 0 || isPhone ? task.name : 'Task details'}
       size="lg"
       onClose={onClose}
     >

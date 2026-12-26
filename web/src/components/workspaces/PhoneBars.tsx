@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import {
   Check,
   ChevronDown,
@@ -54,8 +54,7 @@ export function PhoneTabBar({
   section: WorkspaceSection
   onSectionChange: (section: WorkspaceSection) => void
 }) {
-  const router = useRouter()
-  const pathname = usePathname()
+  const base = (usePathname() ?? '').split('/').slice(0, 3).join('/')
   const chat = useChatContext()
   const unread = chat ? unreadMessages(chat.conversations) : 0
   const tabs = phoneTabsOf(isPersonal)
@@ -112,18 +111,13 @@ export function PhoneTabBar({
       <div className="flex h-[54px] items-stretch px-1">
         {tabs.slice(0, 2).map(tab)}
         <div className="grid flex-1 place-items-center">
-          <button
-            type="button"
+          <Link
+            href={`${base}/tasks?new`}
             aria-label="New task"
-            onClick={() =>
-              router.push(
-                `${pathname.split('/').slice(0, 3).join('/')}/tasks?new`,
-              )
-            }
             className="grid h-11 w-12 place-items-center rounded-2xl bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm transition active:scale-95"
           >
             <Plus size={26} />
-          </button>
+          </Link>
         </div>
         {tabs.slice(2).map(tab)}
       </div>

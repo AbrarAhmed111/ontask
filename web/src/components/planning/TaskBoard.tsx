@@ -33,14 +33,14 @@ import type {
   WorkspaceTask,
 } from '@/types/workspace'
 
-const COLUMN_DOTS: Record<BoardColumn, string> = {
+export const COLUMN_DOTS: Record<BoardColumn, string> = {
   todo: 'bg-slate-400',
   progress: 'bg-amber-400',
   blocked: 'bg-coral',
   done: 'bg-emerald-500',
 }
 
-const EMPTY_TEXT: Record<BoardColumn, string> = {
+export const EMPTY_TEXT: Record<BoardColumn, string> = {
   todo: 'Nothing waiting.',
   progress: 'Nobody is on anything.',
   blocked: 'Nothing is stuck.',
@@ -105,6 +105,8 @@ function Column({
     </section>
   )
 }
+
+export type TaskBoardProps = Parameters<typeof TaskBoard>[0]
 
 export function TaskBoard({
   columns,
