@@ -26,10 +26,10 @@ export default function NotFound() {
 
         <div className="flex flex-col justify-center gap-3 sm:flex-row">
           <Link
-            href="/"
+            href="/workspaces"
             className="rounded-lg bg-forest px-5 py-2.5 text-center text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-90"
           >
-            Go to home
+            Go to your workspaces
           </Link>
 
           <button

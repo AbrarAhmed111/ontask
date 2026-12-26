@@ -22,8 +22,8 @@ export type RouteRedirectInput = {
 // Server-side gate (middleware). Returns the path (+ query string) to
 // redirect to, or null to let the request through.
 //
-//   /                  signed in  -> the Personal Workspace
-//                                    (the guest page is only for guests)
+//   /                  the landing page, signed in or not. Somebody who signs
+//                      in there is sent on by useLandingAuth.
 //   /?invite=...       signed in  -> /workspaces, keeping the invite params
 //                                    (an invitation must be answered, not
 //                                    skipped past on the way to personal)
@@ -37,11 +37,7 @@ export function resolveRouteRedirect({
 }: RouteRedirectInput): string | null {
   if (pathname === '/' && isAuthenticated) {
     if (AUTH_HANDSHAKE_PARAMS.some(param => search.has(param))) return null
-    if (search.has('invite')) {
-      const query = search.toString()
-      return query ? `${WORKSPACES_PATH}?${query}` : WORKSPACES_PATH
-    }
-    return PERSONAL_WORKSPACE_PATH
+    return search.has('invite') ? `${WORKSPACES_PATH}?${search}` : null
   }
 
   if (

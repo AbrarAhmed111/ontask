@@ -6,7 +6,7 @@ import { resolveRouteRedirect } from '@/lib/auth/routing'
 // components/actions always see current auth state, and enforces the two
 // auth-based routing rules that must not depend on client-side JS:
 //
-//   - a signed-in user visiting `/` never sees the guest page
+//   - an invitation opened by a signed-in user goes to `/workspaces`
 //   - a signed-out visitor never reaches `/workspaces/**`
 //
 // (the rules themselves live in lib/auth/routing.ts). This is a routing

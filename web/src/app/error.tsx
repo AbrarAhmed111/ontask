@@ -41,10 +41,10 @@ export default function Error({
           </button>
 
           <Link
-            href="/"
+            href="/workspaces"
             className="rounded-lg border border-line bg-panel px-5 py-2.5 text-center text-xs font-semibold text-forest transition hover:border-forest"
           >
-            Go to home
+            Go to your workspaces
           </Link>
         </div>
 

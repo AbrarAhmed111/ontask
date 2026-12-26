@@ -12,13 +12,13 @@ const redirect = (pathname: string, query: string, isAuthenticated: boolean) =>
   })
 
 describe('resolveRouteRedirect', () => {
-  describe('/ (the guest page)', () => {
-    it('leaves guests on the guest page', () => {
+  describe('/ (the landing page)', () => {
+    it('is open to visitors', () => {
       expect(redirect('/', '', false)).toBeNull()
     })
 
-    it('sends a signed-in user straight to their Personal Workspace', () => {
-      expect(redirect('/', '', true)).toBe('/workspaces/personal-workspace')
+    it('is open to a signed-in user as well', () => {
+      expect(redirect('/', '', true)).toBeNull()
     })
 
     it('sends an invitation link to /workspaces for a signed-in user, keeping its params', () => {

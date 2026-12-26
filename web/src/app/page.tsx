@@ -1,5 +1,5 @@
-import { Dashboard } from '@/components/dashboard/Dashboard'
+import { LandingPage } from '@/components/landing/LandingPage'
 
 export default function Home() {
-  return <Dashboard />
+  return <LandingPage />
 }
