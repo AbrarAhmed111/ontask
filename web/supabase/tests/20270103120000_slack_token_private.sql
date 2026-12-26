@@ -1,4 +1,4 @@
--- Manual verification for migration 20270102120000_slack_token_private.sql:
+-- Manual verification for migration 20270103120000_slack_token_private.sql:
 -- nobody in a browser can read the Slack bot token, whatever their role, while
 -- the Slack status, its live updates and the channel list keep working.
 --

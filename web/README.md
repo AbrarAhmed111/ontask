@@ -964,7 +964,7 @@ To check it, run `supabase/tests/20270101120000_slack_dispatch_secret.sql`
 against a scratch project. If Slack goes quiet after deploying, look for
 `[Slack] Refused a dispatch` in the app's log: the two values differ.
 
-`20270102120000_slack_token_private.sql` stops workspace members from reading
+`20270103120000_slack_token_private.sql` stops workspace members from reading
 the Slack bot token through the API. It can be applied before or after deploying
 the app. Until it is applied, any member can read the token, so treat existing
 ones as seen: revoke them in Slack, then connect again. Disconnecting in OnTask
