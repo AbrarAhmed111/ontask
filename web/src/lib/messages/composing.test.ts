@@ -8,7 +8,7 @@ import {
 } from '@/lib/messages/drafts'
 import {
   emojiAt,
-  isOnlyEmoji,
+  emojiCount,
   recentEmoji,
   rememberEmoji,
   suggestEmoji,
@@ -37,11 +37,25 @@ describe('emoji by their name', () => {
 })
 
 describe('a message of nothing but emoji', () => {
-  it('is one with up to three', () => {
-    for (const body of ['👋', ' 🎉 🎉 ', '👍🏽', '👨‍👩‍👧', '🇵🇰', '❤️'])
-      expect(isOnlyEmoji(body), body).toBe(true)
-    for (const body of ['', '👋 hi', '12', '#', '🎉🎉🎉🎉', ':)'])
-      expect(isOnlyEmoji(body), body).toBe(false)
+  const england = `🏴${String.fromCodePoint(
+    ...[...'gbeng'].map(c => 0xe0000 + c.charCodeAt(0)),
+    0xe007f,
+  )}`
+
+  it('knows how many, whatever they are put together from', () => {
+    const one = ['👋', '👍🏽', '👨‍👩‍👧‍👦', '👩🏽‍💻', '❤️‍🔥', '🇵🇰', '❤️', '❤', '1️⃣', england]
+    for (const body of one) {
+      expect(emojiCount(body), body).toBe(1)
+      expect(emojiCount(` ${body} ${body}\n`), body).toBe(2)
+      expect(emojiCount(body.repeat(3)), body).toBe(3)
+      expect(emojiCount(body.repeat(4)), body).toBe(0)
+      expect(emojiCount(`${body} hi`), body).toBe(0)
+    }
+  })
+
+  it('is not one with anything else in it', () => {
+    for (const body of ['', ' ', '12', '#', ':)', '™', '©', '- 👋'])
+      expect(emojiCount(body), body).toBe(0)
   })
 })
 

@@ -24,6 +24,13 @@ export function chatFileUrl(path: string): Promise<string | null> {
   return url
 }
 
+// Another one, for a file that has been on screen for longer than its address
+// is valid.
+export function renewedFileUrl(path: string): Promise<string | null> {
+  urls.delete(path)
+  return chatFileUrl(path)
+}
+
 // When somebody signs out or a conversation is closed to them.
 export const forgetFileUrls = () => urls.clear()
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { silence } from '@/lib/messages/audioPlayer'
 
 const TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus']
 const MAX_SECONDS = 5 * 60
@@ -37,14 +38,21 @@ export function useVoiceRecorder(
     }
   }, [finish])
 
+  // While the browser asks whether the microphone may be used.
+  const isAsking = useRef(false)
   const start = useCallback(async () => {
-    if (recorder.current) return
+    if (recorder.current || isAsking.current) return
+    // Else it is in the recording.
+    silence()
+    isAsking.current = true
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
       onProblem('OnTask may not use the microphone. Allow it in the browser.')
       return
+    } finally {
+      isAsking.current = false
     }
     const stopStream = () => stream.getTracks().forEach(track => track.stop())
     if (isGone.current) return stopStream()
@@ -54,7 +62,11 @@ export function useVoiceRecorder(
       type ? { mimeType: type } : undefined,
     )
     const chunks: Blob[] = []
-    const startedAt = Date.now()
+    let startedAt = Date.now()
+    // The microphone may need a moment.
+    instance.onstart = () => {
+      startedAt = Date.now()
+    }
     const timer = window.setInterval(() => {
       const passed = Math.floor((Date.now() - startedAt) / 1000)
       setSeconds(passed)
@@ -62,11 +74,11 @@ export function useVoiceRecorder(
     }, 250)
     instance.ondataavailable = event => chunks.push(event.data)
     instance.onstop = () => {
+      const length = Math.max(0.1, (Date.now() - startedAt) / 1000)
       window.clearInterval(timer)
       stopStream()
       recorder.current = null
       setSeconds(null)
-      const length = Math.max(1, Math.round((Date.now() - startedAt) / 1000))
       const mime = (instance.mimeType || type || 'audio/webm').split(';')[0]
       const file = new File(
         chunks,

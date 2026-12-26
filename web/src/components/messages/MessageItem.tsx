@@ -36,7 +36,7 @@ import { MessageBody } from '@/components/messages/MessageBody'
 import { MessageReactions } from '@/components/messages/MessageReactions'
 import { Button } from '@/components/ui/Button'
 import { useTouchGestures } from '@/hooks/useTouchGestures'
-import { QUICK_REACTIONS, isOnlyEmoji } from '@/lib/messages/emoji'
+import { QUICK_REACTIONS, emojiCount } from '@/lib/messages/emoji'
 import { messagePreview } from '@/lib/messages/liveList'
 import {
   ConversationPerson,
@@ -72,6 +72,14 @@ const NewRule = () => (
     <span className="h-px flex-1 bg-coral/40" />
   </div>
 )
+
+// By how many emoji a message is; 0 has words in it, or more than three.
+const EMOJI_SIZE = {
+  0: '',
+  1: '[&_p]:py-1 [&_p]:text-[3.25rem] [&_p]:leading-[3.75rem]',
+  2: '[&_p]:text-[2rem] [&_p]:leading-10',
+  3: '[&_p]:text-2xl [&_p]:leading-8',
+}
 
 const toolButton =
   'p-1.5 text-muted transition first:rounded-l-lg last:rounded-r-lg hover:bg-slate-100 hover:text-ink'
@@ -396,13 +404,7 @@ export const MessageItem = memo(function MessageItem({
               className={`transition-opacity duration-300 ${message.state ? 'opacity-60' : ''}`}
             >
               {message.body && (
-                <div
-                  className={
-                    isOnlyEmoji(message.body)
-                      ? '[&_p]:text-3xl [&_p]:leading-10'
-                      : ''
-                  }
-                >
+                <div className={EMOJI_SIZE[emojiCount(message.body)]}>
                   <MessageBody
                     body={message.body}
                     mentions={mentions}

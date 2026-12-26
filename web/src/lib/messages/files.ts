@@ -96,5 +96,9 @@ export function acceptFiles(
   return { accepted, problem }
 }
 
-export const durationLabel = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`
+// Whole seconds that have passed, as every clock counts them. The little bit
+// more makes up for how a computer keeps fractions.
+export function durationLabel(seconds: number): string {
+  const whole = Math.floor(seconds + 0.001)
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+}
