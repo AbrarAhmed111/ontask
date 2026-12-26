@@ -1,4 +1,4 @@
-import { FormEvent } from 'react'
+import { FormEvent, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { deleteRow } from '@/lib/supabase/deleteRow'
 import { accessErrorMessage, isAdminRole } from '@/lib/access'
@@ -119,6 +119,7 @@ export function useWorkspaceTaskActions({
     })
   }
 
+  const lastAdded = useRef<PromiseLike<unknown> | null>(null)
   const addTask = (
     event: FormEvent,
     form: TaskFormValues,
@@ -199,33 +200,44 @@ export function useWorkspaceTaskActions({
         : {}
 
     const supabase = createClient()
-    void supabase
-      .rpc('create_workspace_task_with_collaborators', {
-        p_id: id,
-        p_workspace_id: workspaceId,
-        p_parent_task_id: parentTaskId,
-        p_goal_id: goalId,
-        p_idea_id: effectiveIdeaId,
-        p_title: name,
-        p_description: description,
-        p_planned_seconds: plannedMinutes !== null ? plannedMinutes * 60 : null,
-        p_progress_label: progressLabel ?? null,
-        p_progress_percentage: progressPercentage ?? null,
-        p_user_ids: assigneeIds,
-        ...planArguments,
-      })
-      .then(({ error: insertError }) => {
-        if (insertError) {
-          setError(accessErrorMessage(insertError, "Couldn't add the task."))
-          setTasks(current => current.filter(task => task.id !== id))
-          return
-        }
-        void markIdeaPlannedFromExecution(
-          supabase,
-          effectiveIdeaId,
-          workspaceId,
-        )
-      })
+    const save = () =>
+      supabase
+        .rpc('create_workspace_task_with_collaborators', {
+          p_id: id,
+          p_workspace_id: workspaceId,
+          p_parent_task_id: parentTaskId,
+          p_goal_id: goalId,
+          p_idea_id: effectiveIdeaId,
+          p_title: name,
+          p_description: description,
+          p_planned_seconds:
+            plannedMinutes !== null ? plannedMinutes * 60 : null,
+          p_progress_label: progressLabel ?? null,
+          p_progress_percentage: progressPercentage ?? null,
+          p_user_ids: assigneeIds,
+          ...planArguments,
+        })
+        .then(({ error: insertError }) => {
+          if (insertError) {
+            setError(accessErrorMessage(insertError, "Couldn't add the task."))
+            setTasks(current => current.filter(task => task.id !== id))
+            return
+          }
+          void markIdeaPlannedFromExecution(
+            supabase,
+            effectiveIdeaId,
+            workspaceId,
+          )
+        })
+    // One after the other: the database puts each at the end of the list, so
+    // several added at once stay in order.
+    const saving = lastAdded.current
+      ? lastAdded.current.then(save, save)
+      : save()
+    lastAdded.current = saving
+    void saving.then(() => {
+      if (lastAdded.current === saving) lastAdded.current = null
+    })
 
     return true
   }

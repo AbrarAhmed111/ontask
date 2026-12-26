@@ -10,10 +10,12 @@ import {
   CirclePlus,
   GitBranch,
   RotateCcw,
+  Sparkles,
   Target,
   Trash2,
 } from 'lucide-react'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
+import { SuggestTasksModal } from '@/components/ai/SuggestTasksModal'
 import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -171,6 +173,7 @@ export function GoalCard({
   const [dependencyTask, setDependencyTask] = useState<WorkspaceTask | null>(
     null,
   )
+  const [suggesting, setSuggesting] = useState(false)
   const [editingGoal, setEditingGoal] = useState(false)
   const [goalForm, setGoalForm] = useState<GoalFormValues>({
     name: goal.name,
@@ -382,7 +385,9 @@ export function GoalCard({
   }
 
   const can = useCan()
-  const isAdmin = useOptionalWorkspaceDetail()?.isAdmin ?? false
+  const detail = useOptionalWorkspaceDetail()
+  const isAdmin = detail?.isAdmin ?? false
+  const canSuggest = goal.status === 'active' && detail?.workspace?.aiEnabled
   const canManage = can('manage_goals')
   // Development data, when the Overview provides it (Development on).
   const development = useOptionalDevelopmentData()
@@ -520,9 +525,17 @@ export function GoalCard({
               <h4 className="text-xs font-bold tracking-tight text-ink">
                 Tasks
               </h4>
-              <Button onClick={openAddTask}>
-                <CirclePlus size={14} /> Add task
-              </Button>
+              <div className="flex flex-wrap justify-end gap-2">
+                {canSuggest && (
+                  <Button variant="ghost" onClick={() => setSuggesting(true)}>
+                    <Sparkles size={14} className="text-violet-600" /> Suggest
+                    tasks
+                  </Button>
+                )}
+                <Button onClick={openAddTask}>
+                  <CirclePlus size={14} /> Add task
+                </Button>
+              </div>
             </div>
             {!tasksReady ? (
               <div className="space-y-3">
@@ -637,6 +650,27 @@ export function GoalCard({
             showReferenceIdea={false}
           />
         </Modal>
+      )}
+      {suggesting && (
+        <SuggestTasksModal
+          goal={goal}
+          onAdd={(event, picked) => {
+            for (const { title, note, priority } of picked)
+              addTask(event, {
+                ...EMPTY_TASK_FORM,
+                name: title,
+                description: note,
+                priority: priority ?? '',
+              })
+            setSuggesting(false)
+            showSuccessToast(
+              picked.length === 1
+                ? 'Task added.'
+                : `${picked.length} tasks added.`,
+            )
+          }}
+          onClose={() => setSuggesting(false)}
+        />
       )}
       {editingGoal && (
         <Modal

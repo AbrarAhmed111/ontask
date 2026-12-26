@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import { Loader2, Lock, MessageSquare, Trash2 } from 'lucide-react'
+import { Loader2, Lock, MessageSquare, Sparkles, Trash2 } from 'lucide-react'
 import { personName } from '@/components/planning/PeopleOnTask'
 import { HealthBadge } from '@/components/projects/ProjectBadges'
 import { Avatar } from '@/components/ui/Avatar'
@@ -46,6 +46,7 @@ export function ProjectPosts({
   mayUpdate = false,
   mayHide = false,
   mayDeleteAny = false,
+  draftFor,
   health = null,
 }: {
   feed: ReturnType<typeof useProjectPosts>
@@ -57,6 +58,8 @@ export function ProjectPosts({
   // Post something only the team sees.
   mayHide?: boolean
   mayDeleteAny?: boolean
+  // The project the AI may draft an update of. Omit where there is no AI.
+  draftFor?: string
   // What the project is now, for the next update to start from.
   health?: ProjectHealth | null
 }) {
@@ -67,6 +70,7 @@ export function ProjectPosts({
   )
   const [internal, setInternal] = useState(false)
   const [sending, setSending] = useState(false)
+  const [drafting, setDrafting] = useState(false)
   const [deleting, setDeleting] = useState<ProjectPost | null>(null)
   const isUpdate = mayUpdate && kind === 'update'
   const chosenHealth = newHealth ?? health ?? 'on_track'
@@ -89,6 +93,28 @@ export function ProjectPosts({
     setBody('')
     setNewHealth(null)
     setInternal(false)
+  }
+
+  // Into the box, for the author to correct and post.
+  const draft = async () => {
+    setDrafting(true)
+    try {
+      const response = await fetch('/api/project-update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectId: draftFor }),
+      })
+      const answer = await response.json()
+      if (response.ok)
+        // What was typed in the meantime stays.
+        setBody(typed =>
+          typed.trim() ? `${typed.trimEnd()}\n\n${answer.text}` : answer.text,
+        )
+      else showErrorToast(answer.error)
+    } catch {
+      showErrorToast('Couldn’t draft the update. Try again.')
+    }
+    setDrafting(false)
   }
 
   return (
@@ -116,13 +142,28 @@ export function ProjectPosts({
                   onChange={setNewHealth}
                 />
               )}
+              {isUpdate && draftFor && (
+                <Button
+                  variant="ghost"
+                  disabled={drafting}
+                  onClick={() => void draft()}
+                  className="ml-auto"
+                >
+                  {drafting ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Sparkles size={14} className="text-violet-600" />
+                  )}
+                  Draft it for me
+                </Button>
+              )}
             </div>
           )}
           <textarea
             aria-label={isUpdate ? 'Update' : 'Comment'}
             value={body}
             maxLength={4000}
-            rows={isUpdate ? 4 : 2}
+            rows={!isUpdate ? 2 : body.length > 240 ? 8 : 4}
             onChange={event => setBody(event.target.value)}
             onKeyDown={event => {
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey))

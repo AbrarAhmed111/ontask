@@ -285,6 +285,7 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
                 mayUpdate={rights.contribute}
                 mayHide
                 mayDeleteAny={rights.deletePosts}
+                draftFor={workspace?.aiEnabled ? projectId : undefined}
                 health={project.health}
               />
             </div>
