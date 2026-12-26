@@ -1,124 +1,83 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ConversationList } from '@/components/messages/ConversationList'
-import { MessageLine } from '@/components/messages/MessageLine'
+import { MessageBody } from '@/components/messages/MessageBody'
+import { MessageReactions } from '@/components/messages/MessageReactions'
 import { MessagesIcon } from '@/components/messages/MessagesIcon'
-import type { Conversation, Message } from '@/lib/messages/messages'
+import { Message, rowToMessage, MessageRow } from '@/lib/messages/messages'
 
 const context = vi.hoisted(() => ({ value: null as unknown }))
-vi.mock('@/components/messages/MessagesContext', () => ({
-  useMessagesContext: () => context.value,
+vi.mock('@/components/messages/ChatContext', () => ({
+  useChatContext: () => context.value,
 }))
-
-const conversation = (values: Partial<Conversation> = {}): Conversation => ({
-  id: 'g1',
-  kind: 'group',
-  name: 'Launch',
-  createdBy: 'me',
-  createdAt: '2026-12-01T00:00:00Z',
-  lastMessageAt: '2026-12-26T10:00:00Z',
-  lastMessage: {
-    authorId: 'sara',
-    authorName: 'Sara Khan',
-    body: 'Ready?',
-    deleted: false,
-  },
-  unread: 120,
-  lastReadAt: '2026-12-26T09:00:00Z',
-  muted: false,
-  people: [],
-  ...values,
-})
 
 describe('the navigation', () => {
   beforeEach(() => {
     context.value = null
   })
   const icon = () => renderToStaticMarkup(<MessagesIcon size={16} />)
+  const waiting = (notify: string) => ({
+    conversations: [{ id: 'c', unread: 3, unreadMentions: 0, notify }],
+  })
 
   it('has a dot only while something waits', () => {
     expect(icon()).not.toContain('Unread')
-    context.value = { conversations: [conversation({ muted: true })] }
+    context.value = waiting('none')
     expect(icon()).not.toContain('Unread')
-    context.value = { conversations: [conversation()] }
+    context.value = waiting('all')
     expect(icon()).toContain('Unread')
   })
 })
 
-describe('the list', () => {
-  it('shows who wrote last and how many wait', () => {
-    const html = renderToStaticMarkup(
-      <ConversationList
-        conversations={[conversation()]}
-        openId="g1"
-        meId="me"
-        onlineUserIds={new Set()}
-        onOpen={() => {}}
-      />,
+describe('the text of a message', () => {
+  const html = (body: string, mentions: string[] = []) =>
+    renderToStaticMarkup(
+      <MessageBody body={body} mentions={mentions} myName="Me Myself" />,
     )
-    expect(html).toContain('Launch')
-    expect(html).toContain('Sara: Ready?')
-    expect(html).toContain('99+')
-    expect(html).toContain('aria-current')
+
+  it('shows what was typed and never runs it', () => {
+    const out = html(
+      '<img src=x onerror=alert(1)> **<script>x</script>** [a](javascript:alert(1))',
+    )
+    expect(out).not.toMatch(/<(img|script)/)
+    expect(out).not.toContain('href')
+    expect(out).toContain('&lt;script&gt;')
+  })
+
+  it('opens links in a new tab that knows nothing of this one', () => {
+    const out = html('See https://x.co/a?b="c')
+    expect(out).toContain('href="https://x.co/a?b="')
+    expect(out).toContain('rel="noopener noreferrer"')
+  })
+
+  it('makes real lists and code', () => {
+    const out = html('- a\n- **b**\n```\n<i>\n```')
+    expect(out).toMatch(/<ul[^>]*><li[^>]*>a<\/li><li[^>]*><strong[^>]*>b/)
+    expect(out).toMatch(/<pre[^>]*>[^]*&lt;i&gt;/)
+  })
+
+  it('marks one’s own name apart from others’', () => {
+    expect(html('@Me Myself hi', ['@Me Myself'])).toContain('bg-amber-100')
+    expect(html('@Sara hi', ['@Sara'])).not.toContain('bg-amber-100')
   })
 })
 
-describe('a message', () => {
-  const render = (values: Partial<Message>, isMine = false) =>
-    renderToStaticMarkup(
-      <MessageLine
-        line={{
-          message: {
-            id: 'm1',
-            authorId: 'sara',
-            authorName: 'Sara Khan',
-            kind: 'text',
-            body: 'Hello',
-            createdAt: '2026-12-26T10:00:00Z',
-            editedAt: null,
-            deletedAt: null,
-            ...values,
-          },
-          day: null,
-          isFirstNew: false,
-          startsGroup: true,
-        }}
-        author={undefined}
-        isMine={isMine}
-        onEdit={async () => true}
-        onDelete={() => {}}
-        onRetry={() => {}}
-        onDiscard={() => {}}
+describe('reactions', () => {
+  it('say who, and which are one’s own', () => {
+    const message: Message = rowToMessage({
+      id: 'm',
+      conversation_id: 'c',
+      kind: 'text',
+      reactions: { '👍': ['me', 'sara'], '🎉': ['sara'] },
+    } as unknown as MessageRow)
+    const out = renderToStaticMarkup(
+      <MessageReactions
+        message={message}
+        meId="me"
+        nameOfId={() => 'Sara'}
+        onReact={() => {}}
       />,
     )
-
-  it('is text, whatever is written in it', () => {
-    const html = render({ body: '<img src=x onerror=alert(1)> https://x.co' })
-    expect(html).not.toContain('<img src=x')
-    expect(html).toContain('&lt;img')
-    expect(html).toContain('href="https://x.co"')
-    expect(html).toContain('rel="noopener noreferrer"')
-  })
-
-  it('can be changed by whoever wrote it, once it was sent', () => {
-    expect(render({})).not.toContain('Edit message')
-    expect(render({}, true)).toContain('Edit message')
-    expect(render({ state: 'sending' }, true)).not.toContain('Edit message')
-    expect(
-      render({ deletedAt: '2026-12-26T11:00:00Z', body: '' }, true),
-    ).not.toContain('Edit message')
-  })
-
-  it('says when it is gone, changed or not sent', () => {
-    expect(render({ deletedAt: '2026-12-26T11:00:00Z', body: '' })).toContain(
-      'Message deleted',
-    )
-    expect(render({ editedAt: '2026-12-26T11:00:00Z' })).toContain('(edited)')
-    expect(render({ state: 'failed' }, true)).toContain('Try again')
-  })
-
-  it('names somebody who left as they were named', () => {
-    expect(render({ authorId: null })).toContain('Sara Khan')
-    expect(render({ kind: 'info', body: 'left' })).toContain('left')
+    expect(out.match(/aria-pressed="true"/g)).toHaveLength(1)
+    expect(out).toContain('Sara')
   })
 })

@@ -271,7 +271,7 @@ export function WorkspaceLiveCommentary() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-4 left-4 z-40 flex w-[min(340px,calc(100vw-32px))] flex-col gap-2 sm:left-[84px]"
+      className="pointer-events-none fixed bottom-20 left-4 sm:bottom-4 z-40 flex w-[min(340px,calc(100vw-32px))] flex-col gap-2 sm:left-[84px]"
       aria-live="polite"
       aria-label="Live workspace commentary"
     >

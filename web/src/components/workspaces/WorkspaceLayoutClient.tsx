@@ -21,7 +21,8 @@ import { useWorkspaceActiveTasks } from '@/hooks/useWorkspaceActiveTasks'
 import { usePersonalWelcome } from '@/hooks/usePersonalWelcome'
 import { useWorkspaceSlack } from '@/hooks/useWorkspaceSlack'
 import { InviteMemberModal } from '@/components/workspaces/InviteMemberModal'
-import { MessagesProvider } from '@/components/messages/MessagesContext'
+import { ChatProvider } from '@/components/messages/ChatContext'
+import { ChatLauncher } from '@/components/messages/ChatLauncher'
 import { PersonalWelcomeModal } from '@/components/workspaces/PersonalWelcomeModal'
 import { GuestWorkPrompt } from '@/components/auth/GuestWorkPrompt'
 import { SlackToastFromUrl } from '@/components/workspaces/SlackToastFromUrl'
@@ -352,9 +353,11 @@ export function WorkspaceLayout({
           paused={isPersonal && (!welcome.checked || welcome.open)}
           onOutcome={recordTourOutcome}
         >
-          <MessagesProvider
+          <ChatProvider
             workspaceId={collaborationWorkspaceId}
             userId={user.id}
+            userName={me?.fullName || me?.email || ''}
+            inboxPath={`/workspaces/${workspaceSlug}/messages`}
           >
             <WorkspaceShell
               workspaceId={workspaceId}
@@ -384,7 +387,8 @@ export function WorkspaceLayout({
             >
               {children}
             </WorkspaceShell>
-          </MessagesProvider>
+            {!isPersonal && ready && <ChatLauncher />}
+          </ChatProvider>
 
           {!isPersonal && ready && <WorkspaceLiveCommentary />}
 
