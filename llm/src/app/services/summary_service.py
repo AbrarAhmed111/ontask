@@ -515,7 +515,7 @@ class SummaryService:
 
 
 def _dump(model_input: dict) -> str:
-    return json.dumps(model_input, indent=2, ensure_ascii=False)
+    return json.dumps(model_input, separators=(",", ":"), ensure_ascii=False)
 
 
 # Singleton instance

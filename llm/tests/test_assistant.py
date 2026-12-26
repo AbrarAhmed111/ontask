@@ -36,7 +36,7 @@ class FakeGateway:
         self.drafts = list(drafts)
         self.calls = []
 
-    async def generate_structured(self, messages, schema, temperature):
+    async def generate_structured(self, messages, schema, temperature, timeout):
         self.calls.append(messages)
         draft = self.drafts.pop(0)
         if isinstance(draft, Exception):
