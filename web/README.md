@@ -589,10 +589,10 @@ and Daily Reports directly inside a chosen Slack channel:
   per `userId` + `workspaceId` using `SNAPSHOTS.slackStatus`. Navigating between
   workspace pages (Tasks → Settings → Activity) renders the Slack card
   immediately without visual loading or "Not Connected" flashes.
-- **Security & Token Isolation** — Sensitive Slack access tokens remain
-  encrypted and isolated in Supabase with RLS/RPC bounds; client-side state
-  receives only safe metadata (`connected`, `slack_team_name`, `channel_name`,
-  `connection_status`).
+- **Security & Token Isolation** — Only the server can read the Slack bot token
+  or change the connection. Browsers, whatever the person's role, get safe
+  metadata (`connected`, `slack_team_name`, `channel_name`, `connection_status`)
+  from `get_workspace_slack_status`.
 - **Rich Slack Block Kit Formatting** — Formatted notification blocks with
   workspace accent headers, direct clickable task/report links, actor display
   names, and blocker reason quotes.
@@ -963,6 +963,12 @@ sent while the two disagree are lost, so keep this order:
 To check it, run `supabase/tests/20270101120000_slack_dispatch_secret.sql`
 against a scratch project. If Slack goes quiet after deploying, look for
 `[Slack] Refused a dispatch` in the app's log: the two values differ.
+
+`20270102120000_slack_token_private.sql` stops workspace members from reading
+the Slack bot token through the API. It can be applied before or after deploying
+the app. Until it is applied, any member can read the token, so treat existing
+ones as seen: revoke them in Slack, then connect again. Disconnecting in OnTask
+only forgets the token, it does not revoke it.
 
 Start the development server:
 
