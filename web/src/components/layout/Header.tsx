@@ -21,7 +21,7 @@ export function Header({
 }) {
   return (
     <header className="mx-auto flex h-[76px] w-[min(1120px,calc(100%-32px))] items-center justify-between border-b border-line">
-      <Link href="/workspaces" aria-label="Go to your workspaces">
+      <Link href="/" aria-label="OnTask home page">
         <Image
           src={fullLogo}
           alt="OnTask"
