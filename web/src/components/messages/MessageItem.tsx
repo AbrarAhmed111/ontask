@@ -23,6 +23,7 @@ import {
   PinOff,
   SmilePlus,
   Trash2,
+  X,
 } from 'lucide-react'
 import { PersonFace } from '@/components/messages/ConversationFace'
 import { EmojiPicker } from '@/components/messages/EmojiPicker'
@@ -64,6 +65,8 @@ export type MessageActions = {
   save: (message: Message) => void
   copy: (message: Message) => void
   copyLink: (message: Message) => void
+  // Takes back one that nobody has got yet.
+  cancel: (message: Message) => void
   retry: (message: Message) => void
   discard: (message: Message) => void
   jumpTo: (message: Message) => void
@@ -510,6 +513,15 @@ export const MessageItem = memo(function MessageItem({
                   {listTime(message.lastReplyAt)}
                 </span>
               )}
+            </button>
+          )}
+          {message.state === 'sending' && !message.isPosting && (
+            <button
+              type="button"
+              onClick={() => actions.cancel(message)}
+              className="mt-0.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink max-sm:min-h-10 max-sm:px-3 max-sm:text-[13px]"
+            >
+              <X size={12} /> Cancel sending
             </button>
           )}
           {message.state === 'failed' && (

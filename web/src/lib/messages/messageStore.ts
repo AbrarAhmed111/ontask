@@ -1,4 +1,5 @@
 import { CHAT_BUCKET, LocalFile, chatFilePath } from '@/lib/messages/files'
+import { HOLD_MS, Hold, holdBack } from '@/lib/messages/hold'
 import {
   MESSAGE_COLUMNS,
   Message,
@@ -7,6 +8,7 @@ import {
 } from '@/lib/messages/messages'
 import { uploadChatFile } from '@/lib/messages/upload'
 import { createClient } from '@/lib/supabase/client'
+import { showErrorToast } from '@/lib/toast'
 
 // The messages on this page, of every conversation that was opened: the Inbox
 // and the floating windows show the same ones. One subscription for the whole
@@ -74,6 +76,8 @@ export class MessageStore {
   private shown = new Map<string, number>()
   private queues = new Map<string, Promise<void>>()
   private uploads = new Map<string, AbortController>()
+  // Messages that can still be taken back, by their id.
+  private holds = new Map<string, Hold>()
   private closed = false
   // Messages that are quoted, or the start of a thread, and not loaded here.
   // Null when they can't be read.
@@ -83,7 +87,10 @@ export class MessageStore {
   // As it is shown on one's own messages until they are sent.
   myName = ''
 
-  constructor(private readonly myId: string) {}
+  constructor(
+    private readonly myId: string,
+    private readonly holdMs = HOLD_MS,
+  ) {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -133,11 +140,18 @@ export class MessageStore {
     this.closed = false
   }
 
-  // Called when the page is left, or somebody else signs in.
+  // Called when the page is left, or somebody else signs in. What was sent is
+  // still delivered.
   dispose() {
     this.closed = true
-    for (const upload of this.uploads.values()) upload.abort()
+    for (const hold of this.holds.values()) hold.release()
   }
+
+  // Whether something is lost when the browser closes the page now.
+  isSending = () =>
+    [...this.feeds.values()].some(feed =>
+      feed.outgoing.some(m => m.state === 'sending'),
+    )
 
   open(key: string): () => void {
     this.shown.set(key, (this.shown.get(key) ?? 0) + 1)
@@ -370,6 +384,13 @@ export class MessageStore {
       ...feed,
       outgoing: [...feed.outgoing, message],
     }))
+    // Whoever writes on has no second thoughts about what came before.
+    for (const { id } of this.feed(key).outgoing) this.holds.get(id)?.release()
+    if (this.holdMs > 0) {
+      const hold = holdBack(this.holdMs)
+      this.holds.set(message.id, hold)
+      void hold.over.then(() => this.holds.delete(message.id))
+    }
     this.enqueue(key, message.id)
   }
 
@@ -428,6 +449,16 @@ export class MessageStore {
     this.enqueue(key, message.id)
   }
 
+  // Takes a message back that nobody has got yet. Null when it is too late.
+  cancel(key: string, id: string): Message | null {
+    const message = this.feed(key).outgoing.find(m => m.id === id)
+    if (!message || message.state !== 'sending' || message.isPosting)
+      return null
+    this.discard(key, id)
+    this.holds.get(id)?.release()
+    return message
+  }
+
   discard(key: string, id: string) {
     this.uploads.get(id)?.abort()
     const message = this.feed(key).outgoing.find(m => m.id === id)
@@ -440,6 +471,11 @@ export class MessageStore {
       .map(file => this.pathOf(message!, file))
     if (paths.length > 0)
       void createClient().storage.from(CHAT_BUCKET).remove(paths)
+  }
+
+  private async isStillMe() {
+    const { data } = await createClient().auth.getSession()
+    return data.session?.user.id === this.myId
   }
 
   private pathOf = (message: Message, file: LocalFile) =>
@@ -464,10 +500,13 @@ export class MessageStore {
   private async deliver(key: string, id: string) {
     const waiting = () => this.feed(key).outgoing.find(m => m.id === id)
     const message = waiting()
-    // Discarded, or the page is gone.
-    if (!message || this.closed) return
-    const fail = (problem: string) =>
-      this.change(key, id, { state: 'failed', problem })
+    // Discarded.
+    if (!message) return
+    const fail = (problem: string) => {
+      this.change(key, id, { state: 'failed', problem, isPosting: false })
+      // Nobody sees it in its place any more.
+      if (this.closed) showErrorToast('Your last message was not sent.')
+    }
 
     const abort = new AbortController()
     this.uploads.set(id, abort)
@@ -486,7 +525,13 @@ export class MessageStore {
           progress,
           abort.signal,
         )
-        if (!waiting()) return
+        if (!waiting()) {
+          // Taken back just as it arrived.
+          void createClient()
+            .storage.from(CHAT_BUCKET)
+            .remove([this.pathOf(message, file)])
+          return
+        }
         if (!result.ok)
           return fail(
             result.network ? 'network' : `Couldn’t upload ${file.file.name}.`,
@@ -496,6 +541,13 @@ export class MessageStore {
     } finally {
       this.uploads.delete(id)
     }
+
+    // The files are there already; the message waits until it is certain.
+    await this.holds.get(id)?.over
+    // Never in the name of somebody else who signed in meanwhile.
+    if (this.closed && !(await this.isStillMe())) return
+    if (!waiting()) return
+    this.change(key, id, { isPosting: true })
 
     const { data, error } = await createClient()
       .rpc('send_message', {
@@ -519,7 +571,7 @@ export class MessageStore {
         result => result as { data: unknown; error: Failure },
         () => ({ data: null, error: { code: '', message: 'network' } }),
       )
-    if (this.closed) return
+    if (this.closed && !error) return
     if (!error) {
       const row = (Array.isArray(data) ? data[0] : data) as MessageRow | null
       if (row?.id) this.receive(row)

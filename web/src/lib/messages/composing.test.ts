@@ -5,6 +5,7 @@ import {
   draftPreview,
   saveDraft,
   subscribeToDrafts,
+  withTakenBack,
 } from '@/lib/messages/drafts'
 import {
   emojiAt,
@@ -101,4 +102,34 @@ it('the number of unread messages stands once before the title', () => {
   expect(titleWithCount('(3) Inbox', 4)).toBe('(4) Inbox')
   expect(titleWithCount('(99+) Inbox', 0)).toBe('Inbox')
   expect(titleWithCount('Inbox', 120)).toBe('(99+) Inbox')
+})
+
+describe('a message that was taken back', () => {
+  const voice = localFile(new File(['x'], 'voice.webm'), 3)
+  const taken = {
+    text: 'Hi @Sara',
+    files: [{ ...voice, done: true, progress: 1 }],
+    mentions: { Sara: 'sara' },
+    replyToId: 'm1',
+  }
+
+  it('is in the field as it was, ready to be sent anew', () => {
+    const back = withTakenBack(EMPTY_DRAFT, taken)
+    expect(back).toMatchObject({
+      text: 'Hi @Sara',
+      mentions: { Sara: 'sara' },
+      replyToId: 'm1',
+      files: [{ duration: 3, done: false, progress: 0 }],
+    })
+    expect(back.files[0].id).not.toBe(voice.id)
+  })
+
+  it('leaves what was written since', () => {
+    const back = withTakenBack(
+      { ...EMPTY_DRAFT, text: 'Next', replyToId: 'm2' },
+      taken,
+    )
+    expect(back.text).toBe('Hi @Sara\nNext')
+    expect(back.replyToId).toBe('m2')
+  })
 })

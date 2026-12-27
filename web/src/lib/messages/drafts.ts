@@ -1,4 +1,4 @@
-import type { LocalFile } from '@/lib/messages/files'
+import { LocalFile, localFile } from '@/lib/messages/files'
 
 // What was typed and not sent, while the tab is open. Shared by the Inbox and
 // the floating windows, so going from one to the other loses nothing.
@@ -43,6 +43,24 @@ export function saveDraft(key: string, draft: DraftState) {
     drafts.delete(key)
   else drafts.set(key, draft)
   listeners.forEach(listener => listener())
+}
+
+// A message that was taken back, in the field again. What was written there
+// since stays, below it.
+export function withTakenBack(
+  draft: DraftState,
+  taken: DraftState,
+): DraftState {
+  return {
+    text: [taken.text, draft.text].filter(text => text.trim()).join('\n'),
+    // Under other names: those of before are being removed.
+    files: [
+      ...taken.files.map(({ file, duration }) => localFile(file, duration)),
+      ...draft.files,
+    ],
+    mentions: { ...taken.mentions, ...draft.mentions },
+    replyToId: draft.replyToId ?? taken.replyToId,
+  }
 }
 
 // The "@" that is being typed at the caret, and what follows it.

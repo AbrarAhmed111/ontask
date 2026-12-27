@@ -42,8 +42,14 @@ import {
   mentionAt,
   mentionsIn,
   saveDraft,
+  withTakenBack,
 } from '@/lib/messages/drafts'
-import { acceptFiles, durationLabel, localFile } from '@/lib/messages/files'
+import {
+  MAX_FILES,
+  acceptFiles,
+  durationLabel,
+  localFile,
+} from '@/lib/messages/files'
 import { emojiAt, rememberEmoji, suggestEmoji } from '@/lib/messages/emoji'
 import { Mark, applyMark, continueList } from '@/lib/messages/format'
 import { messagePreview } from '@/lib/messages/liveList'
@@ -82,6 +88,8 @@ const tool =
 export type ComposerHandle = {
   replyTo: (messageId: string) => void
   addFiles: (files: File[]) => void
+  // A message that was taken back.
+  putBack: (taken: DraftState) => void
 }
 
 type Suggestion =
@@ -161,6 +169,12 @@ export function MessageComposer({
       },
       addFiles: files => {
         addFiles(files)
+        field.current?.focus()
+      },
+      putBack: taken => {
+        nextCaret.current = [taken.text.length, taken.text.length]
+        setDraft(previous => withTakenBack(previous, taken))
+        setCaret(taken.text.length)
         field.current?.focus()
       },
     }),
@@ -246,6 +260,11 @@ export function MessageComposer({
   const canSend = Boolean(draft.text.trim()) || draft.files.length > 0
   const send = () => {
     if (!canSend) return
+    // Only after one was taken back into a field that had something in it.
+    if (draft.files.length > MAX_FILES)
+      return showErrorToast(`Send up to ${MAX_FILES} files at a time.`)
+    if (draft.text.length > MAX_MESSAGE)
+      return showErrorToast(`Keep it under ${MAX_MESSAGE} characters.`)
     const { ids, all } = mentionsIn(draft.text, draft.mentions)
     onSend({
       body: draft.text,

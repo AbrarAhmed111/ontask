@@ -148,10 +148,33 @@ export function ConversationView({
             () => showSuccessToast('Link copied.'),
             () => showErrorToast('Couldn’t copy the link.'),
           ),
+      cancel: message => {
+        const taken = store.cancel(key, message.id)
+        if (!taken) return showErrorToast('It was already sent.')
+        const field = key === id ? composer : threadComposer
+        field.current?.putBack({
+          text: taken.body,
+          files: taken.uploads ?? [],
+          mentions: Object.fromEntries(
+            taken.mentions.map(userId => [nameOfId(userId), userId]),
+          ),
+          replyToId: taken.replyToId,
+        })
+      },
       retry: message => store.retry(key, message),
       discard: message => store.discard(key, message.id),
     }),
-    [actions, saved, store, id, canWrite, mayPin, onThread, inboxPath],
+    [
+      actions,
+      saved,
+      store,
+      id,
+      canWrite,
+      mayPin,
+      onThread,
+      inboxPath,
+      nameOfId,
+    ],
   )
   const mainActions = useMemo(() => messageActions(id), [messageActions, id])
   const threadKey = threadId ? feedKey(id, threadId) : null
@@ -222,6 +245,11 @@ export function ConversationView({
       onTyping={pulse}
       onStopTyping={stop}
       onEditLast={() => {
+        // One that has not gone yet comes back into the field.
+        const waiting = store
+          .feed(key)
+          .outgoing.findLast(m => m.state === 'sending' && !m.isPosting)
+        if (waiting) return messageActions(key).cancel(waiting)
         const last = lastOwn(store.feed(key).messages ?? [], me.id)
         if (last) (rootId ? threadList : list).current?.edit(last.id)
       }}

@@ -14,6 +14,7 @@ import { primeEventSound } from '@/lib/eventAlerts'
 import { ringForMessage } from '@/lib/messages/chatSound'
 import { CHAT_BUCKET } from '@/lib/messages/files'
 import { forgetFileUrls } from '@/lib/messages/fileUrls'
+import { releaseHolds } from '@/lib/messages/hold'
 import { MessageStore } from '@/lib/messages/messageStore'
 import {
   Conversation,
@@ -91,6 +92,26 @@ export function useChat(workspaceId: string, me: { id: string; name: string }) {
   useEffect(() => {
     store.myName = name
   }, [store, name])
+
+  // Nothing that was sent is lost with the page. A phone may end a page that is
+  // out of sight without a word, so there everything goes at once; a browser
+  // asks before it closes one that is still sending.
+  useEffect(() => {
+    if (!key) return
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') releaseHolds()
+    }
+    const onLeave = (event: BeforeUnloadEvent) => {
+      const wasWaiting = releaseHolds()
+      if (wasWaiting || store.isSending()) event.preventDefault()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('beforeunload', onLeave)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('beforeunload', onLeave)
+    }
+  }, [key, store])
 
   const change = useCallback(
     (apply: (list: Conversation[]) => Conversation[] | 'refetch') => {

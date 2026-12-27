@@ -179,6 +179,8 @@ export type Message = {
   pinnedAt: string | null
   // Only for one's own that the server has not confirmed.
   state?: 'sending' | 'failed'
+  // On its way to the others: it can't be taken back any more.
+  isPosting?: boolean
   // Its files, while they are on their way.
   uploads?: LocalFile[]
   problem?: string

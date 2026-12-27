@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useChat } from '@/hooks/useChat'
+import { releaseHolds } from '@/lib/messages/hold'
 import { MessageStore, feedKey } from '@/lib/messages/messageStore'
 import { MessageRow, rowToMessage } from '@/lib/messages/messages'
 import { fakeSupabase, stubBrowser } from '@/test/fakeSupabase'
@@ -53,8 +54,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the messages of a conversation', () => {
-  const opened = async (key = 'c1') => {
-    const store = new MessageStore('me')
+  const opened = async (key = 'c1', holdMs = 0) => {
+    const store = new MessageStore('me', holdMs)
     store.myName = 'Me'
     store.open(key)
     await settle()
@@ -221,6 +222,97 @@ describe('the messages of a conversation', () => {
       ['c1', failed.id, 'me'],
       ['c1', failed.id, 'me'],
     ])
+  })
+
+  const localFile = (name: string) => ({
+    id: name.padEnd(36, '0'),
+    file: { name, size: 3, type: 'text/plain' } as File,
+    duration: null,
+    progress: 0,
+    done: false,
+  })
+
+  it('can be taken back before they go, files and all', async () => {
+    const { store } = await opened('c1', 60_000)
+    upload.mockResolvedValue({ ok: true })
+    store.send('c1', { body: 'Oops', files: [localFile('a.txt')] })
+    await settle()
+    // The file is there already; nobody has been told.
+    expect(upload).toHaveBeenCalledTimes(1)
+    expect(sends()).toHaveLength(0)
+    const [{ id }] = store.feed('c1').outgoing
+    expect(store.cancel('c1', id)?.body).toBe('Oops')
+    await settle()
+    expect(store.feed('c1').outgoing).toEqual([])
+    expect(sends()).toHaveLength(0)
+    expect(fakeSupabase.storageCalls).toEqual([
+      { op: 'remove', paths: [`c1/${id}/me/${'a.txt'.padEnd(36, '0')}-a.txt`] },
+    ])
+  })
+
+  it('stop uploading when they are taken back', async () => {
+    const { store } = await opened('c1', 60_000)
+    let signal!: AbortSignal
+    upload.mockImplementation(
+      (_path, _file, _progress, given: AbortSignal) =>
+        new Promise(resolve => {
+          signal = given
+          given.addEventListener('abort', () =>
+            resolve({ ok: false, network: false }),
+          )
+        }),
+    )
+    store.send('c1', { body: '', files: [localFile('a.txt')] })
+    await settle()
+    const [{ id }] = store.feed('c1').outgoing
+    expect(store.cancel('c1', id)?.uploads).toHaveLength(1)
+    await settle()
+    expect(signal.aborted).toBe(true)
+    expect(store.feed('c1').outgoing).toEqual([])
+    expect(sends()).toHaveLength(0)
+    expect(fakeSupabase.storageCalls.at(-1)?.op).toBe('remove')
+  })
+
+  it('go at once when the next one is written, or the page is hidden', async () => {
+    const { store } = await opened('c1', 60_000)
+    store.send('c1', { body: 'One' })
+    store.send('c1', { body: 'Two' })
+    await settle()
+    expect(sends().map(c => c.args.p_body)).toEqual(['One'])
+    expect(releaseHolds()).toBe(true)
+    expect(releaseHolds()).toBe(false)
+    await settle()
+    expect(sends().map(c => c.args.p_body)).toEqual(['One', 'Two'])
+  })
+
+  it('cannot be taken back once they are on their way', async () => {
+    const { store } = await opened()
+    fakeSupabase.onRpc('send_message', () => new Promise(() => {}))
+    store.send('c1', { body: 'One' })
+    await settle()
+    const [{ id }] = store.feed('c1').outgoing
+    expect(store.cancel('c1', id)).toBeNull()
+    expect(store.feed('c1').outgoing).toHaveLength(1)
+  })
+
+  it('still go when the workspace is left, but only as the same person', async () => {
+    const session = vi.spyOn(fakeSupabase.client.auth, 'getSession')
+    const as = (id: string) =>
+      session.mockResolvedValue({
+        data: { session: { user: { id } } },
+      } as never)
+    const leave = async (id: string) => {
+      const { store } = await opened('c1', 60_000)
+      as(id)
+      store.send('c1', { body: `As ${id}` })
+      store.dispose()
+      await settle()
+    }
+    await leave('sara')
+    expect(sends()).toHaveLength(0)
+    await leave('me')
+    expect(sends().map(c => c.args.p_body)).toEqual(['As me'])
+    session.mockRestore()
   })
 
   it('take their files along to another conversation as copies', async () => {

@@ -372,6 +372,9 @@ page to page; on a phone a conversation fills the screen.
   pictures and voice messages go with them. A link gets a card with the title of
   its page. One that could not be sent says so and is sent again when the
   connection is back.
+- **Taking a message back**: one waits 4 seconds before it goes, or until the
+  next one is sent. Until then **Cancel sending** puts its text and files in the
+  field again, and nobody has seen it. The same goes for forwarding.
 - **Search** covers people and messages, in one conversation or all of them, and
   finds by author, date and what is in a message.
 - **Status**: online, away, do not disturb (for a while or until turned off) and

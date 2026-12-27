@@ -70,19 +70,22 @@ describe('the text of a message', () => {
 })
 
 describe('a message', () => {
-  const html = (authorId: string) =>
+  const html = (authorId: string, own: Partial<Message> = {}) =>
     renderToStaticMarkup(
       <MessageItem
         line={{
-          message: rowToMessage({
-            id: 'm',
-            conversation_id: 'c',
-            kind: 'text',
-            body: 'Hello',
-            author_id: authorId,
-            author_name: 'Sara',
-            created_at: '2026-12-26T10:00:00Z',
-          } as unknown as MessageRow),
+          message: {
+            ...rowToMessage({
+              id: 'm',
+              conversation_id: 'c',
+              kind: 'text',
+              body: 'Hello',
+              author_id: authorId,
+              author_name: 'Sara',
+              created_at: '2026-12-26T10:00:00Z',
+            } as unknown as MessageRow),
+            ...own,
+          },
           day: null,
           isFirstNew: false,
           startsGroup: true,
@@ -105,6 +108,14 @@ describe('a message', () => {
     expect(html('me')).not.toContain('Sara')
     expect(html('sara')).not.toContain('justify-end')
     expect(html('sara')).toContain('Sara')
+  })
+
+  it('can be cancelled only until it is on its way', () => {
+    expect(html('me', { state: 'sending' })).toContain('Cancel sending')
+    expect(html('me', { state: 'sending', isPosting: true })).not.toContain(
+      'Cancel sending',
+    )
+    expect(html('me')).not.toContain('Cancel sending')
   })
 })
 
