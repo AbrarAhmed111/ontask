@@ -371,18 +371,37 @@ const LocalVoice = ({ file, duration }: { file: File; duration: number }) => (
   />
 )
 
-// A chosen picture.
+// A chosen picture; a click shows it large, to be sure it is the right one.
 function Thumbnail({ file }: { file: File }) {
   const url = useLocalUrl(file)
-  return url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={url}
-      alt=""
-      className="h-9 w-9 shrink-0 rounded object-cover motion-safe:animate-[fadeIn_180ms_ease-out]"
-    />
-  ) : (
-    <span className="h-9 w-9 shrink-0 rounded bg-slate-100" />
+  const [isOpen, setIsOpen] = useState(false)
+  if (!url) return <span className="h-9 w-9 shrink-0 rounded bg-slate-100" />
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`Look at ${file.name}`}
+        onClick={() => setIsOpen(true)}
+        className="shrink-0 rounded transition hover:brightness-95"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url}
+          alt=""
+          className="h-9 w-9 rounded object-cover motion-safe:animate-[fadeIn_180ms_ease-out]"
+        />
+      </button>
+      {isOpen && (
+        <Modal title={file.name} size="lg" onClose={() => setIsOpen(false)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={url}
+            alt={file.name}
+            className="mx-auto max-h-[65dvh] max-w-full rounded-xl object-contain"
+          />
+        </Modal>
+      )}
+    </>
   )
 }
 
