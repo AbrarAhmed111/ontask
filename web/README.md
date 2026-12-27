@@ -121,10 +121,13 @@ includes:
   Meet, Drive, GitHub and Slack each land on the day's card, messages beside the
   work, and how to install OnTask.
 - Below the top, the 30-second product film (`FilmSection`, files in
-  `public/film`). It moves without sound while it is on screen; a press plays it
-  from the start with sound. The section takes the film's background colours as
-  it plays (`filmGround.ts`), so a new film needs new colours there. With
-  reduced motion or data saving it waits for a press.
+  `public/film`). A quiet part of it (`ontask-quiet-*`, from 8.3 s) moves while
+  it is on screen; a press fetches the whole film and plays it with sound. The
+  section takes the film's background colours as it plays (`filmGround.ts`), so
+  a new film needs new colours there. The quiet part is fetched once the page
+  has loaded and the film is at most a screen away. Both come as AV1 and, for
+  browsers without that, H.264. With reduced motion or data saving it waits for
+  a press.
 - Scrolling only sets a CSS variable (`--p`, see `useScrollProgress`), so there
   is no animation library. With reduced motion everything shows as it ends up.
 - Links to sign in, invitations and expired email links open their dialog here

@@ -3,8 +3,10 @@ import { Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { filmGround } from '@/components/landing/filmGround'
 import styles from '@/components/landing/landing.module.css'
 
-// Without sound it starts here, on the green the hero ends in, and leaves out
-// the opening, which needs its voice. With sound it plays from the beginning.
+// Without sound it is a film of its own, which starts here in the whole one, on
+// the green the hero ends in: the opening needs its voice. Jumping to this
+// point in the whole film instead makes browsers fetch it twice, which could
+// keep the picture still for many seconds.
 export const QUIET_START = 8.3
 
 const wantsStill = () =>
@@ -20,6 +22,9 @@ export function FilmSection() {
   const film = useRef<HTMLVideoElement>(null)
   // Somebody paused it, or asked for less motion: it doesn't start by itself.
   const held = useRef(false)
+  const opened = useRef(false)
+  // The whole film, or the quiet part. Turning the sound off keeps the whole.
+  const [whole, setWhole] = useState(false)
   const [sound, setSound] = useState(false)
   const [playing, setPlaying] = useState(false)
 
@@ -42,8 +47,36 @@ export function FilmSection() {
       { threshold: 0.3 },
     )
     watcher.observe(video)
-    return () => watcher.disconnect()
+    if (held.current) return () => watcher.disconnect()
+
+    // Fetched once the page itself is there and the film is at most a screen
+    // away, so it is ready to move when somebody gets to it.
+    const fetcher = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        video.preload = 'auto'
+        fetcher.disconnect()
+      },
+      { rootMargin: '100% 0px' },
+    )
+    const fetchSoon = () => fetcher.observe(video)
+    if (document.readyState === 'complete') fetchSoon()
+    else window.addEventListener('load', fetchSoon, { once: true })
+    return () => {
+      watcher.disconnect()
+      fetcher.disconnect()
+      window.removeEventListener('load', fetchSoon)
+    }
   }, [])
+
+  // New sources only count once the video is told to load them.
+  useEffect(() => {
+    if (opened.current) {
+      film.current?.load()
+      if (!held.current) play()
+    }
+    opened.current = true
+  }, [whole])
 
   // The page around the film takes its colours with every picture shown.
   useEffect(() => {
@@ -51,7 +84,7 @@ export function FilmSection() {
     const page = section.current
     if (!playing || !video || !page) return
     const paint = (time: number) => {
-      const ground = filmGround(time)
+      const ground = filmGround(whole ? time : time + QUIET_START)
       page.style.setProperty('--film-top', ground.top)
       page.style.setProperty('--film-bottom', ground.bottom)
       page.style.setProperty('--film-ink', ground.ink)
@@ -74,7 +107,7 @@ export function FilmSection() {
     }
     follow()
     return () => window.cancelAnimationFrame(next)
-  }, [playing])
+  }, [playing, whole])
 
   const switchSound = () => {
     const video = film.current
@@ -84,8 +117,10 @@ export function FilmSection() {
     video.muted = !on
     if (!on) return
     held.current = false
-    video.currentTime = 0
-    play()
+    if (whole) {
+      video.currentTime = 0
+      play()
+    } else setWhole(true)
     section.current?.scrollIntoView({
       block: 'start',
       behavior: wantsStill() ? 'auto' : 'smooth',
@@ -104,10 +139,9 @@ export function FilmSection() {
     setSound(false)
     video.muted = true
     held.current = wantsStill()
-    if (held.current) return
-    video.currentTime = QUIET_START
-    play()
+    setWhole(false)
   }
+  const file = whole ? '/film/ontask' : '/film/ontask-quiet'
 
   return (
     <section
@@ -126,20 +160,28 @@ export function FilmSection() {
         width={1920}
         height={1080}
         aria-describedby="film-words"
-        // Not when somebody asked for sound before it was loaded.
-        onLoadedMetadata={({ currentTarget }) => {
-          if (currentTarget.muted) currentTarget.currentTime = QUIET_START
-        }}
+        loop={!whole}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={startAgain}
       >
+        {/* AV1 is less than half the size; the others are for browsers
+            without it. */}
         <source
-          src="/film/ontask-720.mp4"
+          src={`${file}-720-av1.mp4`}
+          type='video/mp4; codecs="av01.0.05M.08, mp4a.40.2"'
+          media="(max-width: 700px)"
+        />
+        <source
+          src={`${file}-720.mp4`}
           type="video/mp4"
           media="(max-width: 700px)"
         />
-        <source src="/film/ontask-1080.mp4" type="video/mp4" />
+        <source
+          src={`${file}-1080-av1.mp4`}
+          type='video/mp4; codecs="av01.0.09M.08, mp4a.40.2"'
+        />
+        <source src={`${file}-1080.mp4`} type="video/mp4" />
       </video>
       <p id="film-words" className="sr-only">
         What the film says: Too many tools. Too much switching. Meet OnTask. See

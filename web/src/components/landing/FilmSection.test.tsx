@@ -1,16 +1,20 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FilmSection, QUIET_START } from '@/components/landing/FilmSection'
+import { FilmSection } from '@/components/landing/FilmSection'
 import { filmGround } from '@/components/landing/filmGround'
 
 const video = {
   muted: false,
-  currentTime: QUIET_START,
+  currentTime: 5,
+  load: vi.fn(),
   play: vi.fn(() => Promise.resolve()),
   pause: vi.fn(),
+  preload: 'none',
 }
 let still = false
 let onScreen: (isIntersecting: boolean) => void
+let near: (isIntersecting: boolean) => void
+let pageLoaded: () => void
 let view: ReactTestRenderer
 
 const show = () =>
@@ -23,25 +27,43 @@ const show = () =>
     })
   })
 const button = (index: number) => view.root.findAllByType('button')[index]
+const file = () => view.root.findAllByType('source')[2].props.src
 const press = (index: number) => act(() => button(index).props.onClick())
 
 beforeEach(() => {
   vi.clearAllMocks()
   still = false
-  video.currentTime = QUIET_START
+  video.currentTime = 5
+  video.preload = 'none'
+  near = () => {}
+  pageLoaded = () => {}
+  vi.stubGlobal('document', { readyState: 'loading' })
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('window', {
     matchMedia: () => ({ matches: still }),
     requestAnimationFrame: () => 1,
     cancelAnimationFrame: () => {},
+    addEventListener: (_: string, listener: () => void) => {
+      pageLoaded = listener
+    },
+    removeEventListener: () => {},
   })
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
-        onScreen = isIntersecting => report([{ isIntersecting }])
+      private tell: (isIntersecting: boolean) => void
+      private early: boolean
+      constructor(
+        report: (entries: { isIntersecting: boolean }[]) => void,
+        options: { rootMargin?: string },
+      ) {
+        this.tell = isIntersecting => report([{ isIntersecting }])
+        this.early = Boolean(options.rootMargin)
       }
-      observe() {}
+      observe() {
+        if (this.early) near = this.tell
+        else onScreen = this.tell
+      }
       disconnect() {}
     },
   )
@@ -62,32 +84,45 @@ describe('the film on the landing page', () => {
     expect(video.pause).toHaveBeenCalledOnce()
   })
 
-  it('plays from the start with sound, then goes on quietly', () => {
+  it('is fetched before it is on screen, but after the page', () => {
     show()
+    near(true)
+    expect(video.preload).toBe('none')
+    pageLoaded()
+    near(false)
+    expect(video.preload).toBe('none')
+    near(true)
+    expect(video.preload).toBe('auto')
+    expect(video.play).not.toHaveBeenCalled()
+  })
+
+  it('plays the whole film with sound, then the quiet part again', () => {
+    show()
+    expect(file()).toBe('/film/ontask-quiet-1080-av1.mp4')
+    expect(video.load).not.toHaveBeenCalled()
     press(0)
+    expect(file()).toBe('/film/ontask-1080-av1.mp4')
     expect(video.muted).toBe(false)
-    expect(video.currentTime).toBe(0)
+    expect(video.load).toHaveBeenCalledOnce()
     expect(video.play).toHaveBeenCalledOnce()
     act(() => view.root.findByType('video').props.onEnded())
+    expect(file()).toBe('/film/ontask-quiet-1080-av1.mp4')
     expect(video.muted).toBe(true)
-    expect(video.currentTime).toBe(QUIET_START)
+    expect(video.load).toHaveBeenCalledTimes(2)
+    expect(video.play).toHaveBeenCalledTimes(2)
     expect(button(0).children).toContain('Play with sound')
   })
 
-  it('starts from the beginning when sound is asked for while it loads', () => {
+  it('goes on without sound, and starts over when sound is back', () => {
     show()
-    const loaded = () =>
-      act(() =>
-        view.root
-          .findByType('video')
-          .props.onLoadedMetadata({ currentTarget: video }),
-      )
-    video.currentTime = 0
-    loaded()
-    expect(video.currentTime).toBe(QUIET_START)
     press(0)
-    loaded()
+    press(0)
+    expect(video.muted).toBe(true)
+    expect(video.currentTime).toBe(5)
+    press(0)
+    expect(video.muted).toBe(false)
     expect(video.currentTime).toBe(0)
+    expect(video.load).toHaveBeenCalledOnce()
   })
 
   it('stays paused once somebody paused it', () => {
@@ -103,6 +138,9 @@ describe('the film on the landing page', () => {
     still = true
     show()
     onScreen(true)
+    pageLoaded()
+    near(true)
+    expect(video.preload).toBe('none')
     expect(video.play).not.toHaveBeenCalled()
     press(0)
     expect(video.play).toHaveBeenCalledOnce()
