@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { usePortalTheme } from '@/components/ui/PortalTheme'
+import { useCloseOnBack } from '@/hooks/useCloseOnBack'
 
 const GAP = 6
 const EDGE = 8
@@ -35,6 +36,7 @@ export function FloatingPanel({
     top: number
     transformOrigin: string
   } | null>(null)
+  useCloseOnBack(onClose)
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose

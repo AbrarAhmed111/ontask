@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { SheetHandle } from '@/components/ui/DropdownPanel'
 import { usePortalTheme } from '@/components/ui/PortalTheme'
+import { useCloseOnBack } from '@/hooks/useCloseOnBack'
 import { PHONE_QUERY, useIsPhone } from '@/hooks/useIsPhone'
 import { useSheetDrag } from '@/hooks/useSheetDrag'
 import { lockBodyScroll } from '@/lib/scrollLock'
@@ -212,6 +213,7 @@ function ModalDialog({
   }, [])
 
   const drag = useSheetDrag(dialogRef, onClose)
+  useCloseOnBack(onClose)
   // Only one of the two rows at the top is there, so that Tab never stops at a
   // hidden button.
   const sendsFromTop = isPhone ? phoneSubmit : undefined

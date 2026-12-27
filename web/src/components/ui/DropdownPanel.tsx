@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { usePortalTheme } from '@/components/ui/PortalTheme'
+import { useCloseOnBack } from '@/hooks/useCloseOnBack'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { useSheetDrag } from '@/hooks/useSheetDrag'
 import { useTopLayer, useTopLayerPanel } from '@/hooks/useTopLayer'
@@ -105,6 +106,7 @@ export function BottomSheet({
   const theme = usePortalTheme()
   const sheet = useRef<HTMLDivElement>(null)
   const drag = useSheetDrag(sheet, onClose)
+  useCloseOnBack(onClose)
   useEffect(() => lockBodyScroll(), [])
   const close = useRef(onClose)
   useEffect(() => {
@@ -122,7 +124,10 @@ export function BottomSheet({
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
-      if (before && document.body.contains(before)) before.focus()
+      // Not when what was chosen in it has opened something that took the focus.
+      const isTaken =
+        document.activeElement && document.activeElement !== document.body
+      if (!isTaken && before && document.body.contains(before)) before.focus()
     }
   }, [label])
   return createPortal(
