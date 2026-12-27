@@ -18,6 +18,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
+import { SwipeRow } from '@/components/ui/SwipeRow'
 import { useTopLayerPanel } from '@/hooks/useTopLayer'
 import { timeAgo } from '@/lib/time'
 import { getWorkspaceTheme } from '@/lib/workspaceThemes'
@@ -96,45 +97,80 @@ function NotificationItem({
     <li
       className={`group relative animate-[slideInFade_260ms_ease-out] ${unread ? 'bg-[var(--ws-accent-soft,#e9f0ec)]/40' : ''}`}
     >
-      <Link
-        href={notificationHref(notification)}
-        onClick={() => {
-          if (unread) onMarkRead(notification.id)
-          onNavigate()
-        }}
-        className="block py-3 pl-3.5 pr-10 transition hover:bg-slate-50"
+      <SwipeRow
+        start={
+          unread
+            ? {
+                label: 'Read',
+                icon: <CheckCheck size={20} />,
+                run: () => onMarkRead(notification.id),
+              }
+            : undefined
+        }
       >
-        <div className="flex items-start gap-2.5">
-          <span
-            className={`relative mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${category.className}`}
-            aria-hidden
+        <div className="max-sm:bg-panel">
+          <div
+            className={
+              unread ? 'max-sm:bg-[var(--ws-accent-soft,#e9f0ec)]/40' : ''
+            }
           >
-            <Icon size={13} />
-            {unread && (
-              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-coral ring-2 ring-panel" />
-            )}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p
-              className={`text-xs text-ink ${unread ? 'font-bold' : 'font-semibold'}`}
+            <Link
+              href={notificationHref(notification)}
+              onClick={() => {
+                if (unread) onMarkRead(notification.id)
+                onNavigate()
+              }}
+              className="block py-3 pl-3.5 pr-10 transition hover:bg-slate-50"
             >
-              {notification.title}
-            </p>
-            {/* A blocker's body is the task, then its reason, one per line. */}
-            {body && (
-              <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-[11px] text-muted">
-                {body}
-              </p>
+              <div className="flex items-start gap-2.5">
+                <span
+                  className={`relative mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${category.className}`}
+                  aria-hidden
+                >
+                  <Icon size={13} />
+                  {unread && (
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-coral ring-2 ring-panel" />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={`text-xs text-ink ${unread ? 'font-bold' : 'font-semibold'}`}
+                  >
+                    {notification.title}
+                  </p>
+                  {/* A blocker's body is the task, then its reason, one per line. */}
+                  {body && (
+                    <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-[11px] text-muted">
+                      {body}
+                    </p>
+                  )}
+                  <div className="mt-1.5 flex items-center gap-2">
+                    {showWorkspace && (
+                      <WorkspacePill notification={notification} />
+                    )}
+                    <p className="shrink-0 text-[10px] text-muted">
+                      {timeAgo(notification.createdAt)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </Link>
+            {/* A sibling of the main link, never inside it: links don't nest. */}
+            {action && (
+              <Link
+                href={action.href}
+                onClick={() => {
+                  if (unread) onMarkRead(notification.id)
+                  onNavigate()
+                }}
+                className="-mt-1.5 mb-2 ml-[48px] inline-block text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline"
+              >
+                {action.label}
+              </Link>
             )}
-            <div className="mt-1.5 flex items-center gap-2">
-              {showWorkspace && <WorkspacePill notification={notification} />}
-              <p className="shrink-0 text-[10px] text-muted">
-                {timeAgo(notification.createdAt)}
-              </p>
-            </div>
           </div>
         </div>
-      </Link>
+      </SwipeRow>
       {unread && (
         <button
           type="button"
@@ -145,19 +181,6 @@ function NotificationItem({
         >
           <Check size={12} />
         </button>
-      )}
-      {/* A sibling of the main link, never inside it: links don't nest. */}
-      {action && (
-        <Link
-          href={action.href}
-          onClick={() => {
-            if (unread) onMarkRead(notification.id)
-            onNavigate()
-          }}
-          className="-mt-1.5 mb-2 ml-[48px] inline-block text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline"
-        >
-          {action.label}
-        </Link>
       )}
     </li>
   )

@@ -1,12 +1,13 @@
 'use client'
 
-import { ReactNode, RefObject } from 'react'
+import type { RefObject } from 'react'
 import {
   Archive,
   ArchiveRestore,
   Bell,
   BellOff,
   CheckCheck,
+  LucideIcon,
   Pin,
   PinOff,
 } from 'lucide-react'
@@ -15,16 +16,22 @@ import { FloatingPanel } from '@/components/messages/FloatingPanel'
 import type { Conversation } from '@/lib/messages/messages'
 import { showErrorToast } from '@/lib/toast'
 
+type ConversationAction = {
+  id: 'read' | 'pin' | 'mute' | 'archive'
+  label: string
+  Icon: LucideIcon
+  run: () => void
+}
+
 // What can be done with a conversation without opening it.
-export function ConversationMenu({
-  conversation: { id, unread, lastMessageAt, pinned, muted, archived },
-  anchor,
-  onClose,
-}: {
-  conversation: Conversation
-  anchor: RefObject<HTMLElement | null>
-  onClose: () => void
-}) {
+export function useConversationActions({
+  id,
+  unread,
+  lastMessageAt,
+  pinned,
+  muted,
+  archived,
+}: Conversation): ConversationAction[] {
   const { actions } = useChatHere()
   const set = (
     preferences: Parameters<typeof actions.setPreferences>[1],
@@ -32,47 +39,63 @@ export function ConversationMenu({
     void actions.setPreferences(id, preferences).then(result => {
       if (!result.success) showErrorToast(result.error)
     })
-  const items: { label: string; icon: ReactNode; run: () => void }[] = [
+  return [
     ...(unread > 0 && lastMessageAt
       ? [
           {
+            id: 'read' as const,
             label: 'Mark as read',
-            icon: <CheckCheck size={13} />,
+            Icon: CheckCheck,
             run: () => void actions.markRead(id, lastMessageAt),
           },
         ]
       : []),
     {
+      id: 'pin',
       label: pinned ? 'Unpin' : 'Pin',
-      icon: pinned ? <PinOff size={13} /> : <Pin size={13} />,
+      Icon: pinned ? PinOff : Pin,
       run: () => set({ pinned: !pinned }),
     },
     {
+      id: 'mute',
       label: muted ? 'Unmute' : 'Mute',
-      icon: muted ? <Bell size={13} /> : <BellOff size={13} />,
+      Icon: muted ? Bell : BellOff,
       run: () => set({ notify: muted ? 'all' : 'none' }),
     },
     {
+      id: 'archive',
       label: archived ? 'Move out of the archive' : 'Archive',
-      icon: archived ? <ArchiveRestore size={13} /> : <Archive size={13} />,
+      Icon: archived ? ArchiveRestore : Archive,
       run: () => set({ archived: !archived }),
     },
   ]
+}
+
+export function ConversationMenu({
+  conversation,
+  anchor,
+  onClose,
+}: {
+  conversation: Conversation
+  anchor: RefObject<HTMLElement | null>
+  onClose: () => void
+}) {
+  const items = useConversationActions(conversation)
   return (
     <FloatingPanel anchor={anchor} onClose={onClose} className="w-52">
       <div role="menu" className="p-1">
-        {items.map(({ label, icon, run }) => (
+        {items.map(({ id, label, Icon, run }) => (
           <button
-            key={label}
+            key={id}
             type="button"
             role="menuitem"
             onClick={() => {
               onClose()
               run()
             }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink transition hover:bg-slate-100"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 max-sm:min-h-11 text-left text-xs text-ink transition hover:bg-slate-100"
           >
-            {icon} {label}
+            <Icon size={13} /> {label}
           </button>
         ))}
       </div>
