@@ -223,6 +223,8 @@
       display: none;
     }
     html {
+      /* Pulled down at its top, a page refreshes itself (PullToRefresh). */
+      overscroll-behavior-y: none;
       -webkit-tap-highlight-color: transparent;
       -webkit-text-size-adjust: 100%;
     }

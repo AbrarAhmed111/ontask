@@ -20,6 +20,10 @@ import { onRealtimeRecovered } from './connectionStatus'
 // Returns the function that stops listening.
 export const RESYNC_AFTER_HIDDEN_MS = 30_000
 
+// Every list on the screen, for when somebody asks for them again.
+const listening = new Set<() => void>()
+export const resyncNow = () => [...listening].forEach(resync => resync())
+
 export function onResync(resync: () => void): () => void {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return () => {}
@@ -42,11 +46,15 @@ export function onResync(resync: () => void): () => void {
   // Realtime coming back after a failure (a channel was reconnecting): events
   // sent while it was down are not replayed, so re-read once.
   const stopRecovery = onRealtimeRecovered(() => resync())
+  // Its own function: two lists may hand over the same one.
+  const onAsked = () => resync()
+  listening.add(onAsked)
 
   window.addEventListener('online', handleOnline)
   document.addEventListener('visibilitychange', handleVisibility)
   return () => {
     stopRecovery()
+    listening.delete(onAsked)
     window.removeEventListener('online', handleOnline)
     document.removeEventListener('visibilitychange', handleVisibility)
   }

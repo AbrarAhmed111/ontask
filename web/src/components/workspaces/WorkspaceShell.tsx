@@ -14,6 +14,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { PersonButton } from '@/components/profile/ProfileContext'
+import { PullToRefresh } from '@/components/ui/PullToRefresh'
 import { PageSkeleton, Skeleton } from '@/components/ui/Skeleton'
 import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
@@ -332,6 +333,7 @@ export function WorkspaceShell({
   return (
     <div className="min-h-screen bg-page text-ink">
       <RealtimeHealthNotice />
+      <PullToRefresh />
       <header
         {...tourInset('top')}
         data-phone-bar

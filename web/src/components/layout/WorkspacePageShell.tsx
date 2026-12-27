@@ -6,6 +6,7 @@ import { useOpenPage } from '@/hooks/useOpenPage'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { WorkspaceSkeleton } from '@/components/workspaces/WorkspaceSkeleton'
+import { PullToRefresh } from '@/components/ui/PullToRefresh'
 import { useAuthGuard } from '@/hooks/useAuthGuard'
 import type { AuthUser } from '@/hooks/useAuth'
 import { PERSONAL_WORKSPACE_PATH } from '@/lib/workspaces'
@@ -32,6 +33,7 @@ export function WorkspacePageShell({
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-page text-ink">
+      <PullToRefresh />
       <Header
         user={user}
         onOpenPersonal={() => openPage(PERSONAL_WORKSPACE_PATH)}
