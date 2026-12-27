@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { Check, Forward, Loader2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Forward, Loader2, X } from 'lucide-react'
 import { useChatHere } from '@/components/messages/ChatContext'
 import {
   ConversationFace,
@@ -9,6 +9,7 @@ import {
 } from '@/components/messages/ConversationFace'
 import { SearchField } from '@/components/messages/SearchField'
 import { Modal } from '@/components/ui/Modal'
+import { Hold, holdBack } from '@/lib/messages/hold'
 import { messagePreview } from '@/lib/messages/liveList'
 import {
   Message,
@@ -20,7 +21,10 @@ import {
 } from '@/lib/messages/messages'
 import { showErrorToast } from '@/lib/toast'
 
-// Sends a message on to other conversations, one click each.
+type Step = 'waiting' | 'sending' | 'sent'
+
+// Sends a message on to other conversations, one click each. Until it goes, a
+// second click takes it back; closing the dialog does not.
 export function ForwardModal({
   message,
   onClose,
@@ -30,8 +34,12 @@ export function ForwardModal({
 }) {
   const { conversations, people, me, store, actions } = useChatHere()
   const [query, setQuery] = useState('')
-  const [sent, setSent] = useState<string[]>([])
-  const [busy, setBusy] = useState<string | null>(null)
+  const [steps, setSteps] = useState<Record<string, Step | undefined>>({})
+  const holds = useRef(new Map<string, Hold>())
+  useEffect(() => {
+    const waiting = holds.current
+    return () => waiting.forEach(hold => hold.release())
+  }, [])
   const shown = searchConversations(
     conversations.filter(c => c.canWrite),
     query,
@@ -44,35 +52,61 @@ export function ForwardModal({
       nameOf(p).toLowerCase().includes(query.trim().toLowerCase()),
   )
 
+  const step = (key: string, to?: Step) =>
+    setSteps(current => ({ ...current, [key]: to }))
   const forward = async (key: string, find: () => Promise<string | null>) => {
-    if (busy) return
-    setBusy(key)
+    const hold = holdBack()
+    holds.current.set(key, hold)
+    step(key, 'waiting')
+    await hold.over
+    // Taken back.
+    if (holds.current.get(key) !== hold) return
+    holds.current.delete(key)
+    step(key, 'sending')
     const id = await find()
     const problem = id ? await store.forward(message, id) : null
-    setBusy(null)
     if (problem) showErrorToast(problem)
+    step(key, id && !problem ? 'sent' : undefined)
     // Somebody new is a conversation of their own from now on.
-    else if (id) setSent(current => [...current, id])
+    if (id && !problem) step(id, 'sent')
   }
-  const button = (key: string, label: string, run: () => void) => (
-    <button
-      type="button"
-      disabled={busy !== null || sent.includes(key)}
-      aria-label={
-        sent.includes(key) ? `Sent to ${label}` : `Forward to ${label}`
-      }
-      onClick={run}
-      className="grid h-8 w-8 place-items-center rounded-lg text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100 disabled:opacity-60"
-    >
-      {busy === key ? (
-        <Loader2 size={14} className="animate-spin" />
-      ) : sent.includes(key) ? (
-        <Check size={14} />
-      ) : (
-        <Forward size={14} />
-      )}
-    </button>
-  )
+  const takeBack = (key: string) => {
+    const hold = holds.current.get(key)
+    holds.current.delete(key)
+    hold?.release()
+    step(key)
+  }
+  const button = (key: string, label: string, run: () => void) => {
+    const at = steps[key]
+    if (at === 'waiting')
+      return (
+        <button
+          type="button"
+          aria-label={`Cancel forwarding to ${label}`}
+          onClick={() => takeBack(key)}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
+        >
+          <X size={12} /> Cancel
+        </button>
+      )
+    return (
+      <button
+        type="button"
+        disabled={Boolean(at)}
+        aria-label={at === 'sent' ? `Sent to ${label}` : `Forward to ${label}`}
+        onClick={run}
+        className="grid h-8 w-8 place-items-center rounded-lg text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100 disabled:opacity-60"
+      >
+        {at === 'sending' ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : at === 'sent' ? (
+          <Check size={14} />
+        ) : (
+          <Forward size={14} />
+        )}
+      </button>
+    )
+  }
 
   return (
     <Modal title="Forward" onClose={onClose}>
