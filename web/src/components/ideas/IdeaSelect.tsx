@@ -1,8 +1,14 @@
 'use client'
 
-import { Lightbulb } from 'lucide-react'
+import {
+  IDEA_STATUS_LABELS,
+  IDEA_TYPES,
+  IdeaTypeIcon,
+} from '@/components/ideas/IdeaBadges'
+import { SelectMenu } from '@/components/ui/SelectMenu'
 import type { Idea } from '@/types/workspace'
 
+// Which idea a task or a Goal came from.
 export function IdeaSelect({
   ideas,
   value,
@@ -14,31 +20,30 @@ export function IdeaSelect({
   onChange: (ideaId: string) => void
   disabled?: boolean
 }) {
-  const activeIdeas = ideas.filter(idea => idea.status !== 'archived')
-
   return (
-    <div className="space-y-1">
-      <label className="block text-xs font-semibold text-muted">
-        Reference Idea{' '}
+    <div>
+      <p className="mb-2 text-xs font-semibold text-muted">
+        Reference idea{' '}
         <span className="font-normal text-muted/80">(optional)</span>
-      </label>
-      <div className="relative">
-        <select
-          aria-label="Reference idea"
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          disabled={disabled}
-          className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15 disabled:opacity-50"
-        >
-          <option value="">No reference idea</option>
-          {activeIdeas.map(idea => (
-            <option key={idea.id} value={idea.id}>
-              [{idea.type.toUpperCase()}] {idea.title} (
-              {idea.status.replace('_', ' ')})
-            </option>
-          ))}
-        </select>
-      </div>
+      </p>
+      <SelectMenu
+        label="Reference idea"
+        value={value}
+        placeholder="No reference idea"
+        options={[
+          { value: '', label: 'No reference idea' },
+          ...ideas
+            .filter(idea => idea.id === value || idea.status !== 'archived')
+            .map(idea => ({
+              value: idea.id,
+              label: idea.title,
+              description: `${(IDEA_TYPES[idea.type] ?? IDEA_TYPES.idea).label} · ${IDEA_STATUS_LABELS[idea.status]}`,
+              icon: <IdeaTypeIcon type={idea.type} />,
+            })),
+        ]}
+        onChange={onChange}
+        disabled={disabled}
+      />
     </div>
   )
 }

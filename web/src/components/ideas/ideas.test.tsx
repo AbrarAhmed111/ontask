@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { ideaDate } from '@/components/ideas/IdeaBadges'
 import { IdeaCard } from '@/components/ideas/IdeaCard'
+import { IdeaDetailsModal } from '@/components/ideas/IdeaDetailsModal'
 import { IdeaSelect } from '@/components/ideas/IdeaSelect'
 import { IdeaFormModal } from '@/components/ideas/IdeaFormModal'
 import type { Idea, WorkspaceMember } from '@/types/workspace'
@@ -61,69 +63,89 @@ const members: WorkspaceMember[] = [
   },
 ]
 
+const noop = () => {}
+const cardOf = (idea: Idea, onDelete?: () => void) => (
+  <IdeaCard
+    idea={idea}
+    members={members}
+    onOpen={noop}
+    onEdit={noop}
+    onArchive={noop}
+    onUnarchive={noop}
+    onDelete={onDelete}
+  />
+)
+
 describe('IdeaCard', () => {
-  it('renders title, description, type badge, status, credited members, and linked execution', () => {
-    const idea = makeIdea()
-    const html = renderToStaticMarkup(
-      <IdeaCard
-        idea={idea}
-        members={members}
-        onEdit={vi.fn()}
-        onArchive={vi.fn()}
-        onUnarchive={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    )
+  it('shows the title, description, type, status, credit and linked work', () => {
+    const html = renderToStaticMarkup(cardOf(makeIdea()))
 
     expect(html).toContain('Add Calendar Booking to Cold DM System')
+    expect(html).toContain('Allow prospects to book a slot')
     expect(html).toContain('Important')
     expect(html).toContain('Open')
-    expect(html).toContain('Credits to:')
-    expect(html).toContain('Iqra')
-    expect(html).toContain('Linked execution: 2 Tasks · 1 Goal')
+    expect(html).toContain('Credit to Iqra Khan')
+    expect(html).toContain('2 tasks · 1 goal')
   })
 
-  it('shows fallback text when no linked execution exists', () => {
+  it('shows when it was added while nothing is linked to it', () => {
     const idea = makeIdea({ taskCount: 0, goalCount: 0 })
-    const html = renderToStaticMarkup(
-      <IdeaCard
+    const html = renderToStaticMarkup(cardOf(idea))
+
+    expect(html).toContain(ideaDate(idea.createdAt))
+    expect(html).not.toMatch(/\d tasks?/)
+  })
+})
+
+describe('IdeaDetailsModal', () => {
+  const windowOf = (idea: Idea, onDelete?: () => void) =>
+    renderToStaticMarkup(
+      <IdeaDetailsModal
         idea={idea}
         members={members}
-        onEdit={vi.fn()}
-        onArchive={vi.fn()}
-        onUnarchive={vi.fn()}
-        onDelete={vi.fn()}
+        onEdit={noop}
+        onArchive={noop}
+        onUnarchive={noop}
+        onDelete={onDelete}
+        onClose={noop}
       />,
     )
 
-    expect(html).toContain('No linked execution yet')
+  it('shows who added it and who gets the credit', () => {
+    const html = windowOf(makeIdea())
+    expect(html).toContain('Abrar Ahmed')
+    expect(html).toContain('Iqra Khan')
+    expect(html).toContain('2 tasks · 1 goal')
+  })
+
+  it('offers Unarchive for an archived idea, and Delete only when allowed', () => {
+    expect(windowOf(makeIdea())).toContain('Archive')
+    expect(windowOf(makeIdea())).not.toContain('Unarchive')
+    expect(windowOf(makeIdea())).not.toContain('Delete')
+    const archived = makeIdea({
+      status: 'archived',
+      archivedAt: '2026-09-21T10:00:00Z',
+    })
+    expect(windowOf(archived, noop)).toContain('Unarchive')
+    expect(windowOf(archived, noop)).toContain('Delete')
   })
 })
 
 describe('IdeaSelect', () => {
-  it('renders option elements for active ideas only', () => {
-    const activeIdea = makeIdea({
-      id: 'idea-active',
-      title: 'Active Idea',
-      status: 'open',
-    })
-    const archivedIdea = makeIdea({
-      id: 'idea-archived',
-      title: 'Archived Idea',
-      status: 'archived',
-    })
-
-    const html = renderToStaticMarkup(
-      <IdeaSelect
-        ideas={[activeIdea, archivedIdea]}
-        value=""
-        onChange={vi.fn()}
-      />,
+  const selectOf = (ideas: Idea[], value: string) =>
+    renderToStaticMarkup(
+      <IdeaSelect ideas={ideas} value={value} onChange={noop} />,
     )
 
-    expect(html).toContain('No reference idea')
-    expect(html).toContain('Active Idea')
-    expect(html).not.toContain('Archived Idea')
+  it('shows the chosen idea, or that there is none', () => {
+    const idea = makeIdea()
+    expect(selectOf([idea], '')).toContain('No reference idea')
+    expect(selectOf([idea], idea.id)).toContain(idea.title)
+  })
+
+  it('keeps showing a chosen idea that was archived since', () => {
+    const idea = makeIdea({ status: 'archived' })
+    expect(selectOf([idea], idea.id)).toContain(idea.title)
   })
 })
 
@@ -139,7 +161,7 @@ describe('IdeaFormModal', () => {
       />,
     )
 
-    expect(html).toContain('Edit Idea')
+    expect(html).toContain('Edit idea')
     expect(html).toContain('Add Calendar Booking to Cold DM System')
     expect(html).toContain('Iqra Khan')
   })

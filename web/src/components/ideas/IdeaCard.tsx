@@ -1,121 +1,38 @@
 'use client'
 
+import { useState } from 'react'
 import {
-  AlertCircle,
-  AlertTriangle,
   Archive,
   ArchiveRestore,
-  Bell,
-  CheckCircle2,
-  Clock,
-  Edit2,
-  FlaskConical,
-  HelpCircle,
-  Lightbulb,
-  Link2,
-  Search,
-  Sparkles,
+  Maximize2,
+  MoreHorizontal,
+  Pencil,
   Trash2,
-  TrendingUp,
 } from 'lucide-react'
+import {
+  IDEA_TYPES,
+  IdeaStatusBadge,
+  IdeaTypeIcon,
+  ideaDate,
+  linkedWork,
+} from '@/components/ideas/IdeaBadges'
 import { PersonButton } from '@/components/profile/ProfileContext'
+import { ActionSheet } from '@/components/ui/ActionSheet'
 import { Avatar } from '@/components/ui/Avatar'
-import { Button } from '@/components/ui/Button'
-import type {
-  Idea,
-  IdeaStatus,
-  IdeaType,
-  WorkspaceMember,
-} from '@/types/workspace'
+import { DropdownPanel } from '@/components/ui/DropdownPanel'
+import { SwipeRow } from '@/components/ui/SwipeRow'
+import { useIsPhone } from '@/hooks/useIsPhone'
+import type { Idea, WorkspaceMember } from '@/types/workspace'
 
-const TYPE_CONFIG: Record<
-  IdeaType,
-  { label: string; icon: typeof Lightbulb; bgClass: string; textClass: string }
-> = {
-  idea: {
-    label: 'Idea',
-    icon: Lightbulb,
-    bgClass: 'bg-purple-500/10 border-purple-500/20',
-    textClass: 'text-purple-600',
-  },
-  important: {
-    label: 'Important',
-    icon: AlertCircle,
-    bgClass: 'bg-coral/10 border-coral/20',
-    textClass: 'text-coral',
-  },
-  improvement: {
-    label: 'Improvement',
-    icon: TrendingUp,
-    bgClass: 'bg-emerald-500/10 border-emerald-500/20',
-    textClass: 'text-emerald-600',
-  },
-  experiment: {
-    label: 'Experiment',
-    icon: FlaskConical,
-    bgClass: 'bg-cyan-500/10 border-cyan-500/20',
-    textClass: 'text-cyan-600',
-  },
-  opportunity: {
-    label: 'Opportunity',
-    icon: Sparkles,
-    bgClass: 'bg-sage/20 border-sage/40',
-    textClass: 'text-forest',
-  },
-  problem: {
-    label: 'Problem',
-    icon: AlertTriangle,
-    bgClass: 'bg-rose-500/10 border-rose-500/20',
-    textClass: 'text-rose-600',
-  },
-  research: {
-    label: 'Research',
-    icon: Search,
-    bgClass: 'bg-blue-500/10 border-blue-500/20',
-    textClass: 'text-blue-600',
-  },
-  reminder: {
-    label: 'Reminder',
-    icon: Bell,
-    bgClass: 'bg-teal-500/10 border-teal-500/20',
-    textClass: 'text-teal-600',
-  },
-  question: {
-    label: 'Question',
-    icon: HelpCircle,
-    bgClass: 'bg-violet-500/10 border-violet-500/20',
-    textClass: 'text-violet-600',
-  },
-}
+const FACES = 3
 
-const STATUS_CONFIG: Record<IdeaStatus, { label: string; badgeClass: string }> =
-  {
-    open: {
-      label: 'Open',
-      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
-    },
-    planned: {
-      label: 'Planned',
-      badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-    },
-    in_progress: {
-      label: 'In Progress',
-      badgeClass: 'bg-forest/10 text-forest border-forest/20',
-    },
-    completed: {
-      label: 'Completed',
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    },
-    archived: {
-      label: 'Archived',
-      badgeClass: 'bg-zinc-100 text-zinc-600 border-zinc-200',
-    },
-  }
-
+// An idea in the grid. The whole card opens it; "…", or holding the card on a
+// phone, has what can be done with it.
 export function IdeaCard({
   idea,
   highlighted = false,
   members,
+  onOpen,
   onEdit,
   onArchive,
   onUnarchive,
@@ -125,169 +42,135 @@ export function IdeaCard({
   // Briefly ringed when a link opened the page at it.
   highlighted?: boolean
   members: WorkspaceMember[]
-  onEdit: (idea: Idea) => void
-  onArchive: (ideaId: string) => void
-  onUnarchive: (ideaId: string) => void
+  onOpen: () => void
+  onEdit: () => void
+  onArchive: () => void
+  onUnarchive: () => void
   // Omitted for an idea this person may not delete.
-  onDelete?: (ideaId: string) => void
+  onDelete?: () => void
 }) {
-  const typeConf = TYPE_CONFIG[idea.type] || TYPE_CONFIG.idea
-  const TypeIcon = typeConf.icon
-  const statusConf = STATUS_CONFIG[idea.status] || STATUS_CONFIG.open
-
-  const creator = members.find(m => m.userId === idea.createdBy)
-  const creditedMembers = members.filter(m =>
-    idea.creditedUserIds.includes(m.userId),
-  )
-
-  const createdDateStr = new Date(idea.createdAt).toLocaleDateString(
-    undefined,
-    {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    },
-  )
-
-  const hasLinkedExecution = idea.taskCount > 0 || idea.goalCount > 0
+  const isPhone = useIsPhone()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const credited = members.filter(m => idea.creditedUserIds.includes(m.userId))
+  const actions = [
+    { label: 'Open', icon: <Maximize2 size={15} />, run: onOpen },
+    { label: 'Edit', icon: <Pencil size={15} />, run: onEdit },
+    idea.archivedAt
+      ? {
+          label: 'Unarchive',
+          icon: <ArchiveRestore size={15} />,
+          run: onUnarchive,
+        }
+      : { label: 'Archive', icon: <Archive size={15} />, run: onArchive },
+    ...(onDelete
+      ? [{ label: 'Delete', icon: <Trash2 size={15} />, run: onDelete }]
+      : []),
+  ]
 
   return (
-    <div
-      id={`idea-${idea.id}`}
-      className={`flex flex-col justify-between rounded-xl border border-line bg-surface p-5 shadow-xs transition hover:shadow-md ${highlighted ? 'ring-2 ring-[var(--ws-accent,#375b4b)]' : ''}`}
-    >
-      <div>
-        {/* Header Badges & Actions */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${typeConf.bgClass} ${typeConf.textClass}`}
-            >
-              <TypeIcon className="h-3.5 w-3.5" />
-              {typeConf.label}
+    <>
+      <SwipeRow className="rounded-2xl" onHold={() => setMenuOpen(true)}>
+        <article
+          id={`idea-${idea.id}`}
+          className={`relative flex min-w-0 flex-col rounded-2xl border bg-panel p-5 shadow-sm transition hover:border-sage hover:shadow-md sm:min-h-44 ${highlighted ? 'border-[var(--ws-accent,#375b4b)] ring-2 ring-inset ring-[var(--ws-accent,#375b4b)]' : 'border-line'}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+              <IdeaTypeIcon type={idea.type} />
+              {(IDEA_TYPES[idea.type] ?? IDEA_TYPES.idea).label}
             </span>
-            <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusConf.badgeClass}`}
-            >
-              {statusConf.label}
-            </span>
+            <div className="relative z-10 -my-1.5 -mr-2">
+              <button
+                type="button"
+                aria-label={`More for ${idea.title}`}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(open => !open)}
+                className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink max-sm:h-10 max-sm:w-10"
+              >
+                <MoreHorizontal size={16} />
+              </button>
+              {menuOpen && !isPhone && (
+                <DropdownPanel
+                  onClose={() => setMenuOpen(false)}
+                  className="w-40 p-1.5"
+                >
+                  {actions.map(({ label, icon, run }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        run()
+                      }}
+                      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition ${label === 'Delete' ? 'text-coral hover:bg-coral/10' : 'text-ink hover:bg-slate-100'}`}
+                    >
+                      {icon}
+                      {label}
+                    </button>
+                  ))}
+                </DropdownPanel>
+              )}
+            </div>
           </div>
-
-          <div className="flex items-center gap-1">
+          <h2 className="mt-3 text-sm font-bold text-ink">
             <button
               type="button"
-              onClick={() => onEdit(idea)}
-              title="Edit Idea"
-              className="rounded p-1.5 text-muted hover:bg-paper hover:text-ink transition"
+              onClick={onOpen}
+              // Stretched over the card, so all of it opens the idea.
+              className="max-w-full break-words text-left outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-4 focus-visible:after:ring-sage/30"
             >
-              <Edit2 className="h-4 w-4" />
+              {idea.title}
             </button>
-            {idea.archivedAt ? (
-              <button
-                type="button"
-                onClick={() => onUnarchive(idea.id)}
-                title="Unarchive Idea"
-                className="rounded p-1.5 text-muted hover:bg-paper hover:text-ink transition"
-              >
-                <ArchiveRestore className="h-4 w-4" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onArchive(idea.id)}
-                title="Archive Idea"
-                className="rounded p-1.5 text-muted hover:bg-paper hover:text-ink transition"
-              >
-                <Archive className="h-4 w-4" />
-              </button>
-            )}
-            {onDelete && (
-              <button
-                type="button"
-                onClick={() => onDelete(idea.id)}
-                title="Delete Idea"
-                className="rounded p-1.5 text-muted hover:bg-rose-50 hover:text-rose-600 transition"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            )}
+          </h2>
+          {idea.description && (
+            <p className="mt-1 line-clamp-3 break-words text-xs leading-5 text-muted">
+              {idea.description}
+            </p>
+          )}
+          <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+            <div className="flex min-h-6 min-w-0 items-center gap-2 text-[11px] text-muted">
+              {credited.length > 0 && (
+                <div className="relative z-10 flex shrink-0 -space-x-1.5">
+                  {credited.slice(0, FACES).map(person => {
+                    const name = person.fullName || person.email || 'Member'
+                    return (
+                      <PersonButton
+                        key={person.userId}
+                        userId={person.userId}
+                        name={name}
+                        title={`Credit to ${name}`}
+                        className="rounded-full"
+                      >
+                        <Avatar
+                          person={person}
+                          className="h-6 w-6 border-2 border-panel text-[9px]"
+                        />
+                      </PersonButton>
+                    )
+                  })}
+                  {credited.length > FACES && (
+                    <span className="grid h-6 place-items-center pl-3 text-[10px] font-semibold">
+                      +{credited.length - FACES}
+                    </span>
+                  )}
+                </div>
+              )}
+              <span className="truncate">
+                {linkedWork(idea) || ideaDate(idea.createdAt)}
+              </span>
+            </div>
+            <IdeaStatusBadge status={idea.status} />
           </div>
-        </div>
-
-        {/* Title & Description */}
-        <h3 className="mt-3 text-base font-bold text-ink">{idea.title}</h3>
-        {idea.description && (
-          <p className="mt-1.5 text-sm text-muted whitespace-pre-line leading-relaxed">
-            {idea.description}
-          </p>
-        )}
-      </div>
-
-      <div className="mt-5 space-y-3 pt-3 border-t border-line/60">
-        {/* Linked Execution Indicator */}
-        {hasLinkedExecution ? (
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-sage/10 px-2.5 py-1 text-xs font-medium text-sage-dark">
-            <Link2 className="h-3.5 w-3.5" />
-            <span>
-              Linked execution:{' '}
-              {idea.taskCount > 0
-                ? `${idea.taskCount} Task${idea.taskCount > 1 ? 's' : ''}`
-                : ''}
-              {idea.taskCount > 0 && idea.goalCount > 0 ? ' · ' : ''}
-              {idea.goalCount > 0
-                ? `${idea.goalCount} Goal${idea.goalCount > 1 ? 's' : ''}`
-                : ''}
-            </span>
-          </div>
-        ) : (
-          <div className="text-xs text-muted/70 italic">
-            No linked execution yet
-          </div>
-        )}
-
-        {/* Members & Metadata Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          {/* Credits To */}
-          <div className="flex items-center gap-1.5">
-            <span className="font-semibold text-ink">Credits to:</span>
-            {creditedMembers.length > 0 ? (
-              <div className="flex items-center gap-1">
-                {creditedMembers.map(m => (
-                  <PersonButton
-                    key={m.userId}
-                    userId={m.userId}
-                    name={m.fullName || m.email || 'Member'}
-                    title={m.fullName || m.email || 'Member'}
-                    className="inline-flex items-center gap-1 rounded-full bg-paper px-2 py-0.5 text-[11px] font-medium text-ink border border-line"
-                  >
-                    <Avatar person={m} className="h-3.5 w-3.5" />
-                    {m.fullName?.split(' ')[0] || m.email?.split('@')[0]}
-                  </PersonButton>
-                ))}
-              </div>
-            ) : (
-              <span className="text-muted/60 italic">Uncredited</span>
-            )}
-          </div>
-
-          {/* Created By & Date */}
-          <div className="flex items-center gap-1.5 text-[11px]">
-            <span>
-              Added by{' '}
-              <PersonButton
-                userId={creator?.userId}
-                name={creator?.fullName || creator?.email || 'Member'}
-              >
-                {creator?.fullName?.split(' ')[0] ||
-                  creator?.email?.split('@')[0] ||
-                  'Unknown'}
-              </PersonButton>
-            </span>
-            <span>·</span>
-            <span>{createdDateStr}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+        </article>
+      </SwipeRow>
+      {/* Outside the row, which would otherwise take its touches for its own. */}
+      {menuOpen && isPhone && (
+        <ActionSheet
+          title={idea.title}
+          actions={actions}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
+    </>
   )
 }

@@ -370,18 +370,32 @@ it('an idea shows Delete only when it may be deleted', () => {
     taskCount: 0,
     goalCount: 0,
   } as unknown as Idea
-  const card = (onDelete?: () => void) =>
-    renderToStaticMarkup(
-      <IdeaCard
-        idea={idea}
-        members={members}
-        onEdit={noop}
-        onArchive={noop}
-        onUnarchive={noop}
-        onDelete={onDelete}
-      />,
+  // What its menu offers.
+  const menu = (onDelete?: () => void) => {
+    let tree!: ReturnType<typeof create>
+    act(() => {
+      tree = create(
+        <IdeaCard
+          idea={idea}
+          members={members}
+          onOpen={noop}
+          onEdit={noop}
+          onArchive={noop}
+          onUnarchive={noop}
+          onDelete={onDelete}
+        />,
+      )
+    })
+    act(() =>
+      tree.root
+        .findByProps({ 'aria-label': 'More for Try it' })
+        .props.onClick(),
     )
-  expect(card()).toContain('Edit Idea')
-  expect(card()).not.toContain('Delete Idea')
-  expect(card(noop)).toContain('Delete Idea')
+    const shown = JSON.stringify(tree.toJSON())
+    act(() => tree.unmount())
+    return shown
+  }
+  expect(menu()).toContain('Edit')
+  expect(menu()).not.toContain('Delete')
+  expect(menu(noop)).toContain('Delete')
 })

@@ -2,22 +2,28 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Archive, Lightbulb, Plus } from 'lucide-react'
+import { CirclePlus, Lightbulb } from 'lucide-react'
+import { IdeaCard } from '@/components/ideas/IdeaCard'
+import { IdeaDetailsModal } from '@/components/ideas/IdeaDetailsModal'
+import { IdeaFormModal } from '@/components/ideas/IdeaFormModal'
 import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
+import { useUrlChoice } from '@/hooks/useUrlChoice'
 import { useWorkspaceIdeas } from '@/hooks/useWorkspaceIdeas'
-import { IdeaCard } from '@/components/ideas/IdeaCard'
-import { IdeaFormModal } from '@/components/ideas/IdeaFormModal'
 import type { Idea } from '@/types/workspace'
+
+type Shown = 'active' | 'archived'
+type Dialog = { kind: 'open' | 'edit' | 'delete'; id: string } | { kind: 'new' }
 
 // `?idea=<id>` (Ctrl+K links here) shows that idea. Reads the URL, so it needs a
 // Suspense boundary above it.
 export function IdeasClient() {
   const { workspace, members, user, can } = useWorkspaceDetail()
-  const workspaceId = workspace?.id ?? ''
-
   const {
     ideas,
     ready,
@@ -27,185 +33,164 @@ export function IdeasClient() {
     archiveIdea,
     unarchiveIdea,
     deleteIdea,
-  } = useWorkspaceIdeas(workspaceId, user)
+  } = useWorkspaceIdeas(workspace?.id ?? '', user)
 
-  const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active')
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingIdea, setEditingIdea] = useState<Idea | undefined>(undefined)
-  const [deleting, setDeleting] = useState<Idea | null>(null)
+  const [shown, setShown] = useUrlChoice<Shown>('show', ['active', 'archived'])
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const close = () => setDialog(null)
 
   const router = useRouter()
   const pathname = usePathname()
   const askedId = useSearchParams().get('idea')
-  const [shownId, setShownId] = useState<string | null>(null)
+  const [linkedId, setLinkedId] = useState<string | null>(null)
   useEffect(() => {
     if (!askedId || !ready) return
-    setActiveTab('active')
-    setShownId(askedId)
+    setLinkedId(askedId)
     router.replace(pathname, { scroll: false })
   }, [askedId, ready, router, pathname])
   useEffect(() => {
-    if (!shownId) return
+    if (!linkedId) return
     document
-      .getElementById(`idea-${shownId}`)
+      .getElementById(`idea-${linkedId}`)
       ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    const timer = setTimeout(() => setShownId(null), 3000)
+    const timer = setTimeout(() => setLinkedId(null), 3000)
     return () => clearTimeout(timer)
-  }, [shownId])
+  }, [linkedId])
 
-  const activeIdeas = ideas.filter(i => i.status !== 'archived')
-  const archivedIdeas = ideas.filter(i => i.status === 'archived')
-  const displayedIdeas = activeTab === 'active' ? activeIdeas : archivedIdeas
+  const active = ideas.filter(idea => idea.status !== 'archived')
+  const archived = ideas.filter(idea => idea.status === 'archived')
+  const visible = shown === 'active' ? active : archived
+  const label = (text: string, list: Idea[]) =>
+    ready ? `${text} ${list.length}` : text
 
-  const handleOpenCreate = () => {
-    setEditingIdea(undefined)
-    setModalOpen(true)
-  }
+  // Looked up on every render, so an open idea follows changes by others.
+  const chosen =
+    dialog && dialog.kind !== 'new'
+      ? ideas.find(idea => idea.id === dialog.id)
+      : undefined
 
-  const handleOpenEdit = (idea: Idea) => {
-    setEditingIdea(idea)
-    setModalOpen(true)
-  }
+  const actionsOf = (idea: Idea) => ({
+    onEdit: () => setDialog({ kind: 'edit', id: idea.id }),
+    onArchive: () => {
+      close()
+      void archiveIdea(idea.id)
+    },
+    onUnarchive: () => {
+      close()
+      void unarchiveIdea(idea.id)
+    },
+    onDelete:
+      can('delete_others_work') || idea.createdBy === user.id
+        ? () => setDialog({ kind: 'delete', id: idea.id })
+        : undefined,
+  })
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="phone-title flex items-center gap-2 text-2xl font-bold text-ink">
-            <Lightbulb className="h-6 w-6 text-[var(--ws-accent,#375b4b)]" />
-            Ideas & Things to Remember
+          <h1 className="phone-title text-xl font-extrabold tracking-tight text-ink">
+            Ideas
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            A shared place to capture ideas, opportunities, experiments, and
-            thoughts before they turn into execution.
+          <p className="mt-1 text-xs text-muted">
+            Things worth remembering before they become tasks or goals.
           </p>
         </div>
-
-        <Button onClick={handleOpenCreate} className="shrink-0 gap-1.5">
-          <Plus className="h-4 w-4" />
-          New Idea
-        </Button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex items-center justify-between border-b border-line pb-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('active')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'active'
-                ? 'bg-ink text-on-accent'
-                : 'text-muted hover:bg-surface hover:text-ink'
-            }`}
-          >
-            Active ({activeIdeas.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('archived')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'archived'
-                ? 'bg-ink text-on-accent'
-                : 'text-muted hover:bg-surface hover:text-ink'
-            }`}
-          >
-            <Archive className="h-3.5 w-3.5" />
-            Archived ({archivedIdeas.length})
-          </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl
+            label="Which ideas"
+            options={[
+              { id: 'active', label: label('Active', active) },
+              { id: 'archived', label: label('Archived', archived) },
+            ]}
+            value={shown}
+            onChange={setShown}
+          />
+          <Button onClick={() => setDialog({ kind: 'new' })}>
+            <CirclePlus size={15} /> New idea
+          </Button>
         </div>
       </div>
 
-      {/* Error display */}
-      {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 font-medium">
-          {error}
-        </div>
-      )}
+      {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
 
-      {/* Loading state */}
       {!ready ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-48 rounded-xl" />
-          <Skeleton className="h-48 rounded-xl" />
-          <Skeleton className="h-48 rounded-xl" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map(i => (
+            <Skeleton key={i} className="h-44 rounded-2xl" />
+          ))}
         </div>
-      ) : displayedIdeas.length === 0 ? (
-        /* Empty State */
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/50 py-16 text-center">
-          <div className="rounded-full bg-[var(--ws-accent,#375b4b)]/10 p-4 text-[var(--ws-accent,#375b4b)]">
-            <Lightbulb className="h-8 w-8" />
-          </div>
-          <h3 className="mt-4 text-base font-bold text-ink">
-            {activeTab === 'active'
-              ? 'No active ideas yet'
-              : 'No archived ideas'}
-          </h3>
-          <p className="mt-1 max-w-sm text-xs text-muted">
-            {activeTab === 'active'
-              ? 'Capture team ideas, future opportunities, improvements, or research items here.'
-              : 'Archived ideas will appear here for historical context.'}
-          </p>
-          {activeTab === 'active' && (
-            <Button
-              onClick={handleOpenCreate}
-              variant="secondary"
-              className="mt-4 gap-1.5"
-            >
-              <Plus className="h-4 w-4" />
-              Capture your first idea
-            </Button>
-          )}
-        </div>
-      ) : (
-        /* Ideas Grid */
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {displayedIdeas.map(idea => (
+      ) : visible.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map(idea => (
             <IdeaCard
               key={idea.id}
               idea={idea}
-              highlighted={idea.id === shownId}
+              highlighted={idea.id === linkedId}
               members={members}
-              onEdit={handleOpenEdit}
-              onArchive={archiveIdea}
-              onUnarchive={unarchiveIdea}
-              onDelete={
-                can('delete_others_work') || idea.createdBy === user.id
-                  ? () => setDeleting(idea)
-                  : undefined
-              }
+              onOpen={() => setDialog({ kind: 'open', id: idea.id })}
+              {...actionsOf(idea)}
             />
           ))}
         </div>
+      ) : (
+        !error && (
+          <EmptyState
+            icon={Lightbulb}
+            size="lg"
+            title={shown === 'active' ? 'No ideas yet' : 'No archived ideas'}
+            action={
+              shown === 'active' ? (
+                <Button onClick={() => setDialog({ kind: 'new' })}>
+                  <CirclePlus size={14} /> New idea
+                </Button>
+              ) : undefined
+            }
+          >
+            {shown === 'active'
+              ? 'Keep an improvement, a question or an opportunity here until it is time to work on it.'
+              : 'An idea you archive is kept here.'}
+          </EmptyState>
+        )
       )}
 
-      {/* Deleting can't be undone (archiving can), so it is confirmed. */}
-      {deleting && (
-        <ConfirmModal
-          title="Delete this idea?"
-          message={`"${deleting.title}" will be deleted for everyone in the workspace. Tasks and Goals that reference it stay, without the link. To keep it out of the way instead, archive it.`}
-          confirmLabel="Delete idea"
-          onConfirm={async () => {
-            await deleteIdea(deleting.id)
-            setDeleting(null)
-          }}
-          onClose={() => setDeleting(null)}
+      {dialog?.kind === 'open' && chosen && (
+        <IdeaDetailsModal
+          idea={chosen}
+          members={members}
+          onClose={close}
+          {...actionsOf(chosen)}
         />
       )}
 
-      {/* Form Modal */}
-      {modalOpen && (
-        <IdeaFormModal
-          initial={editingIdea}
-          members={members}
-          onSubmit={async input => {
-            if (editingIdea) {
-              return await updateIdea(editingIdea.id, input)
-            }
-            return await createIdea(input)
+      {/* Deleting can't be undone (archiving can), so it is confirmed. */}
+      {dialog?.kind === 'delete' && chosen && (
+        <ConfirmModal
+          title="Delete this idea?"
+          message={`"${chosen.title}" will be deleted for everyone in the workspace. Tasks and Goals that reference it stay, without the link.${chosen.archivedAt ? '' : ' To keep it out of the way instead, archive it.'}`}
+          confirmLabel="Delete idea"
+          onConfirm={async () => {
+            await deleteIdea(chosen.id)
+            close()
           }}
-          onClose={() => setModalOpen(false)}
+          onClose={close}
+        />
+      )}
+
+      {dialog?.kind === 'new' && (
+        <IdeaFormModal
+          members={members}
+          onSubmit={createIdea}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'edit' && chosen && (
+        <IdeaFormModal
+          key={chosen.id}
+          initial={chosen}
+          members={members}
+          onSubmit={input => updateIdea(chosen.id, input)}
+          onClose={close}
         />
       )}
     </div>

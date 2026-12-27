@@ -13,10 +13,8 @@ export function IdeaCreditsPicker({
   onChange,
   label = (
     <>
-      Credits To{' '}
-      <span className="font-normal text-muted/80">
-        (who came up with this idea?)
-      </span>
+      Credit{' '}
+      <span className="font-normal text-muted/80">(who came up with it?)</span>
     </>
   ),
   listId = 'idea-credits-picker',
