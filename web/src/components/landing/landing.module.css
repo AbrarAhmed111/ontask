@@ -365,6 +365,69 @@ li[data-state='Completed'] .taskName {
   animation: fadeIn 0.5s;
 }
 
+/* The film: no frame. The page has the film's own background (filmGround.ts)
+   and the film fades out into it on every side. */
+.film {
+  --film-top: rgb(33 84 62);
+  --film-bottom: rgb(18 47 35);
+  position: relative;
+  padding-bottom: clamp(36px, 5vw, 64px);
+  background: linear-gradient(var(--film-top), var(--film-bottom) 86%);
+  color: #fff;
+  text-align: center;
+}
+/* The hero's green runs over into it. */
+.film::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: clamp(16px, 3.5vw, 48px);
+  background: linear-gradient(var(--field-deep), transparent);
+}
+.film video {
+  position: relative;
+  display: block;
+  /* The picture and its buttons fit on the screen together, below the bar. */
+  width: min(100%, (100svh - 68px - 120px) * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: auto;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(#000 97%, transparent);
+  mask-composite: intersect;
+}
+.filmActions {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.filmActions button {
+  box-shadow: 0 8px 24px -8px rgb(8 28 20 / 45%);
+}
+.filmPause {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--field);
+  color: #fff;
+  transition: background-color 0.2s;
+}
+.filmPause:hover {
+  background: #2c6650;
+}
+.film small {
+  display: block;
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--film-ink, #fff);
+}
+
 /* One day: pinned while the integrations land. */
 .story {
   --p: 0;
@@ -424,6 +487,8 @@ li[data-state='Completed'] .taskName {
   color: var(--body);
 }
 .dayStage {
+  /* Its cards wait, unseen, in front of the section above. */
+  pointer-events: none;
   perspective: 1300px;
   perspective-origin: 40% 40%;
 }

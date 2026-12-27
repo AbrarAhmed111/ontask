@@ -10,6 +10,7 @@ import { InstallButton } from '@/components/install/InstallButton'
 import { ChatSection } from '@/components/landing/ChatSection'
 import { DayStory } from '@/components/landing/DayStory'
 import { displayFont } from '@/components/landing/displayFont'
+import { FilmSection } from '@/components/landing/FilmSection'
 import { Hero } from '@/components/landing/Hero'
 import { InstallSection } from '@/components/landing/InstallSection'
 import { TimeSection } from '@/components/landing/TimeSection'
@@ -87,6 +88,7 @@ export function LandingPage() {
       <main id="top">
         {!auth.user && <GuestTasksNotice onSignIn={signIn} />}
         <Hero start={start(styles.primary)} />
+        <FilmSection />
         <DayStory />
         <ChatSection />
         <TimeSection />
