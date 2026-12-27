@@ -5,10 +5,13 @@ import {
   columnOf,
   lockReason,
   moveFor,
+  movesOnTouch,
   othersStillOn,
   sharedMoveNote,
   timerButton,
 } from '@/lib/planning/board'
+import { withMyPart } from '@/lib/tasks/participation'
+import { canReopenTask } from '@/lib/tasks/timerPermissions'
 import type {
   TaskCollaborator,
   WorkspaceTask,
@@ -375,5 +378,28 @@ describe('sharedMoveNote', () => {
         context(),
       ),
     ).toBeNull()
+  })
+})
+
+describe('a task on a phone', () => {
+  it('offers only the moves that can be made, and not starting it', () => {
+    expect(movesOnTouch(mine('queued'), context())).toEqual(['done'])
+    expect(movesOnTouch(mine('working'), context())).toEqual(['todo', 'done'])
+    expect(movesOnTouch(mine('completed'), context())).toEqual(['todo'])
+    expect(movesOnTouch(mine('blocked'), context())).toEqual([])
+    expect(movesOnTouch(theirs('queued'), context())).toEqual([])
+  })
+
+  it('can be reopened right after it was finished', () => {
+    const actor = { userId: ME, isPersonal: false }
+    for (const before of [
+      mine('queued'),
+      mine('working'),
+      task(),
+      shared('working', 'working', 'working'),
+    ])
+      expect(
+        canReopenTask(withMyPart(before, ME, 'completed', 1000), actor),
+      ).toBe(true)
   })
 })

@@ -8,6 +8,7 @@ import { BlockedNowPanel } from '@/components/blockers/BlockedNowPanel'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
 import { personName } from '@/components/planning/PeopleOnTask'
 import { TimerButton } from '@/components/planning/PhoneBoard'
+import { TaskTouchRow } from '@/components/planning/TaskTouchRow'
 import { useTaskDetails } from '@/components/planning/useTaskDetails'
 import { PersonButton } from '@/components/profile/ProfileContext'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
@@ -17,6 +18,7 @@ import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useOptionalWorkspaceBlockers } from '@/components/workspaces/WorkspaceBlockersContext'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useBoardTasks } from '@/hooks/useBoardTasks'
+import { canEditTask } from '@/lib/access'
 import { phoneHome } from '@/lib/planning/phoneHome'
 import { timerButton } from '@/lib/planning/board'
 import { formatPlanned, formatTime } from '@/lib/time'
@@ -42,7 +44,7 @@ const Heading = ({
 // The top of a workspace's first page on a phone: what this person is on, what
 // they have to do next, and who else is working. The Tasks page has the rest.
 export function PhoneHome({ goals }: { goals: Goal[] }) {
-  const { workspaceId, workspace, user, members, isPersonal, ready } =
+  const { workspaceId, workspace, user, members, isPersonal, ready, can } =
     useWorkspaceDetail()
   const base = usePathname().split('/').slice(0, 3).join('/')
   const planning = useTaskPlanning()
@@ -122,33 +124,47 @@ export function PhoneHome({ goals }: { goals: Goal[] }) {
                 const to = timerButton(task, details.contextOf(task))
                 const goal = goalName(task)
                 return (
-                  <li
-                    key={task.id}
-                    className="relative flex min-h-[64px] items-center gap-1 px-4 py-2.5 active:bg-slate-50"
-                  >
-                    <div className="min-w-0 flex-1">
-                      {goal && (
-                        <p className="truncate text-xs text-muted">{goal}</p>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => details.open(task.id)}
-                        className="block max-w-full truncate text-left text-base font-semibold text-ink after:absolute after:inset-0"
-                      >
-                        {task.name}
-                      </button>
-                      <div className="mt-1 empty:hidden">
-                        <TaskPlanMeta
-                          task={task}
-                          timeZone={workspace?.timezone ?? 'UTC'}
-                          labels={planning?.labels.labels ?? []}
-                          now={board.now}
-                        />
+                  <li key={task.id}>
+                    <TaskTouchRow
+                      task={task}
+                      context={details.contextOf(task)}
+                      onOpen={() => details.open(task.id)}
+                      onToggleTimer={toggle}
+                      onMove={column => details.move(task, column)}
+                      onEdit={
+                        canEditTask(task, user?.id, can)
+                          ? () => details.editor.openEdit(task)
+                          : undefined
+                      }
+                    >
+                      <div className="relative flex min-h-[64px] items-center gap-1 bg-panel px-4 py-2.5 active:bg-slate-50">
+                        <div className="min-w-0 flex-1">
+                          {goal && (
+                            <p className="truncate text-xs text-muted">
+                              {goal}
+                            </p>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => details.open(task.id)}
+                            className="block max-w-full truncate text-left text-base font-semibold text-ink after:absolute after:inset-0"
+                          >
+                            {task.name}
+                          </button>
+                          <div className="mt-1 empty:hidden">
+                            <TaskPlanMeta
+                              task={task}
+                              timeZone={workspace?.timezone ?? 'UTC'}
+                              labels={planning?.labels.labels ?? []}
+                              now={board.now}
+                            />
+                          </div>
+                        </div>
+                        {to && (
+                          <TimerButton task={task} to={to} onToggle={toggle} />
+                        )}
                       </div>
-                    </div>
-                    {to && (
-                      <TimerButton task={task} to={to} onToggle={toggle} />
-                    )}
+                    </TaskTouchRow>
                   </li>
                 )
               })}

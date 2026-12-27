@@ -7,13 +7,19 @@ import { CompletionModal } from '@/components/tasks/CompletionModal'
 import { TaskPlanningProvider } from '@/components/workspaces/TaskPlanningContext'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useCompletionAlert } from '@/hooks/useCompletionAlert'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useMyWork } from '@/hooks/useMyWork'
 import { useSettings } from '@/hooks/useSettings'
 import { useWorkspacePeople } from '@/hooks/useWorkspacePeople'
 import { assignRule, whatIMay } from '@/lib/access'
-import { BoardContext, moveFor, sharedMoveNote } from '@/lib/planning/board'
+import {
+  BoardColumn,
+  BoardContext,
+  moveFor,
+  sharedMoveNote,
+} from '@/lib/planning/board'
 import { MyTask, MyTaskWorkspace, contextOfMyTask } from '@/lib/planning/myWork'
-import { myPart } from '@/lib/tasks/participation'
+import { myPart, withMyPart } from '@/lib/tasks/participation'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { PERSONAL_WORKSPACE_NAME } from '@/lib/workspaces'
 import type { TaskFormValues } from '@/types'
@@ -51,6 +57,7 @@ export function useMyTasks(): {
   liveSecondsOf: (task: WorkspaceTask) => number | null
   toggleTimer: (task: WorkspaceTask, to: 'start' | 'pause') => void
   finish: (item: MyTask) => void
+  move: (item: MyTask, column: BoardColumn) => void
   openAdd: (prefill?: Partial<TaskFormValues>) => void
   openEdit: (item: MyTask) => void
   dialogs: ReactNode
@@ -111,19 +118,37 @@ export function useMyTasks(): {
     goals: [],
   })
 
-  const finish = (item: MyTask) => {
+  const isPhone = useIsPhone()
+  const move = (item: MyTask, column: BoardColumn) => {
     const context = contextOf(item, user.id)
-    const result = moveFor(item.task, 'done', context)
+    const result = moveFor(item.task, column, context)
     if (!result) return
     if ('refused' in result) {
       showErrorToast(result.refused, { id: 'my-work-finish' })
       return
     }
+    const { action } = result
+    const note = sharedMoveNote(item.task, action, context)
+    if (action === 'start') work.startTask(item.task.id)
+    if (action === 'queue') work.returnToQueue(item.task)
+    if (action === 'reopen') work.reopenTask(item.task)
+    if (action !== 'finish') {
+      if (note) showSuccessToast(note)
+      return
+    }
     work.finishTask(item.task)
-    showSuccessToast(
-      sharedMoveNote(item.task, 'finish', context) ??
-        `${item.task.name} finished.`,
-    )
+    showSuccessToast(note ?? `${item.task.name} finished.`, {
+      // A swipe is done sooner than meant.
+      action: isPhone
+        ? {
+            label: 'Undo',
+            run: () =>
+              work.reopenTask(
+                withMyPart(item.task, user.id, 'completed', Date.now()),
+              ),
+          }
+        : undefined,
+    })
   }
 
   const { getLiveSeconds } = work
@@ -145,7 +170,8 @@ export function useMyTasks(): {
     ),
     toggleTimer: (task, to) =>
       to === 'start' ? work.startTask(task.id) : work.pauseTask(task),
-    finish,
+    finish: item => move(item, 'done'),
+    move,
     openAdd: prefill => {
       setEdited(null)
       editor.openAdd(prefill)

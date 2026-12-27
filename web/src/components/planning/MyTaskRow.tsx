@@ -1,12 +1,21 @@
 'use client'
 
-import { ReactNode, Ref } from 'react'
+import { ComponentProps, ReactNode, Ref } from 'react'
 import Link from 'next/link'
 import { Check, Link2, ListTree, Pause, Pencil, Play } from 'lucide-react'
 import { NO_DRAG } from '@/components/planning/dragAndDrop'
+import { TaskTouchRow } from '@/components/planning/TaskTouchRow'
 import { contextOf } from '@/components/planning/useMyTasks'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
-import { moveFor, nameList, timerButton } from '@/lib/planning/board'
+import type { SheetAction } from '@/components/ui/ActionSheet'
+import { useIsPhone } from '@/hooks/useIsPhone'
+import { useOpenPage } from '@/hooks/useOpenPage'
+import {
+  BoardColumn,
+  moveFor,
+  nameList,
+  timerButton,
+} from '@/lib/planning/board'
 import type { MyTask, MyTaskWorkspace } from '@/lib/planning/myWork'
 import { formatTime } from '@/lib/time'
 import { getWorkspaceTheme } from '@/lib/workspaceThemes'
@@ -32,6 +41,15 @@ export function WorkspaceName({
 export const ICON_BUTTON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg transition hover:bg-slate-100'
 
+// Open, in its menu, goes to the page of the task.
+function LinkedTouchRow({
+  href,
+  ...row
+}: Omit<ComponentProps<typeof TaskTouchRow>, 'onOpen'> & { href: string }) {
+  const openPage = useOpenPage()
+  return <TaskTouchRow {...row} onOpen={() => openPage(href)} />
+}
+
 // One of the person's own tasks, from any workspace: where it is, how pressing
 // it is, and the things to do with it. Its name opens it in its workspace.
 export function MyTaskRow({
@@ -41,10 +59,12 @@ export function MyTaskRow({
   liveSeconds,
   showWorkspace = true,
   actions,
+  touchActions,
   dragRef,
   dragging = false,
   onToggleTimer,
   onFinish,
+  onMove,
   onEdit,
 }: {
   item: MyTask
@@ -55,14 +75,20 @@ export function MyTaskRow({
   showWorkspace?: boolean
   // More buttons, before the usual ones.
   actions?: ReactNode
-  // Set where a row can be dragged, by anything but its buttons.
+  // The same, for the menu of a row that is held down on a phone.
+  touchActions?: SheetAction[]
+  // Set where a row can be dragged, by anything but its buttons. Not on a phone,
+  // where holding it opens its menu.
   dragRef?: Ref<HTMLLIElement>
   dragging?: boolean
   onToggleTimer: (task: WorkspaceTask, to: 'start' | 'pause') => void
   onFinish: (item: MyTask) => void
+  onMove: (item: MyTask, column: BoardColumn) => void
   onEdit: (item: MyTask) => void
 }) {
   const { task, workspace } = item
+  const isPhone = useIsPhone()
+  const href = `/workspaces/${workspace.slug}/tasks?task=${task.id}`
   const context = contextOf(item, userId)
   const timer = timerButton(task, context)
   const finish = moveFor(task, 'done', context)
@@ -71,13 +97,11 @@ export function MyTaskRow({
   const seconds =
     liveSeconds ?? (task.workedSeconds > 0 ? task.workedSeconds : null)
 
-  return (
-    <li
-      ref={dragRef}
-      className={`flex items-start gap-2.5 rounded-xl border bg-panel p-3 shadow-sm ${
-        liveSeconds !== null ? 'border-sage' : 'border-line'
-      } ${dragRef ? 'cursor-grab' : ''} ${dragging ? 'opacity-40' : ''}`}
-    >
+  const card = `flex items-start gap-2.5 rounded-xl border bg-panel p-3 shadow-sm ${
+    liveSeconds !== null ? 'border-sage' : 'border-line'
+  }`
+  const content = (
+    <>
       <button
         type="button"
         {...NO_DRAG}
@@ -105,7 +129,7 @@ export function MyTaskRow({
 
       <div className="min-w-0 flex-1">
         <Link
-          href={`/workspaces/${workspace.slug}/tasks?task=${task.id}`}
+          href={href}
           // The browser would drag the address instead of the row.
           draggable={false}
           className="break-words text-sm font-bold leading-snug text-ink underline-offset-2 hover:underline"
@@ -190,6 +214,32 @@ export function MyTaskRow({
           <Pencil size={14} />
         </button>
       </div>
+    </>
+  )
+
+  if (isPhone)
+    return (
+      <li>
+        <LinkedTouchRow
+          href={href}
+          task={task}
+          context={context}
+          onToggleTimer={onToggleTimer}
+          onMove={column => onMove(item, column)}
+          onEdit={() => onEdit(item)}
+          extra={touchActions}
+          className="rounded-xl"
+        >
+          <div className={card}>{content}</div>
+        </LinkedTouchRow>
+      </li>
+    )
+  return (
+    <li
+      ref={dragRef}
+      className={`${card} ${dragRef ? 'cursor-grab' : ''} ${dragging ? 'opacity-40' : ''}`}
+    >
+      {content}
     </li>
   )
 }

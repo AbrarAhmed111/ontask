@@ -173,6 +173,17 @@ export function lockReason(
   return reason
 }
 
+// Where the menu of a task on a phone can move it. Starting it is a button of
+// its own there.
+export const movesOnTouch = (
+  task: WorkspaceTask,
+  context: BoardContext,
+): BoardColumn[] =>
+  BOARD_COLUMNS.filter(column => {
+    const move = moveFor(task, column, context)
+    return move && 'action' in move && move.action !== 'start'
+  })
+
 // The shared order of the whole workspace: tasks outside a Goal, then each
 // Goal's in the Goals' own order, with subtasks right after their parent.
 // `tasks` arrive by position, which only means something inside one Goal.

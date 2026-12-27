@@ -65,6 +65,8 @@ const board = (
       onMove={() => {}}
       onOpen={() => {}}
       onToggleTimer={() => {}}
+      canEdit={() => true}
+      onEdit={() => {}}
     />,
   )
 

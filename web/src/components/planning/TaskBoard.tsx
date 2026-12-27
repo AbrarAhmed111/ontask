@@ -134,6 +134,9 @@ export function TaskBoard({
   onMove: (task: WorkspaceTask, column: BoardColumn) => void
   onOpen: (taskId: string) => void
   onToggleTimer: (task: WorkspaceTask, to: 'start' | 'pause') => void
+  // For the swipe and the menu of a task on a phone (PhoneBoard).
+  canEdit: (task: WorkspaceTask) => boolean
+  onEdit: (task: WorkspaceTask) => void
   // "Clear completed", at the head of the Done column.
   doneAction?: ReactNode
 }) {

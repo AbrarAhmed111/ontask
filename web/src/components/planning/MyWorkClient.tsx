@@ -144,6 +144,7 @@ function MyWorkLists({ mine }: { mine: ReturnType<typeof useMyTasks> }) {
                   showWorkspace={by !== 'workspace'}
                   onToggleTimer={mine.toggleTimer}
                   onFinish={mine.finish}
+                  onMove={mine.move}
                   onEdit={mine.openEdit}
                 />
               ))}

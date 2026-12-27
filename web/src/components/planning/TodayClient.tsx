@@ -238,6 +238,7 @@ function Today() {
               onPlan={plan}
               onToggleTimer={mine.toggleTimer}
               onFinish={mine.finish}
+              onMove={mine.move}
               onEdit={mine.openEdit}
             />
           ))}
@@ -414,7 +415,7 @@ function DraggableRow({
   ...row
 }: Omit<
   Parameters<typeof MyTaskRow>[0],
-  'actions' | 'dragRef' | 'dragging' | 'showWorkspace'
+  'actions' | 'touchActions' | 'dragRef' | 'dragging' | 'showWorkspace'
 > & { onPlan: (item: MyTask) => void }) {
   const { ref, isDragging } = useDraggable({ id: row.item.task.id })
   return (
@@ -422,6 +423,13 @@ function DraggableRow({
       {...row}
       dragRef={ref}
       dragging={isDragging}
+      touchActions={[
+        {
+          label: 'Set time aside',
+          icon: <CalendarPlus size={19} />,
+          run: () => onPlan(row.item),
+        },
+      ]}
       actions={
         <button
           type="button"

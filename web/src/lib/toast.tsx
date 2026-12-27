@@ -16,7 +16,13 @@ type ToastOptions = { id?: string }
 
 let lastSuccess: string | undefined
 
-export function showSuccessToast(message: string, { id }: ToastOptions = {}) {
+export function showSuccessToast(
+  message: string,
+  {
+    id,
+    action,
+  }: ToastOptions & { action?: { label: string; run: () => void } } = {},
+) {
   lastSuccess = toast.custom(
     t => (
       <div
@@ -25,10 +31,24 @@ export function showSuccessToast(message: string, { id }: ToastOptions = {}) {
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest text-on-accent">
           <Check size={15} />
         </span>
-        <p className="text-xs font-semibold text-ink">{message}</p>
+        <p className="min-w-0 break-words text-xs font-semibold text-ink">
+          {message}
+        </p>
+        {action && (
+          <button
+            type="button"
+            onClick={() => {
+              toast.dismiss(t.id)
+              action.run()
+            }}
+            className="-my-2 -mr-2 min-h-11 shrink-0 rounded-lg px-3 text-[15px] font-bold text-[var(--ws-accent,#375b4b)]"
+          >
+            {action.label}
+          </button>
+        )}
       </div>
     ),
-    { duration: 4000, id },
+    { duration: action ? 6000 : 4000, id },
   )
 }
 

@@ -262,6 +262,8 @@ function TasksPage() {
           now={minute}
           onMove={move}
           onOpen={open}
+          canEdit={task => canEditTask(task, userId, can)}
+          onEdit={editor.openEdit}
           onToggleTimer={(task, to) =>
             to === 'start' ? board.startTask(task.id) : board.pauseTask(task)
           }

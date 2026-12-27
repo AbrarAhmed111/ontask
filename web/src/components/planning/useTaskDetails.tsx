@@ -17,6 +17,7 @@ import {
   moveFor,
   sharedMoveNote,
 } from '@/lib/planning/board'
+import { withMyPart } from '@/lib/tasks/participation'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { workspacePath } from '@/lib/workspaces'
 import type { Goal, WorkspaceTask } from '@/types/workspace'
@@ -82,9 +83,21 @@ export function useTaskDetails(
     if (result.action === 'finish') board.finishTask(task)
     if (result.action === 'reopen') board.reopenTask(task)
     if (result.action === 'queue') board.returnToQueue(task)
-    if (note) showSuccessToast(note)
-    else if (result.action === 'finish')
-      showSuccessToast(`${task.name} finished.`)
+    if (result.action === 'finish')
+      showSuccessToast(note ?? `${task.name} finished.`, {
+        // A swipe is done sooner than meant.
+        action:
+          isPhone && userId
+            ? {
+                label: 'Undo',
+                run: () =>
+                  board.reopenTask(
+                    withMyPart(task, userId, 'completed', Date.now()),
+                  ),
+              }
+            : undefined,
+      })
+    else if (note) showSuccessToast(note)
   }
 
   const editor = useTaskEditor({

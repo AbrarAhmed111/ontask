@@ -68,6 +68,7 @@ const render = (of: MyTask, liveSeconds: number | null = null) =>
         liveSeconds={liveSeconds}
         onToggleTimer={() => {}}
         onFinish={() => {}}
+        onMove={() => {}}
         onEdit={() => {}}
       />
     </ul>,

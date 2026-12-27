@@ -8,15 +8,28 @@ import {
   EMPTY_TEXT,
   TaskBoardProps,
 } from '@/components/planning/TaskBoard'
-import { BOARD_COLUMNS, BoardColumn, COLUMN_LABELS } from '@/lib/planning/board'
+import { TaskTouchRow } from '@/components/planning/TaskTouchRow'
+import { useSideSwipe } from '@/hooks/useSideSwipe'
+import {
+  BOARD_COLUMNS,
+  BoardColumn,
+  BoardContext,
+  COLUMN_LABELS,
+} from '@/lib/planning/board'
+import { neighbour } from '@/lib/touch/gestures'
 import type { WorkspaceTask } from '@/types/workspace'
 
-// The board on a phone: one column at a time, as a list. Nothing is dragged;
-// the sheet of a task moves it.
+// The board on a phone: one column at a time, as a list. A swipe beside
+// the tasks goes to the next one. Nothing is dragged; the sheet of a task, or
+// the menu it opens when held, moves it.
 export function PhoneBoard({
   columns,
+  contextOf,
   liveSecondsOf,
+  onMove,
   onOpen,
+  canEdit,
+  onEdit,
   onToggleTimer,
   doneAction,
   members,
@@ -29,9 +42,9 @@ export function PhoneBoard({
   const cards = columns[column]
 
   // The cards are memoised, so what they call has to keep its identity.
-  const handlers = useRef({ onOpen, onToggleTimer })
+  const handlers = useRef({ onOpen, onToggleTimer, onMove, onEdit })
   useEffect(() => {
-    handlers.current = { onOpen, onToggleTimer }
+    handlers.current = { onOpen, onToggleTimer, onMove, onEdit }
   })
   const open = useCallback((id: string) => handlers.current.onOpen(id), [])
   const toggleTimer = useCallback(
@@ -39,13 +52,40 @@ export function PhoneBoard({
       handlers.current.onToggleTimer(task, to),
     [],
   )
+  const moveTask = useCallback(
+    (task: WorkspaceTask, to: BoardColumn) => handlers.current.onMove(task, to),
+    [],
+  )
+  const edit = useCallback(
+    (task: WorkspaceTask) => handlers.current.onEdit(task),
+    [],
+  )
+
+  const swipe = useSideSwipe(step => {
+    const next = neighbour(BOARD_COLUMNS, column, step)
+    if (next) setColumn(next)
+  })
+  // The buttons are wider than the screen, and a swipe over them does not
+  // scroll them.
+  const buttons = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = buttons.current
+    const button = row?.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (!row || !button) return
+    row.scrollTo({
+      left: button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2,
+      behavior: 'smooth',
+    })
+  }, [column])
 
   return (
-    <div>
+    // Room under a short list to swipe on.
+    <div {...swipe} className="-mx-4 min-h-[60dvh] touch-pan-y px-4">
       <div
+        ref={buttons}
         role="group"
         aria-label="Column"
-        className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
+        className="relative -mx-4 touch-pan-y mb-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
       >
         {BOARD_COLUMNS.map(id => (
           <button
@@ -78,7 +118,10 @@ export function PhoneBoard({
           {EMPTY_TEXT[column]}
         </p>
       ) : (
-        <div className="space-y-2.5">
+        <div
+          key={column}
+          className="space-y-2.5 motion-safe:animate-[fadeIn_160ms_ease-out]"
+        >
           {cards.map(card => (
             <PhoneTaskCard
               key={card.task.id}
@@ -89,7 +132,11 @@ export function PhoneBoard({
               isPersonal={isPersonal}
               now={now}
               liveSeconds={liveSecondsOf(card.task)}
+              contextOf={contextOf}
+              canEdit={canEdit(card.task)}
               onOpen={open}
+              onMove={moveTask}
+              onEdit={edit}
               onToggleTimer={toggleTimer}
             />
           ))}
@@ -100,41 +147,59 @@ export function PhoneBoard({
 }
 
 const PhoneTaskCard = memo(function PhoneTaskCard({
+  contextOf,
+  canEdit,
   onOpen,
   onToggleTimer,
+  onMove,
+  onEdit,
   ...props
 }: CardProps & {
+  contextOf: (task: WorkspaceTask) => BoardContext
+  canEdit: boolean
   onOpen: (taskId: string) => void
   onToggleTimer: (task: WorkspaceTask, to: 'start' | 'pause') => void
+  onMove: (task: WorkspaceTask, column: BoardColumn) => void
+  onEdit: (task: WorkspaceTask) => void
 }) {
   const { task, timer } = props.card
   return (
-    <article
-      className={`relative rounded-2xl border bg-panel p-4 active:bg-slate-50 ${
-        props.liveSeconds !== null ? 'border-sage' : 'border-line'
-      }`}
+    <TaskTouchRow
+      task={task}
+      context={contextOf(task)}
+      onOpen={() => onOpen(task.id)}
+      onToggleTimer={onToggleTimer}
+      onMove={column => onMove(task, column)}
+      onEdit={canEdit ? () => onEdit(task) : undefined}
+      className="rounded-2xl"
     >
-      <CardBody
-        {...props}
-        title={
-          <h3>
-            <button
-              type="button"
-              onClick={() => onOpen(task.id)}
-              // Stretched over the card, so all of it opens the task.
-              className="mt-0.5 break-words text-left text-[17px] font-bold leading-snug text-ink after:absolute after:inset-0 after:rounded-2xl"
-            >
-              {task.name}
-            </button>
-          </h3>
-        }
-        controls={
-          timer && (
-            <TimerButton task={task} to={timer} onToggle={onToggleTimer} />
-          )
-        }
-      />
-    </article>
+      <article
+        className={`relative rounded-2xl border bg-panel p-4 active:bg-slate-50 ${
+          props.liveSeconds !== null ? 'border-sage' : 'border-line'
+        }`}
+      >
+        <CardBody
+          {...props}
+          title={
+            <h3>
+              <button
+                type="button"
+                onClick={() => onOpen(task.id)}
+                // Stretched over the card, so all of it opens the task.
+                className="mt-0.5 break-words text-left text-[17px] font-bold leading-snug text-ink after:absolute after:inset-0 after:rounded-2xl"
+              >
+                {task.name}
+              </button>
+            </h3>
+          }
+          controls={
+            timer && (
+              <TimerButton task={task} to={timer} onToggle={onToggleTimer} />
+            )
+          }
+        />
+      </article>
+    </TaskTouchRow>
   )
 })
 
