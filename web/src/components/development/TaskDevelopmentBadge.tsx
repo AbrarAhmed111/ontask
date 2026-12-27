@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { ReactNode, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   AlertTriangle,
@@ -14,6 +14,7 @@ import {
 import { CopyButton } from '@/components/ui/CopyButton'
 import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import { useTaskDevelopment } from '@/components/development/DevelopmentDataContext'
+import { useTopLayerPanel } from '@/hooks/useTopLayer'
 import {
   StageBadge,
   StageDot,
@@ -173,6 +174,30 @@ export function TaskDevelopmentSummary({
   )
 }
 
+// DropdownPanel without its click-away layer, which would sit under the pointer
+// and end the hover the moment it opened. The space to the badge is padding, so
+// the pointer can cross it.
+function HoverPanel({
+  className,
+  children,
+}: {
+  className: string
+  children: ReactNode
+}) {
+  const panel = useRef<HTMLDivElement>(null)
+  useTopLayerPanel(panel, { gap: 0 })
+  return (
+    <div
+      ref={panel}
+      className={`absolute left-0 top-full z-50 bg-transparent py-2 ${className}`}
+    >
+      <div className="max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-panel shadow-xl animate-[dropdownIn_140ms_ease-out]">
+        {children}
+      </div>
+    </div>
+  )
+}
+
 // Marks a task as code work wherever the task shows up (a Goal's tasks, the
 // task list), with its stage, so anyone can see at a glance that a teammate is
 // on a code task. Hovering shows the branch and Pull Request; clicking pins the
@@ -264,18 +289,14 @@ export function TaskDevelopmentBadge({
         </DropdownPanel>
       )}
       {open === 'hover' && (
-        // Same panel without DropdownPanel's click-away layer, which would sit
-        // under the pointer and end the hover the moment it opened.
-        <div className={`absolute left-0 top-full z-50 pt-2 ${panelClass}`}>
-          <div className="max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-panel shadow-xl animate-[dropdownIn_140ms_ease-out]">
-            <TaskDevelopmentSummary
-              task={task}
-              development={development}
-              connection={connection}
-              onOpen={openTask}
-            />
-          </div>
-        </div>
+        <HoverPanel className={panelClass}>
+          <TaskDevelopmentSummary
+            task={task}
+            development={development}
+            connection={connection}
+            onOpen={openTask}
+          />
+        </HoverPanel>
       )}
     </span>
   )

@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
+import { useTopLayerPanel } from '@/hooks/useTopLayer'
 import { mentionLabel } from '@/lib/mentions'
 import type { WorkspaceMember } from '@/types/workspace'
 
@@ -30,8 +32,11 @@ export function MemberMentionPicker({
   onSelect: (member: WorkspaceMember) => void
   onHover?: (index: number) => void
 }) {
+  const list = useRef<HTMLUListElement>(null)
+  useTopLayerPanel(list, { matchWidth: true, gap: 4 })
   return (
     <ul
+      ref={list}
       id={id}
       role="listbox"
       aria-label="Workspace members"

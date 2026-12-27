@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { NotificationPanel } from '@/components/notifications/NotificationPanel'
-import { BottomSheet } from '@/components/ui/DropdownPanel'
+import { BottomSheet, ClickAway } from '@/components/ui/DropdownPanel'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { useNotifications } from '@/hooks/useNotifications'
 import {
@@ -140,13 +140,7 @@ export function NotificationBell({
       )}
       {open && !isPhone && (
         <>
-          <button
-            type="button"
-            aria-hidden
-            tabIndex={-1}
-            className="fixed inset-0 z-40 cursor-default"
-            onClick={() => setOpen(false)}
-          />
+          <ClickAway onClose={() => setOpen(false)} />
           {panel}
         </>
       )}

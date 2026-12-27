@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertTriangle,
@@ -18,6 +18,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react'
+import { useTopLayerPanel } from '@/hooks/useTopLayer'
 import { timeAgo } from '@/lib/time'
 import { getWorkspaceTheme } from '@/lib/workspaceThemes'
 import {
@@ -215,9 +216,12 @@ export function NotificationPanel({
 }) {
   const [filter, setFilter] = useState<NotificationFilter>('all')
   const shown = filterNotifications(notifications, filter)
+  const panel = useRef<HTMLDivElement>(null)
+  useTopLayerPanel(panel, { align: 'right' })
 
   return (
     <div
+      ref={inSheet ? undefined : panel}
       role={inSheet ? undefined : 'dialog'}
       aria-label={inSheet ? undefined : 'Notifications'}
       className={

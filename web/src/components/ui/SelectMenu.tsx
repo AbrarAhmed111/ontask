@@ -48,27 +48,11 @@ export function SelectMenu<T extends string>({
 }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
-  const [placement, setPlacement] = useState<'below' | 'above'>('below')
   const listId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const selectedIndex = options.findIndex(option => option.value === value)
   const selected = selectedIndex >= 0 ? options[selectedIndex] : null
-
-  // Open upwards when the list (up to 16rem) wouldn't fit below the trigger
-  // but would fit above -- e.g. the last field of a dialog.
-  const openMenu = () => {
-    const rect = triggerRef.current?.getBoundingClientRect()
-    const needed = Math.min(256, options.length * 44) + 16
-    setPlacement(
-      rect &&
-        window.innerHeight - rect.bottom < needed &&
-        rect.top > window.innerHeight - rect.bottom
-        ? 'above'
-        : 'below',
-    )
-    setOpen(true)
-  }
 
   useEffect(() => {
     if (open) {
@@ -151,7 +135,7 @@ export function SelectMenu<T extends string>({
   const onTriggerKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      openMenu()
+      setOpen(true)
     }
   }
 
@@ -170,7 +154,7 @@ export function SelectMenu<T extends string>({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         disabled={disabled}
-        onClick={() => (open ? close(false) : openMenu())}
+        onClick={() => (open ? close(false) : setOpen(true))}
         onKeyDown={onTriggerKeyDown}
         className={`flex w-full items-center gap-2 border border-line bg-surface text-left text-ink outline-none transition hover:border-sage focus-visible:border-sage focus-visible:ring-4 focus-visible:ring-sage/15 disabled:cursor-not-allowed disabled:opacity-50 ${trigger} ${
           open ? 'border-sage ring-4 ring-sage/15' : ''
@@ -194,7 +178,7 @@ export function SelectMenu<T extends string>({
         <DropdownPanel
           onClose={() => close(false)}
           align="left"
-          placement={placement}
+          matchWidth
           className="w-full min-w-0 p-1"
         >
           <ul

@@ -5,29 +5,66 @@ import { createPortal } from 'react-dom'
 import { usePortalTheme } from '@/components/ui/PortalTheme'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { useSheetDrag } from '@/hooks/useSheetDrag'
+import { useTopLayer, useTopLayerPanel } from '@/hooks/useTopLayer'
 import { lockBodyScroll } from '@/lib/scrollLock'
+
+// The invisible full-screen layer behind an open panel: a click anywhere outside
+// closes it. In the top layer, because inside a blurred header "the full
+// screen" would be the header only.
+export function ClickAway({ onClose }: { onClose: () => void }) {
+  const layer = useRef<HTMLButtonElement>(null)
+  useTopLayer(layer)
+  return (
+    <button
+      ref={layer}
+      type="button"
+      aria-hidden
+      tabIndex={-1}
+      className="fixed inset-0 z-40 m-0 h-full w-full max-w-none cursor-default bg-transparent"
+      onClick={onClose}
+    />
+  )
+}
 
 // The floating panel under a trigger, plus the invisible full-screen layer
 // behind it that closes it on an outside click. Render it as a sibling of the
 // trigger inside a `relative` wrapper. Size and padding come from the caller
 // (an account menu is w-52, an assignee list w-56). `placement="above"` opens
-// it upwards, for a trigger near the bottom of a dialog or the screen.
+// it upwards; without room on that side it opens on the other one. No card or
+// dialog around it cuts it off (see useTopLayer).
 //
 // On a phone it is a sheet at the bottom of the screen instead, as wide as it.
-export function DropdownPanel({
-  onClose,
-  align = 'right',
-  placement = 'below',
-  className = '',
-  children,
-}: {
+export function DropdownPanel(props: DropdownPanelProps) {
+  const isPhone = useIsPhone()
+  return isPhone ? (
+    <BottomSheet onClose={props.onClose} className={props.className}>
+      {props.children}
+    </BottomSheet>
+  ) : (
+    <AnchoredPanel {...props} />
+  )
+}
+
+type DropdownPanelProps = {
   onClose: () => void
   align?: 'left' | 'right'
   placement?: 'below' | 'above'
+  // At least as wide as the trigger.
+  matchWidth?: boolean
   className?: string
   children: ReactNode
-}) {
-  const isPhone = useIsPhone()
+}
+
+function AnchoredPanel({
+  onClose,
+  align = 'right',
+  placement = 'below',
+  matchWidth = false,
+  className = '',
+  children,
+}: DropdownPanelProps) {
+  const panel = useRef<HTMLDivElement>(null)
+  useTopLayerPanel(panel, { align, placement, matchWidth })
   const horizontal = align === 'right' ? 'right-0' : 'left-0'
   const origin =
     placement === 'above'
@@ -38,22 +75,11 @@ export function DropdownPanel({
         ? 'origin-top-right'
         : 'origin-top-left'
 
-  if (isPhone)
-    return (
-      <BottomSheet onClose={onClose} className={className}>
-        {children}
-      </BottomSheet>
-    )
   return (
     <>
-      <button
-        type="button"
-        aria-hidden
-        tabIndex={-1}
-        className="fixed inset-0 z-40 cursor-default"
-        onClick={onClose}
-      />
+      <ClickAway onClose={onClose} />
       <div
+        ref={panel}
         className={`absolute ${horizontal} ${origin} ${placement === 'above' ? 'bottom-full mb-2' : 'mt-2'} z-50 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line bg-panel shadow-xl animate-[dropdownIn_140ms_ease-out] ${className}`}
       >
         {children}
