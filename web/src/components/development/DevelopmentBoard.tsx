@@ -72,7 +72,7 @@ function TaskRow({
           >
             <WorkTypeIcon type={development.workType} size={12} />
           </span>
-          <span className="min-w-0">{task.name}</span>
+          <span className="min-w-0 break-words">{task.name}</span>
         </p>
         {assignee && (
           <Avatar
@@ -83,12 +83,12 @@ function TaskRow({
         )}
       </div>
       {goal && (
-        <p className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-muted">
+        <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted">
           <Target
             size={10}
             className="shrink-0 text-[var(--ws-accent,#375b4b)]"
-          />{' '}
-          {goal.name}
+          />
+          <span className="truncate">{goal.name}</span>
         </p>
       )}
       {reason && (
@@ -197,7 +197,9 @@ export function DevelopmentBoard({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {/* grid-cols-1 lets a column be narrower than its longest branch or goal
+          name; without it one long name makes the whole page wider than a phone. */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {DEVELOPMENT_STAGES.map(stage => {
           const list = columns.get(stage) ?? []
           return (

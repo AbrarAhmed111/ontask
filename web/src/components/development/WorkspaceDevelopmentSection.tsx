@@ -111,11 +111,13 @@ function ConnectionNotice({
 }) {
   if (isTracking(connection)) {
     return (
-      <p className="flex items-center gap-1.5 text-[11px] text-muted">
-        <CheckCircle2 size={12} className="text-emerald-600" />
-        Tracking{' '}
-        <span className="font-semibold text-ink">
-          {trackedRepositoryLabel(connection)}
+      <p className="flex items-start gap-1.5 text-[11px] text-muted">
+        <CheckCircle2 size={12} className="mt-0.5 shrink-0 text-emerald-600" />
+        <span className="min-w-0 break-words">
+          Tracking{' '}
+          <span className="font-semibold text-ink">
+            {trackedRepositoryLabel(connection)}
+          </span>
         </span>
       </p>
     )

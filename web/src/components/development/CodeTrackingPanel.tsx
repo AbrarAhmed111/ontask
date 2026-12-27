@@ -189,7 +189,7 @@ export function CodeTrackingPanel({
               <button
                 type="button"
                 onClick={() => onUseBranchName(suggestedBranchName)}
-                className="font-semibold text-[var(--ws-accent,#375b4b)] underline-offset-2 hover:underline"
+                className="text-left font-semibold text-[var(--ws-accent,#375b4b)] underline-offset-2 [overflow-wrap:anywhere] hover:underline"
               >
                 Use {suggestedBranchName}
               </button>{' '}
