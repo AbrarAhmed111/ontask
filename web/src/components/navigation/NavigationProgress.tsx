@@ -54,7 +54,7 @@ export function NavigationProgress() {
         <div
           role="progressbar"
           aria-label="Opening page"
-          className="navigation-progress pointer-events-none fixed inset-x-0 top-0 z-[100] pt-[env(safe-area-inset-top)] print:hidden"
+          className="navigation-progress pointer-events-none fixed inset-x-0 top-0 z-[100] pt-[var(--status-bar)] print:hidden"
         >
           <div className="h-[3px] bg-[var(--ws-accent,#375b4b)]" />
         </div>

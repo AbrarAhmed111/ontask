@@ -144,7 +144,7 @@ export function InboxPage({ className = '' }: { className?: string }) {
       data-fills-screen={openId ? '' : undefined}
       className={`flex min-h-[24rem] overflow-hidden rounded-2xl border border-line bg-panel shadow-sm max-sm:min-h-0 max-sm:rounded-none max-sm:border-0 max-sm:shadow-none ${className} ${
         openId
-          ? 'max-sm:fixed max-sm:inset-x-0 max-sm:top-[var(--visible-top)] max-sm:z-40 max-sm:!h-[var(--visible-height)] max-sm:pb-[var(--home-bar)] max-sm:pt-[env(safe-area-inset-top)]'
+          ? 'max-sm:fixed max-sm:inset-x-0 max-sm:top-[var(--visible-top)] max-sm:z-40 max-sm:!h-[var(--visible-height)] max-sm:pb-[var(--home-bar)] max-sm:pt-[var(--status-bar)]'
           : ''
       }`}
     >

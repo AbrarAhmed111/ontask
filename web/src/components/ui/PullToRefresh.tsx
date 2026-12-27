@@ -119,7 +119,7 @@ function Pull() {
         ref={mark}
         aria-hidden
         data-pull-mark
-        className="pointer-events-none fixed left-1/2 top-[env(safe-area-inset-top)] z-20 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full border border-line bg-panel text-[var(--ws-accent,#375b4b)] opacity-0 shadow-md"
+        className="pointer-events-none fixed left-1/2 top-[var(--status-bar)] z-20 grid h-9 w-9 -translate-x-1/2 place-items-center rounded-full border border-line bg-panel text-[var(--ws-accent,#375b4b)] opacity-0 shadow-md"
       >
         <RefreshCw
           size={17}

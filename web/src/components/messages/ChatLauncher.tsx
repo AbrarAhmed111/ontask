@@ -159,7 +159,7 @@ export function ChatLauncher() {
           }}
           className={`pointer-events-auto flex flex-col overflow-hidden bg-panel ${
             isPhone
-              ? 'fixed inset-0 z-50 pb-[env(safe-area-inset-bottom)] motion-safe:animate-[messageIn_180ms_ease-out]'
+              ? 'fixed inset-0 z-50 pt-[var(--status-bar)] pb-[env(safe-area-inset-bottom)] motion-safe:animate-[messageIn_180ms_ease-out]'
               : 'mb-4 origin-bottom-right h-[min(32rem,calc(100dvh-6rem))] w-[22rem] rounded-2xl border border-line shadow-2xl motion-safe:animate-[modalIn_180ms_ease-out]'
           }`}
         >

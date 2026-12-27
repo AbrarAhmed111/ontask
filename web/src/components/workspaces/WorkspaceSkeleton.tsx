@@ -11,7 +11,7 @@ export function WorkspaceSkeleton({ path }: { path?: string }) {
   const inWorkspace = (path ?? pathname).startsWith('/workspaces/')
   return (
     <main className="min-h-screen bg-page">
-      <div className="border-b border-line bg-paper pt-[env(safe-area-inset-top)] max-sm:border-line/60">
+      <div className="border-b border-line bg-paper pt-[var(--status-bar)] max-sm:border-line/60">
         <div className="flex h-12 items-center justify-between px-4 sm:h-20 sm:px-6">
           <Skeleton className="h-6 w-36 sm:h-8 sm:w-56" />
           <Skeleton className="h-8 w-8 rounded-full" />

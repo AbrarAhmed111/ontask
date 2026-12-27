@@ -144,7 +144,7 @@ export function BottomSheet({
         role={label ? 'dialog' : undefined}
         aria-label={label}
         tabIndex={label ? -1 : undefined}
-        className="fixed inset-x-0 outline-none bottom-[var(--keyboard)] z-[60] flex max-h-[min(85dvh,calc(var(--visible-height)-env(safe-area-inset-top)-1rem))] flex-col rounded-t-[26px] bg-panel pb-[max(0.75rem,var(--home-bar))] shadow-2xl animate-[sheetIn_260ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none"
+        className="fixed inset-x-0 outline-none bottom-[var(--keyboard)] z-[60] flex max-h-[min(85dvh,calc(var(--visible-height)-var(--status-bar)-1rem))] flex-col rounded-t-[26px] bg-panel pb-[max(0.75rem,var(--home-bar))] shadow-2xl animate-[sheetIn_260ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none"
       >
         <SheetHandle {...drag} />
         <div

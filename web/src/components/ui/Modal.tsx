@@ -56,7 +56,7 @@ const SIDE_CLASSES =
 // On a phone every dialog but a bare one is a sheet: at the bottom, as wide as
 // the screen, and above the keyboard.
 const SHEET_CLASSES =
-  'max-sm:!max-h-[calc(var(--visible-height)-env(safe-area-inset-top)-1.5rem)] max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-[26px] max-sm:border-0 max-sm:animate-[sheetIn_280ms_cubic-bezier(0.32,0.72,0,1)] max-sm:motion-reduce:animate-none'
+  'max-sm:!max-h-[calc(var(--visible-height)-var(--status-bar)-1.5rem)] max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-[26px] max-sm:border-0 max-sm:animate-[sheetIn_280ms_cubic-bezier(0.32,0.72,0,1)] max-sm:motion-reduce:animate-none'
 const SHEET_PADDING =
   'max-sm:px-4 max-sm:pt-0 max-sm:pb-[max(1rem,var(--home-bar))]'
 
@@ -287,7 +287,7 @@ function ModalDialog({
   return (
     <div
       style={theme}
-      className={`fixed inset-0 z-50 grid bg-black/50 p-4 backdrop-blur-sm animate-[fadeIn_180ms_ease-out] ${bare ? 'items-start justify-items-center max-sm:p-2 max-sm:pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-[12vh]' : side ? 'items-stretch justify-items-end sm:p-0 max-sm:items-end max-sm:p-0 max-sm:pb-[var(--keyboard)]' : 'place-items-center max-sm:items-end max-sm:p-0 max-sm:pb-[var(--keyboard)]'}`}
+      className={`fixed inset-0 z-50 grid bg-black/50 p-4 backdrop-blur-sm animate-[fadeIn_180ms_ease-out] ${bare ? 'items-start justify-items-center max-sm:p-2 max-sm:pt-[max(0.5rem,var(--status-bar))] sm:pt-[12vh]' : side ? 'items-stretch justify-items-end sm:p-0 max-sm:items-end max-sm:p-0 max-sm:pb-[var(--keyboard)]' : 'place-items-center max-sm:items-end max-sm:p-0 max-sm:pb-[var(--keyboard)]'}`}
       onMouseDown={event => event.target === event.currentTarget && onClose()}
     >
       <section
@@ -304,7 +304,7 @@ function ModalDialog({
         ) : aside ? (
           <>
             <div className="hidden min-h-0 md:block">{aside}</div>
-            <div className="flex max-h-[calc(100vh-2rem)] min-w-0 flex-col p-6 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)] max-sm:!max-h-[calc(var(--visible-height)-env(safe-area-inset-top)-1.5rem)] max-sm:px-4 max-sm:pt-0 max-sm:pb-[max(1rem,var(--home-bar))] sm:p-8">
+            <div className="flex max-h-[calc(100vh-2rem)] min-w-0 flex-col p-6 supports-[height:100dvh]:max-h-[calc(100dvh-2rem)] max-sm:!max-h-[calc(var(--visible-height)-var(--status-bar)-1.5rem)] max-sm:px-4 max-sm:pt-0 max-sm:pb-[max(1rem,var(--home-bar))] sm:p-8">
               {content}
             </div>
           </>

@@ -190,6 +190,8 @@
     /* While the on-screen keyboard is open, lib/keyboard.ts sets these. */
     --keyboard: 0px;
     --home-bar: env(safe-area-inset-bottom);
+    /* What the top of a screen keeps clear for the phone's status bar. */
+    --status-bar: env(safe-area-inset-top);
     --visible-top: 0px;
     --visible-height: 100dvh;
     /* Above the round button of the messages. */
@@ -232,6 +234,14 @@
     summary,
     a {
       touch-action: manipulation;
+    }
+  }
+
+  /* In the installed app, an iPhone blurs what is just below its status bar as
+     well, so the bars of the app start a little lower. */
+  @media (max-width: 639.98px) and (display-mode: standalone) {
+    :root {
+      --status-bar: calc(env(safe-area-inset-top) + 1rem);
     }
   }
 

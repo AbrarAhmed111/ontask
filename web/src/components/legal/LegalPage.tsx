@@ -44,7 +44,7 @@ export function LegalPage({
 }) {
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <header className="bg-brand pt-[env(safe-area-inset-top)]">
+      <header className="bg-brand pt-[var(--status-bar)]">
         <div className="mx-auto flex h-[68px] w-[min(1120px,calc(100%-32px))] items-center">
           <Link href="/" aria-label="OnTask home page">
             <Image src={fullLogo} alt="OnTask" priority width={126} />

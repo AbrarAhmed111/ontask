@@ -337,7 +337,7 @@ export function WorkspaceShell({
       <header
         {...tourInset('top')}
         data-phone-bar
-        className="sticky top-0 z-30 border-b border-line bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur max-sm:border-line/60 max-sm:backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-paper/85 pt-[var(--status-bar)] backdrop-blur max-sm:border-line/60 max-sm:backdrop-blur-xl"
       >
         {navigating && (
           <div

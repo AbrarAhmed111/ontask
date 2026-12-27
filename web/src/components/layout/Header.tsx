@@ -20,7 +20,7 @@ export function Header({
   onLogout: () => void
 }) {
   return (
-    <header className="mx-auto mt-[env(safe-area-inset-top)] flex h-[76px] max-sm:h-14 max-sm:border-transparent w-[min(1120px,calc(100%-32px))] items-center justify-between border-b border-line">
+    <header className="mx-auto mt-[var(--status-bar)] flex h-[76px] max-sm:h-14 max-sm:border-transparent w-[min(1120px,calc(100%-32px))] items-center justify-between border-b border-line">
       <Link href="/" aria-label="OnTask home page">
         <Image
           src={fullLogo}

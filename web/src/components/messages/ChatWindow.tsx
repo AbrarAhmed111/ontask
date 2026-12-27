@@ -111,7 +111,7 @@ export function ChatWindow({
       }}
       className={`pointer-events-auto flex flex-col overflow-hidden bg-panel ${
         isFull
-          ? 'fixed inset-0 z-50 pb-[env(safe-area-inset-bottom)] motion-safe:animate-[panelIn_200ms_ease-out]'
+          ? 'fixed inset-0 z-50 pt-[var(--status-bar)] pb-[env(safe-area-inset-bottom)] motion-safe:animate-[panelIn_200ms_ease-out]'
           : 'h-[min(30rem,calc(100dvh-5rem))] w-[20.5rem] rounded-t-2xl border border-b-0 border-line shadow-2xl motion-safe:animate-[modalIn_180ms_ease-out]'
       }`}
     >
