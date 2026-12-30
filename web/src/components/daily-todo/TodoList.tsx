@@ -16,6 +16,7 @@ export function TodoList({
   quiet = false,
   onComplete,
   onRename,
+  onRepeat,
   onDelete,
   onCreateTask,
   onMove,
@@ -28,6 +29,8 @@ export function TodoList({
   // Omitted for tomorrow: nothing on it can be done yet.
   onComplete?: (id: string, done: boolean) => void
   onRename: (id: string, title: string) => void
+  // Omitted while the database can't do it.
+  onRepeat?: (id: string, repeats: boolean) => void
   onDelete: (id: string) => void
   onCreateTask: (id: string, name: string) => void
   onMove: (from: number, to: number) => void
@@ -52,6 +55,7 @@ export function TodoList({
             quiet={quiet}
             onComplete={onComplete && (done => onComplete(todo.id, done))}
             onRename={title => onRename(todo.id, title)}
+            onRepeat={onRepeat && (repeats => onRepeat(todo.id, repeats))}
             onDelete={() => onDelete(todo.id)}
             onCreateTask={name => onCreateTask(todo.id, name)}
             onMove={to => onMove(index, to)}

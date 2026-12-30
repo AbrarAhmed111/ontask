@@ -1,6 +1,9 @@
 // Daily Todo: a list for today and one for tomorrow. Days are calendar days
-// (YYYY-MM-DD) on the clock of the Personal Workspace; the database moves what
-// was not done to the new day (supabase/migrations/20270104120000_daily_todos.sql).
+// (YYYY-MM-DD) on the clock of the Personal Workspace, starting at a time the
+// person chooses. The database moves what was not done to the new day and brings
+// back what repeats (supabase/migrations/20270105120000_daily_todo_repeat_and_day_start.sql).
+
+import { workspaceToday } from '@/lib/dailyUpdates'
 
 export type DailyTodo = {
   id: string
@@ -13,15 +16,71 @@ export type DailyTodo = {
   carriedFrom: string[]
   // The task that was made from it, which finishes it too.
   taskId: string | null
+  // Comes back the day after it was done.
+  repeats: boolean
   createdAt: string
 }
 
 export const DAILY_TODO_LIMIT = 300
 
-export function nextDay(day: string): string {
+export function addDays(day: string, days: number): string {
   const next = new Date(`${day}T00:00:00Z`)
-  next.setUTCDate(next.getUTCDate() + 1)
+  next.setUTCDate(next.getUTCDate() + days)
   return next.toISOString().slice(0, 10)
+}
+export const nextDay = (day: string) => addDays(day, 1)
+
+export const MIDNIGHT = '00:00'
+
+function clockTime(timeZone: string, now: Date): string {
+  const at = (zone: string) =>
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(now)
+  try {
+    return at(timeZone || 'UTC')
+  } catch {
+    return at('UTC')
+  }
+}
+
+// The day the list is on, when days start at `start` ("HH:MM"). One that starts
+// at noon or before is named after the date it starts on; one that starts later
+// after the next, which most of it falls on. The same rule as daily_todo_today
+// in the database.
+export function todoDay(
+  timeZone: string,
+  start: string = MIDNIGHT,
+  now: Date = new Date(),
+): string {
+  const date = workspaceToday(timeZone, now)
+  const time = clockTime(timeZone, now)
+  if (start <= '12:00') return time < start ? addDays(date, -1) : date
+  return time >= start ? addDays(date, 1) : date
+}
+
+// "13:30" as "1:30 PM".
+export function timeLabel(time: string): string {
+  const [hour, minute] = time.split(':')
+  return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? 'AM' : 'PM'}`
+}
+
+// Every half hour, and `current` when it is none of those.
+export function dayStartOptions(current: string) {
+  const times = Array.from(
+    { length: 48 },
+    (_, i) => `${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}`,
+  )
+  if (!times.includes(current)) times.push(current)
+  return times.sort().map(value => ({
+    value,
+    label:
+      timeLabel(value) +
+      (value === MIDNIGHT ? ' (midnight)' : value === '12:00' ? ' (noon)' : ''),
+  }))
 }
 
 const byPlace = (a: DailyTodo, b: DailyTodo) =>

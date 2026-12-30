@@ -3,7 +3,7 @@ import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { field, isArrayOf, isShape } from '@/lib/cache/validate'
 import type { SnapshotDescriptor } from '@/lib/cache/workspaceSnapshots'
-import { DailyTodo, moveInList } from '@/lib/dailyTodos'
+import { DailyTodo, addDays, moveInList } from '@/lib/dailyTodos'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { onResync } from '@/lib/realtime/onResync'
 import { createClient } from '@/lib/supabase/client'
@@ -17,6 +17,8 @@ type DailyTodoRow = {
   completed_at: string | null
   carried_from: string[]
   task_id: string | null
+  // Missing while only the first migration has been applied.
+  repeats_daily?: boolean
   created_at: string
 }
 
@@ -33,6 +35,7 @@ const DAILY_TODOS: SnapshotDescriptor<DailyTodo[]> = {
       completedAt: field.nullableString,
       carriedFrom: field.array,
       taskId: field.nullableString,
+      repeats: field.boolean,
       createdAt: field.string,
     }),
   ),
@@ -98,6 +101,7 @@ export function useDailyTodos(userId: string | undefined, today: string) {
           completedAt: row.completed_at,
           carriedFrom: row.carried_from,
           taskId: row.task_id,
+          repeats: row.repeats_daily ?? false,
           createdAt: row.created_at,
         })),
       )
@@ -176,6 +180,7 @@ export function useDailyTodos(userId: string | undefined, today: string) {
       completedAt: null,
       carriedFrom: [],
       taskId: null,
+      repeats: false,
       createdAt: new Date().toISOString(),
     }
     change(current => [...current, todo])
@@ -188,7 +193,9 @@ export function useDailyTodos(userId: string | undefined, today: string) {
 
   const updateTodo = (
     id: string,
-    patch: Partial<Pick<DailyTodo, 'title' | 'completedAt' | 'taskId'>>,
+    patch: Partial<
+      Pick<DailyTodo, 'title' | 'completedAt' | 'taskId' | 'repeats'>
+    >,
     message: string,
   ) => {
     const before = todosRef.current.find(todo => todo.id === id)
@@ -207,6 +214,9 @@ export function useDailyTodos(userId: string | undefined, today: string) {
               completed_at: patch.completedAt,
             }),
             ...(patch.taskId !== undefined && { task_id: patch.taskId }),
+            ...(patch.repeats !== undefined && {
+              repeats_daily: patch.repeats,
+            }),
           })
           .eq('id', id),
       message,
@@ -217,6 +227,7 @@ export function useDailyTodos(userId: string | undefined, today: string) {
             completedAt: before.completedAt,
           }),
           ...(patch.taskId !== undefined && { taskId: before.taskId }),
+          ...(patch.repeats !== undefined && { repeats: before.repeats }),
         }),
     )
   }
@@ -230,6 +241,9 @@ export function useDailyTodos(userId: string | undefined, today: string) {
       { completedAt: done ? new Date().toISOString() : null },
       done ? "Couldn't mark that as done." : "Couldn't reopen that.",
     )
+
+  const repeatTodo = (id: string, repeats: boolean) =>
+    updateTodo(id, { repeats }, "Couldn't save that change.")
 
   // Finishing the task finishes the todo; the database sees to that.
   const linkTask = (id: string, taskId: string) =>
@@ -265,6 +279,25 @@ export function useDailyTodos(userId: string | undefined, today: string) {
     )
   }
 
+  // Today can become another date by this. The database moves the lists along,
+  // and so does this, so nothing jumps from one to the other.
+  const changeDayStart = (start: string) =>
+    send(
+      async () => {
+        const result = await createClient().rpc('set_daily_todo_day_start', {
+          p_start: start,
+        })
+        const days = Number(result.data ?? 0)
+        if (!result.error && days !== 0)
+          change(current =>
+            current.map(todo => ({ ...todo, day: addDays(todo.day, days) })),
+          )
+        return result
+      },
+      "Couldn't change when your day starts.",
+      () => {},
+    )
+
   return {
     todos,
     ready,
@@ -276,7 +309,9 @@ export function useDailyTodos(userId: string | undefined, today: string) {
     addTodo,
     renameTodo,
     completeTodo,
+    repeatTodo,
     linkTask,
+    changeDayStart,
     deleteTodo,
     moveTodo,
   }

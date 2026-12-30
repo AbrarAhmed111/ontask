@@ -5,8 +5,11 @@ import {
   carriedSince,
   longDay,
   moveInList,
+  dayStartOptions,
   nextDay,
+  timeLabel,
   titlesFrom,
+  todoDay,
 } from '@/lib/dailyTodos'
 
 const todo = (id: string, over: Partial<DailyTodo> = {}): DailyTodo => ({
@@ -17,6 +20,7 @@ const todo = (id: string, over: Partial<DailyTodo> = {}): DailyTodo => ({
   completedAt: null,
   carriedFrom: [],
   taskId: null,
+  repeats: false,
   createdAt: '2026-03-01T10:00:00Z',
   ...over,
 })
@@ -71,6 +75,37 @@ describe('days', () => {
     expect(since(['2026-03-01', '2026-03-02'])).toBe('Mar 1')
     // Not moved by the database yet.
     expect(since([], '2026-03-09')).toBe('yesterday')
+  })
+})
+
+describe('when the day starts', () => {
+  // Karachi is five hours ahead of UTC.
+  const day = (start: string, at: string) =>
+    todoDay('Asia/Karachi', start, new Date(at))
+
+  it('changes at that time, by the same rule as the database', () => {
+    expect(day('00:00', '2026-03-02T18:59:00Z')).toBe('2026-03-02')
+    expect(day('00:00', '2026-03-02T19:00:00Z')).toBe('2026-03-03')
+    expect(day('04:00', '2026-03-02T22:59:00Z')).toBe('2026-03-02')
+    expect(day('04:00', '2026-03-02T23:00:00Z')).toBe('2026-03-03')
+    expect(day('12:00', '2026-03-03T06:59:00Z')).toBe('2026-03-02')
+    expect(day('12:00', '2026-03-03T07:00:00Z')).toBe('2026-03-03')
+    expect(day('22:00', '2026-03-02T16:59:00Z')).toBe('2026-03-02')
+    expect(day('22:00', '2026-03-02T17:00:00Z')).toBe('2026-03-03')
+    expect(todoDay('Not/AZone', '04:00', new Date('2026-03-03T03:59Z'))).toBe(
+      '2026-03-02',
+    )
+  })
+
+  it('is written the way it is said', () => {
+    expect(['00:00', '09:30', '12:00', '13:05'].map(timeLabel)).toEqual([
+      '12:00 AM',
+      '9:30 AM',
+      '12:00 PM',
+      '1:05 PM',
+    ])
+    expect(dayStartOptions('00:00')).toHaveLength(48)
+    expect(dayStartOptions('04:15').map(o => o.value)).toContain('04:15')
   })
 })
 

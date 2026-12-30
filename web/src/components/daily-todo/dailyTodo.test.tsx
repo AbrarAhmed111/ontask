@@ -6,6 +6,7 @@ import type { DailyTodo as Todo } from '@/lib/dailyTodos'
 const page = vi.hoisted(() => ({
   isPersonal: true,
   board: {} as Record<string, unknown>,
+  dayStart: { time: '00:00', available: true, settled: true },
 }))
 vi.mock('@/components/workspaces/WorkspaceDetailContext', () => ({
   useWorkspaceDetail: () => ({
@@ -15,6 +16,7 @@ vi.mock('@/components/workspaces/WorkspaceDetailContext', () => ({
   }),
 }))
 vi.mock('@/hooks/useToday', () => ({ useToday: () => '2026-03-02' }))
+vi.mock('@/hooks/useDayStart', () => ({ useDayStart: () => page.dayStart }))
 vi.mock('@/hooks/useDailyTodos', () => ({ useDailyTodos: () => page.board }))
 
 const todo = (id: string, over: Partial<Todo> = {}): Todo => ({
@@ -25,6 +27,7 @@ const todo = (id: string, over: Partial<Todo> = {}): Todo => ({
   completedAt: null,
   carriedFrom: [],
   taskId: null,
+  repeats: false,
   createdAt: '2026-03-01T10:00:00Z',
   ...over,
 })
@@ -36,6 +39,7 @@ const show = (todos: Todo[], over: Record<string, unknown> = {}) => {
     loadError: null,
     error: null,
     completeTodo: () => {},
+    repeatTodo: () => {},
     ...over,
   }
   return renderToStaticMarkup(<DailyTodo onCreateTask={() => {}} />)
@@ -43,6 +47,7 @@ const show = (todos: Todo[], over: Record<string, unknown> = {}) => {
 
 beforeEach(() => {
   page.isPersonal = true
+  page.dayStart = { time: '00:00', available: true, settled: true }
 })
 
 describe('DailyTodo', () => {
@@ -74,6 +79,26 @@ describe('DailyTodo', () => {
     expect(offers({})).toBe(true)
     expect(offers({ taskId: 't' })).toBe(false)
     expect(offers({ completedAt: '2026-03-02T09:00:00Z' })).toBe(false)
+  })
+
+  it('says what comes back every day', () => {
+    expect(show([todo('a')])).toContain('Repeat daily: a')
+    const html = show([todo('a', { repeats: true })])
+    expect(html).toContain('Comes back every day')
+    expect(html).toContain('Stop repeating: a')
+  })
+
+  it('says when the new day starts, unless that is midnight', () => {
+    expect(show([])).not.toContain('new day at')
+    page.dayStart.time = '12:00'
+    expect(show([])).toContain('new day at 12:00 PM')
+  })
+
+  it('offers neither before the database can do it', () => {
+    page.dayStart.available = false
+    const html = show([todo('a')])
+    expect(html).not.toContain('Repeat daily')
+    expect(html).not.toContain('New day starts at')
   })
 
   it('says when it is loading, and when it could not be read', () => {

@@ -313,8 +313,9 @@ plan. It is set in the add/edit form and shown on the task's card.
   list for today and one for tomorrow. What is not done when the day ends moves
   to the next day by itself; what is done stays on the day it was done. A todo
   can be made into a task, on its own or in a Goal, and finishing that task
-  ticks the todo off. Only you can see it. The day is the one in the Personal
-  Workspace's timezone.
+  ticks the todo off. One that repeats daily is there again on the day after it
+  was done. A new day starts at midnight in the Personal Workspace's timezone,
+  or at a time you choose. Only you can see it.
 - **Today** (Personal Workspace) lists what is overdue, due today and not
   planned yet, from every workspace you belong to, beside a timeline of the day
   with your events. Drag a task onto the timeline, or across empty time, to set
@@ -1017,7 +1018,10 @@ against a scratch project. If Slack goes quiet after deploying, look for
 it. It schedules the `daily-todos-rollover` `pg_cron` job (every minute), which
 calls a database function directly, so there is nothing to configure. To check
 it, run `supabase/tests/20270104120000_daily_todos.sql` against a scratch
-project.
+project. `20270105120000_daily_todo_repeat_and_day_start.sql` adds todos that
+come back every day and the time a new day starts; both stay hidden without it.
+Its own test is
+`supabase/tests/20270105120000_daily_todo_repeat_and_day_start.sql`.
 
 `20270103120000_slack_token_private.sql` stops workspace members from reading
 the Slack bot token through the API. It can be applied before or after deploying

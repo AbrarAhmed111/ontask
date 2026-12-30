@@ -9,6 +9,7 @@ import {
   ListChecks,
   ListPlus,
   Pencil,
+  Repeat,
   RotateCcw,
   Trash2,
 } from 'lucide-react'
@@ -34,6 +35,7 @@ export function TodoRow({
   quiet,
   onComplete,
   onRename,
+  onRepeat,
   onDelete,
   onCreateTask,
   onMove,
@@ -45,6 +47,7 @@ export function TodoRow({
   quiet: boolean
   onComplete?: (done: boolean) => void
   onRename: (title: string) => void
+  onRepeat?: (repeats: boolean) => void
   onDelete: () => void
   onCreateTask: (title: string) => void
   onMove: (to: number) => void
@@ -61,6 +64,9 @@ export function TodoRow({
   // One task a todo: the one that will tick it off.
   const canCreateTask = !todo.taskId && !isDone
   const since = isDone ? null : carriedSince(todo, today)
+
+  const repeatLabel = todo.repeats ? 'Stop repeating' : 'Repeat daily'
+  const toggleRepeat = () => onRepeat?.(!todo.repeats)
 
   const edit = () => setDraft(todo.title)
   const complete = () => {
@@ -100,6 +106,9 @@ export function TodoRow({
         ]
       : []),
     { label: 'Edit', icon: <Pencil size={19} />, run: edit },
+    ...(onRepeat
+      ? [{ label: repeatLabel, icon: <Repeat size={19} />, run: toggleRepeat }]
+      : []),
     ...(canCreateTask
       ? [
           {
@@ -197,7 +206,7 @@ export function TodoRow({
                 setDraft(null)
                 leave()
               }}
-              className="min-w-0 flex-1 pb-1.5"
+              className="min-w-0 flex-1 pb-1.5 pr-1.5"
             >
               <input
                 autoFocus
@@ -207,20 +216,35 @@ export function TodoRow({
                 autoComplete="off"
                 enterKeyHint="done"
                 onChange={event => setDraft(event.target.value)}
-                className={`h-11 w-full select-text bg-transparent text-ink outline-none sm:h-10 ${quiet ? 'text-sm' : 'text-base sm:text-[15px]'}`}
+                className={`h-11 w-full select-text rounded-lg border border-line bg-surface px-2.5 text-ink outline-none focus:border-[var(--ws-accent,#375b4b)] sm:h-10 ${quiet ? 'text-sm' : 'text-base sm:text-[15px]'}`}
               />
               {/* Pressing one keeps the field, which else is saved and gone. */}
               <div
-                className="-ml-2.5 flex items-center gap-1"
+                className="mt-1 flex flex-wrap items-center gap-1"
                 onMouseDown={event => event.preventDefault()}
               >
+                <button
+                  type="submit"
+                  className={`${TEXT_BUTTON} text-[var(--ws-accent,#375b4b)]`}
+                >
+                  <Check size={15} aria-hidden /> Save
+                </button>
                 {canCreateTask && (
                   <button
                     type="button"
                     onClick={createTask}
-                    className={`${TEXT_BUTTON} text-[var(--ws-accent,#375b4b)]`}
+                    className={`${TEXT_BUTTON} text-ink`}
                   >
                     <ListPlus size={15} aria-hidden /> Create task
+                  </button>
+                )}
+                {onRepeat && (
+                  <button
+                    type="button"
+                    onClick={toggleRepeat}
+                    className={`${TEXT_BUTTON} text-ink`}
+                  >
+                    <Repeat size={14} aria-hidden /> {repeatLabel}
                   </button>
                 )}
                 <button
@@ -246,6 +270,14 @@ export function TodoRow({
               >
                 {todo.title}
               </button>
+              {todo.repeats && (
+                <span
+                  title="Comes back every day"
+                  className="inline-flex shrink-0 items-center gap-1 px-2 text-xs text-muted"
+                >
+                  <Repeat size={12} aria-hidden /> Daily
+                </span>
+              )}
               {todo.taskId && (
                 <span
                   title="Finishing its task ticks this off"
@@ -259,6 +291,29 @@ export function TodoRow({
                   <span className="max-sm:sr-only">since </span>
                   {since}
                 </span>
+              )}
+              {/* Always there, to show that a todo can be changed. The title
+                  does the same and is what the keyboard and readers use. */}
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden
+                title="Edit"
+                onClick={edit}
+                className={`${ICON} max-sm:w-9 max-sm:text-muted/60 sm:order-last`}
+              >
+                <Pencil size={15} aria-hidden />
+              </button>
+              {onRepeat && (
+                <button
+                  type="button"
+                  aria-label={`${repeatLabel}: ${todo.title}`}
+                  title={repeatLabel}
+                  onClick={toggleRepeat}
+                  className={`${ICON} max-sm:hidden ${ON_HOVER}`}
+                >
+                  <Repeat size={15} aria-hidden />
+                </button>
               )}
               {canCreateTask && (
                 <button

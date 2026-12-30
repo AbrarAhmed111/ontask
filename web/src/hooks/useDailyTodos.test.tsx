@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, settle } from '@/test/renderHook'
 import { fakeSupabase, stubBrowser } from '@/test/fakeSupabase'
 import { useDailyTodos } from '@/hooks/useDailyTodos'
+import { useDayStart } from '@/hooks/useDayStart'
 import { useToday } from '@/hooks/useToday'
 import { clearAllCache } from '@/lib/cache/cacheStore'
 import { boardFor } from '@/lib/dailyTodos'
@@ -25,6 +26,7 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
   completed_at: null,
   carried_from: [],
   task_id: null,
+  repeats_daily: false,
   created_at: '2026-03-01T10:00:00Z',
   ...over,
 })
@@ -218,6 +220,73 @@ describe('useDailyTodos', () => {
     act(() => fakeSupabase.emit('daily_todos', { eventType: 'UPDATE' }))
     await pass()
     expect(hook.result.current.todos[0].completedAt).not.toBeNull()
+  })
+})
+
+describe('every day, and when it starts', () => {
+  it('makes a todo repeat, and stops it', async () => {
+    server = [row('a')]
+    const hook = await open()
+    act(() => hook.result.current.repeatTodo('a', true))
+    expect(hook.result.current.todos[0].repeats).toBe(true)
+    act(() => hook.result.current.repeatTodo('a', false))
+    await settle()
+    expect(fakeSupabase.writes.map(write => write.value)).toEqual([
+      { repeats_daily: true },
+      { repeats_daily: false },
+    ])
+  })
+
+  it('moves the lists along when the day becomes another one', async () => {
+    server = [row('a'), row('b', { todo_date: TUESDAY })]
+    const hook = await open()
+    fakeSupabase.onRpc('set_daily_todo_day_start', () => ({
+      error: null,
+      data: -1,
+    }))
+    // Not read again: what is shown is what the hook made of it.
+    fakeSupabase.onRpc('open_daily_todos', () => ({
+      error: { message: 'Failed to fetch' },
+    }))
+    let saved: Promise<boolean>
+    act(() => {
+      saved = hook.result.current.changeDayStart('12:00')
+    })
+    await settle()
+    expect(await saved!).toBe(true)
+    expect(titles(hook, 'today', '2026-03-01')).toEqual(['a'])
+    expect(titles(hook, 'tomorrow', '2026-03-01')).toEqual(['b'])
+  })
+
+  it('leaves them when it is refused, and says so', async () => {
+    server = [row('a')]
+    const hook = await open()
+    fakeSupabase.onRpc('set_daily_todo_day_start', () => ({
+      error: { message: 'no' },
+    }))
+    await act(async () => {
+      expect(await hook.result.current.changeDayStart('12:00')).toBe(false)
+    })
+    expect(titles(hook)).toEqual(['a'])
+    expect(hook.result.current.error).toContain('when your day starts')
+  })
+
+  it('reads the start, midnight when none was chosen', async () => {
+    const none = renderHook(() => useDayStart(ME), undefined)
+    expect(none.result.current.settled).toBe(false)
+    await pass()
+    expect(none.result.current).toMatchObject({
+      time: '00:00',
+      available: true,
+      settled: true,
+    })
+    none.unmount()
+    fakeSupabase.setRows('daily_todo_settings', [
+      { user_id: ME, day_starts_at: '12:00:00' },
+    ])
+    const noon = renderHook(() => useDayStart(ME), undefined)
+    await pass()
+    expect(noon.result.current.time).toBe('12:00')
   })
 })
 
