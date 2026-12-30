@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, ReactNode, useState } from 'react'
+import { FormEvent, ReactNode, useRef, useState } from 'react'
 import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanner'
 import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
 import { Modal } from '@/components/ui/Modal'
@@ -49,7 +49,11 @@ export function useTaskEditor({
   // The Goals a new task can go in.
   goals: Pick<Goal, 'id' | 'name' | 'ideaId'>[]
 }): {
-  openAdd: (prefill?: Partial<TaskFormValues>) => void
+  openAdd: (
+    prefill?: Partial<TaskFormValues>,
+    // Told the id of the new task once it is saved.
+    onSaved?: (taskId: string) => void,
+  ) => void
   openEdit: (task: WorkspaceTask) => void
   dialog: ReactNode
 } {
@@ -71,7 +75,12 @@ export function useTaskEditor({
     setMode(null)
     setEditingId(null)
   }
-  const openAdd = (prefill: Partial<TaskFormValues> = {}) => {
+  const whenSaved = useRef<((taskId: string) => void) | undefined>(undefined)
+  const openAdd = (
+    prefill: Partial<TaskFormValues> = {},
+    onSaved?: (taskId: string) => void,
+  ) => {
+    whenSaved.current = onSaved
     setForm({ ...EMPTY_TASK_FORM, ...prefill })
     setAssignees([])
     setGoalId('')
@@ -97,6 +106,7 @@ export function useTaskEditor({
         assignees,
         goal?.id ?? null,
         goal?.ideaId ?? null,
+        whenSaved.current,
       )
     ) {
       close()

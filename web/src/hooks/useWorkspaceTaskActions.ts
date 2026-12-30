@@ -127,6 +127,8 @@ export function useWorkspaceTaskActions({
     assignedTo: string | string[] | null = null,
     goalId: string | null = null,
     ideaId: string | null = null,
+    // Once the database has it.
+    onSaved?: (taskId: string) => void,
   ) => {
     event.preventDefault()
     if (!userId || !form.name.trim()) return false
@@ -223,6 +225,7 @@ export function useWorkspaceTaskActions({
             setTasks(current => current.filter(task => task.id !== id))
             return
           }
+          onSaved?.(id)
           void markIdeaPlannedFromExecution(
             supabase,
             effectiveIdeaId,

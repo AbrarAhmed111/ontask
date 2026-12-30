@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useTimer } from '@/hooks/useTimer'
 import { useWorkspaceTaskActions } from '@/hooks/useWorkspaceTaskActions'
@@ -208,6 +208,14 @@ export function useWorkspaceTasks(
     markSucceeded,
   ])
 
+  // A new task that goes in a Goal is not shown in this list.
+  const setFlatTasks: typeof setTasks = useCallback(
+    next =>
+      setTasks(current =>
+        (typeof next === 'function' ? next(current) : next).filter(isFlatTask),
+      ),
+    [setTasks],
+  )
   const {
     addTask: addTaskAction,
     updateTask,
@@ -225,21 +233,24 @@ export function useWorkspaceTasks(
     userId,
     members,
     tasks,
-    setTasks,
+    setTasks: setFlatTasks,
     setError,
     onComplete: task => onCompleteRef.current?.(task),
     now,
     isPersonal,
   })
 
-  // Flat tasks never have a parent or a goal — the two params other callers
-  // of the shared action accept (goal task creation) are fixed at null here.
+  // Flat tasks never have a parent, so that one is fixed at null here. With a
+  // goal, the task is created there and arrives through that Goal's own list.
   const addTask = (
     event: Parameters<typeof addTaskAction>[0],
     form: Parameters<typeof addTaskAction>[1],
     _parentTaskId: string | null = null,
     assignedTo: string | string[] | null = null,
-  ) => addTaskAction(event, form, null, assignedTo, null)
+    goalId: string | null = null,
+    ideaId: string | null = null,
+    onSaved?: (taskId: string) => void,
+  ) => addTaskAction(event, form, null, assignedTo, goalId, ideaId, onSaved)
 
   const reorderTasks = (fromIndex: number, toIndex: number) => {
     if (!userId) return
