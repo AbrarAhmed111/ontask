@@ -46,6 +46,18 @@ export function planningSensors(step: { x: number; y: number }) {
   return [pointerSensor, KeyboardSensor.configure({ offset: step })]
 }
 
+// For a list that is put in order by a handle on each row, which scrolls nothing
+// (`touch-none`), so a finger on it can start at once.
+export const handleSensors = [
+  PointerSensor.configure({
+    activationConstraints: [
+      new PointerActivationConstraints.Distance({ value: 4 }),
+    ],
+    activatorElements: source => [source.handle],
+  }),
+  KeyboardSensor,
+]
+
 // For dragging that has a button beside it doing the same, so the keyboard
 // needs no drag of its own and the row stays a plain list item.
 export const pointerOnly = {

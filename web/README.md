@@ -309,6 +309,12 @@ plan. It is set in the add/edit form and shown on the task's card.
     anyone when nobody is assigned. A card that can't be moved says why.
   - The calendar shows a month or a week with due tasks and events. Dragging a
     task to another day changes its due date and keeps its time.
+- **Daily Todo** (top of the Personal Workspace's Overview) is a whiteboard: a
+  list for today and one for tomorrow. What is not done when the day ends moves
+  to the next day by itself; what is done stays on the day it was done. A todo
+  can be made into a task, on its own or in a Goal, and finishing that task
+  ticks the todo off. Only you can see it. The day is the one in the Personal
+  Workspace's timezone.
 - **Today** (Personal Workspace) lists what is overdue, due today and not
   planned yet, from every workspace you belong to, beside a timeline of the day
   with your events. Drag a task onto the timeline, or across empty time, to set
@@ -1006,6 +1012,12 @@ sent while the two disagree are lost, so keep this order:
 To check it, run `supabase/tests/20270101120000_slack_dispatch_secret.sql`
 against a scratch project. If Slack goes quiet after deploying, look for
 `[Slack] Refused a dispatch` in the app's log: the two values differ.
+
+`20270104120000_daily_todos.sql` is for Daily Todo, which stays hidden without
+it. It schedules the `daily-todos-rollover` `pg_cron` job (every minute), which
+calls a database function directly, so there is nothing to configure. To check
+it, run `supabase/tests/20270104120000_daily_todos.sql` against a scratch
+project.
 
 `20270103120000_slack_token_private.sql` stops workspace members from reading
 the Slack bot token through the API. It can be applied before or after deploying

@@ -2,6 +2,8 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
+import { DailyTodo } from '@/components/daily-todo/DailyTodo'
+import { useTaskEditor } from '@/components/planning/useTaskEditor'
 import { PhoneHome } from '@/components/workspaces/PhoneHome'
 import { WorkspaceTasksSection } from '@/components/workspaces/WorkspaceTasksSection'
 import { useOptionalWorkspaceBlockers } from '@/components/workspaces/WorkspaceBlockersContext'
@@ -277,6 +279,16 @@ export function WorkspaceOverviewClient() {
     if (edit.task) openEditTask(edit.task)
   }
 
+  // A task made from a todo, on its own or in a Goal.
+  const todoTask = useTaskEditor({
+    tasks,
+    actions: { addTask, updateTask, reassignTask },
+    user,
+    members,
+    isPersonal,
+    goals: goals.filter(goal => goal.status === 'active'),
+  })
+
   const handleAddTask = (event: FormEvent) => {
     if (addTask(event, taskForm, null, taskAssignees)) {
       closeTaskModal()
@@ -327,6 +339,14 @@ export function WorkspaceOverviewClient() {
         {isPersonal ? 'Overview' : 'Home'}
       </h1>
       <div className="space-y-8 max-sm:space-y-7">
+        {isPersonal && (
+          <DailyTodo
+            onCreateTask={(name, onSaved) =>
+              todoTask.openAdd({ name }, onSaved)
+            }
+          />
+        )}
+
         {/* The next event and its countdown; renders nothing when Settings
           has it off (or, in the Personal Workspace, when nothing is coming). */}
         <UpcomingEventCard key={`event-${workspaceId}`} />
@@ -432,6 +452,7 @@ export function WorkspaceOverviewClient() {
           onRegenerate={handleRegenerateSummary}
         />
 
+        {todoTask.dialog}
         {taskModal === 'add' && (
           <Modal
             eyebrow="New task"
