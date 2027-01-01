@@ -445,6 +445,9 @@ class SummaryService:
                     f"model=- generation_status=error validation_status=- "
                     f"validation_failure_reason=- ❌ gateway exhausted: {exc}"
                 )
+                # Says why there is no written report. Without a reason the app cannot
+                # tell "the AI failed" from "nothing happened that day".
+                last_warnings = ["No AI provider could write the report"]
                 break
 
             warnings = _validate_draft(draft, context, snapshot)

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
+import { refuseAiUse } from '@/lib/ai/limits'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceRoleClient } from '@/lib/supabase/service'
 import { generateDailyReportNarrative } from '@/lib/dailyReportGeneration'
 import { WorkspaceStructuredSnapshot } from '@/types/workspace'
 
@@ -10,7 +12,7 @@ import { WorkspaceStructuredSnapshot } from '@/types/workspace'
 // never creates a brand-new reporting window, so report_start/report_end/
 // report_timezone are always read back from the existing row (never trusted
 // from the client) and passed through unchanged to
-// regenerate_workspace_daily_report, which preserves them plus the report's
+// store_regenerated_daily_report, which preserves them plus the report's
 // original generation_type/generated_by.
 //
 // It also honours the workspace's Daily Reports switch: with reports turned off
@@ -114,6 +116,9 @@ export async function POST(request: Request) {
     )
   }
 
+  const refused = await refuseAiUse(supabase, workspaceId, 'report')
+  if (refused) return refused
+
   let generated: Awaited<ReturnType<typeof generateDailyReportNarrative>>
   try {
     generated = await generateDailyReportNarrative({
@@ -133,16 +138,17 @@ export async function POST(request: Request) {
 
   const { narrative, meta } = generated
 
-  const { data: saved, error: regenerateError } = await supabase.rpc(
-    'regenerate_workspace_daily_report',
-    {
+  // Saved by the server itself: a member's own session must not be able to write
+  // a report's text. Who asked is the session checked above.
+  const { data: saved, error: regenerateError } =
+    await createServiceRoleClient().rpc('store_regenerated_daily_report', {
+      p_user_id: user.id,
       p_workspace_id: workspaceId,
       p_report_end: reportEnd,
       p_structured_snapshot: snapshot,
       p_narrative: narrative,
       p_meta: meta,
-    },
-  )
+    })
   if (regenerateError || !saved) {
     return NextResponse.json(
       {

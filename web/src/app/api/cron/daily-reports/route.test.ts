@@ -264,6 +264,52 @@ describe('POST /api/cron/daily-reports', () => {
     expect(args.p_error_message).toContain('AI summary service unreachable')
   })
 
+  it('stores the report of a quiet day, which the AI service writes without AI', async () => {
+    const supabase = fakeSupabase()
+    const quiet = {
+      ...snapshot(),
+      members: [],
+      blockers: [],
+      total_focused_seconds: 0,
+      workspace_changes: {
+        ...snapshot().workspace_changes,
+        invitations: [],
+        members_joined: [],
+        members_removed: [],
+        tasks_created: 0,
+        tasks_completed: 0,
+        tasks_skipped: 0,
+        tasks_deleted: 0,
+      },
+    }
+    const original = supabase.rpc.getMockImplementation()!
+    supabase.rpc.mockImplementation(
+      async (...call: Parameters<typeof original>) =>
+        String(call[0]).includes('snapshot')
+          ? { data: quiet, error: null }
+          : original(...call),
+    )
+    createServiceRoleClient.mockReturnValue(supabase)
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            narrative: {
+              members: [],
+              overall_summary: 'No activity was recorded.',
+              workspace_changes_summary: '',
+              highlights: [],
+            },
+            meta: { used_fallback_template: true, validation_warnings: [] },
+          }),
+        ),
+    )
+
+    const body = await (await POST(request())).json()
+
+    expect(body).toMatchObject({ completed: 1, failed: 0 })
+  })
+
   it('fails explicitly when the LLM service returns its deterministic fallback', async () => {
     const supabase = fakeSupabase()
     createServiceRoleClient.mockReturnValue(supabase)

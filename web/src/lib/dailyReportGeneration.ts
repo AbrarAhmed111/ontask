@@ -1,4 +1,5 @@
 import { aiServiceHeaders } from '@/lib/ai/service'
+import { hasReportActivity } from '@/lib/dailyReportMetrics'
 import {
   SummaryGenerationMeta,
   SummaryNarrative,
@@ -99,6 +100,9 @@ function compactDetails(value: string): string {
   return value.trim().replace(/\s+/g, ' ').slice(0, 300)
 }
 
+// The AI service writes a fixed text instead of asking the AI in two cases: the
+// AI failed (it says why), or there was nothing to write about. Only the first
+// is a failure; the second is the report of a quiet day.
 function fallbackFailureReason(meta: unknown): string | null {
   if (!meta || typeof meta !== 'object') return null
   const record = meta as Record<string, unknown>
@@ -151,7 +155,9 @@ export async function generateDailyReportNarrative({
   }
 
   const meta = (data as { meta?: unknown }).meta
-  const fallbackReason = fallbackFailureReason(meta)
+  const fallbackReason = hasReportActivity(snapshot)
+    ? fallbackFailureReason(meta)
+    : null
   if (fallbackReason) throw new Error(fallbackReason)
 
   const narrative = normalizeDailyReportNarrative(

@@ -8,6 +8,16 @@ import { EVO, snapshot } from '@/lib/dailyReportTestData'
 const createClient = vi.fn()
 vi.mock('@/lib/supabase/server', () => ({ createClient: () => createClient() }))
 
+const serviceRpc = vi.fn<
+  (
+    name: string,
+    args?: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: null }>
+>(async () => ({ data: { id: 'saved-report' }, error: null }))
+vi.mock('@/lib/supabase/service', () => ({
+  createServiceRoleClient: () => ({ rpc: serviceRpc }),
+}))
+
 import { POST } from './route'
 
 type Fixture = {
@@ -43,7 +53,7 @@ function fakeSupabase({ workspace, existing }: Fixture) {
   >(async name =>
     name === 'generate_workspace_daily_snapshot'
       ? { data: snapshot(), error: null }
-      : { data: { id: 'saved-report' }, error: null },
+      : { data: 'ok', error: null },
   )
   return {
     auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) },
@@ -79,6 +89,7 @@ describe('POST /api/workspace-summaries/generate', () => {
 
   beforeEach(() => {
     fetchMock.mockReset()
+    serviceRpc.mockClear()
     fetchMock.mockImplementation(async () => llmResponse())
     vi.stubGlobal('fetch', fetchMock)
     vi.stubEnv('ONTASK_LLM_SERVICE_URL', 'http://llm.test')
@@ -147,8 +158,8 @@ describe('POST /api/workspace-summaries/generate', () => {
     expect(sent.snapshot.daily_updates[0].items[0].task_title).toBe(
       'Slack Notification Testing',
     )
-    const saved = supabase.rpc.mock.calls.find(
-      ([name]) => name === 'regenerate_workspace_daily_report',
+    const saved = serviceRpc.mock.calls.find(
+      ([name]) => name === 'store_regenerated_daily_report',
     )!
     expect(
       (saved[1] as { p_structured_snapshot: { daily_updates: unknown[] } })
@@ -166,10 +177,26 @@ describe('POST /api/workspace-summaries/generate', () => {
 
     expect(response.status).toBe(200)
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    const saved = supabase.rpc.mock.calls.find(
-      ([name]) => name === 'regenerate_workspace_daily_report',
+    const saved = serviceRpc.mock.calls.find(
+      ([name]) => name === 'store_regenerated_daily_report',
     )
-    expect(saved).toBeDefined()
+    expect(saved?.[1]).toMatchObject({ p_user_id: 'user-1' })
+  })
+
+  it('stops before the AI call once the hour is used up', async () => {
+    const supabase = fakeSupabase({
+      workspace: { daily_reports_enabled: true },
+    })
+    const original = supabase.rpc.getMockImplementation()!
+    supabase.rpc.mockImplementation(async (name, args) =>
+      name === 'take_ai_use'
+        ? { data: 'limit', error: null }
+        : original(name, args),
+    )
+    createClient.mockResolvedValue(supabase)
+
+    expect((await POST(request())).status).toBe(429)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('treats a database without the setting yet as on, as reports always were', async () => {
@@ -199,8 +226,8 @@ describe('POST /api/workspace-summaries/generate', () => {
       'AI summary service unreachable',
     )
     expect(
-      supabase.rpc.mock.calls.find(
-        ([name]) => name === 'regenerate_workspace_daily_report',
+      serviceRpc.mock.calls.find(
+        ([name]) => name === 'store_regenerated_daily_report',
       ),
     ).toBeUndefined()
   })
