@@ -2,7 +2,6 @@
 
 import {
   KeyboardEvent,
-  ReactNode,
   memo,
   useEffect,
   useMemo,
@@ -37,7 +36,9 @@ import { MessageBody } from '@/components/messages/MessageBody'
 import { MessageReactions } from '@/components/messages/MessageReactions'
 import { MessageTicks } from '@/components/messages/MessageTicks'
 import { PersonButton } from '@/components/profile/ProfileContext'
+import { ActionSheet, SheetAction } from '@/components/ui/ActionSheet'
 import { Button } from '@/components/ui/Button'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useTouchGestures } from '@/hooks/useTouchGestures'
 import { QUICK_REACTIONS, emojiCount } from '@/lib/messages/emoji'
 import { fileShape } from '@/lib/messages/files'
@@ -128,6 +129,7 @@ export const MessageItem = memo(function MessageItem({
   const [draft, setDraft] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState<'emoji' | 'menu' | null>(null)
+  const isPhone = useIsPhone()
   const tools = useRef<HTMLDivElement>(null)
   const author = people.get(message.authorId ?? '')
   const name = author?.fullName || author?.email || message.authorName
@@ -193,17 +195,13 @@ export const MessageItem = memo(function MessageItem({
     }
   }
 
-  const menu: {
-    label: string
-    icon: ReactNode
-    run: () => void
-    isDanger?: boolean
-  }[] = [
+  const iconSize = isPhone ? 20 : 13
+  const menu: SheetAction[] = [
     ...(actions.reply
       ? [
           {
             label: 'Reply',
-            icon: <CornerUpLeft size={13} />,
+            icon: <CornerUpLeft size={iconSize} />,
             run: () => actions.reply?.(message),
           },
         ]
@@ -212,49 +210,57 @@ export const MessageItem = memo(function MessageItem({
       ? [
           {
             label: 'Reply in a thread',
-            icon: <MessageSquareText size={13} />,
+            icon: <MessageSquareText size={iconSize} />,
             run: () => actions.openThread?.(message),
           },
         ]
       : []),
     {
       label: 'Forward',
-      icon: <Forward size={13} />,
+      icon: <Forward size={iconSize} />,
       run: () => actions.forward(message),
     },
     ...(message.body
       ? [
           {
             label: 'Copy text',
-            icon: <Copy size={13} />,
+            icon: <Copy size={iconSize} />,
             run: () => actions.copy(message),
           },
         ]
       : []),
     {
       label: 'Copy link',
-      icon: <Link2 size={13} />,
+      icon: <Link2 size={iconSize} />,
       run: () => actions.copyLink(message),
     },
     ...(actions.pin
       ? [
           {
             label: message.pinnedAt ? 'Unpin' : 'Pin',
-            icon: message.pinnedAt ? <PinOff size={13} /> : <Pin size={13} />,
+            icon: message.pinnedAt ? (
+              <PinOff size={iconSize} />
+            ) : (
+              <Pin size={iconSize} />
+            ),
             run: () => actions.pin?.(message),
           },
         ]
       : []),
     {
       label: isSaved ? 'Remove from saved' : 'Save for later',
-      icon: isSaved ? <BookmarkCheck size={13} /> : <Bookmark size={13} />,
+      icon: isSaved ? (
+        <BookmarkCheck size={iconSize} />
+      ) : (
+        <Bookmark size={iconSize} />
+      ),
       run: () => actions.save(message),
     },
     ...(isMine
       ? [
           {
             label: 'Edit',
-            icon: <Pencil size={13} />,
+            icon: <Pencil size={iconSize} />,
             run: () => setDraft(message.body),
           },
         ]
@@ -263,7 +269,7 @@ export const MessageItem = memo(function MessageItem({
       ? [
           {
             label: 'Delete',
-            icon: <Trash2 size={13} />,
+            icon: <Trash2 size={iconSize} />,
             run: () => actions.remove(message),
             isDanger: true,
           },
@@ -302,7 +308,7 @@ export const MessageItem = memo(function MessageItem({
             ? { transform: `translateX(${touch.offset}px)` }
             : undefined
         }
-        className={`group relative flex touch-pan-y transition-[background-color,transform] [@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none] ${touch.offset > 0 ? 'duration-0' : isHighlighted ? 'duration-200' : 'duration-300'} ${compact ? 'gap-2 px-3' : 'gap-3 px-4'} py-0.5 ${startsGroup ? 'mt-3' : ''} ${isMine ? 'justify-end' : ''} ${
+        className={`group relative flex touch-pan-y transition-[background-color,transform] [@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none] [@media(pointer:coarse)]:[&_a]:[-webkit-user-drag:none] ${touch.offset > 0 ? 'duration-0' : isHighlighted ? 'duration-200' : 'duration-300'} ${compact ? 'gap-2 px-3' : 'gap-3 px-4'} py-0.5 ${startsGroup ? 'mt-3' : ''} ${isMine ? 'justify-end' : ''} ${
           isHighlighted ? 'bg-amber-100/70' : ''
         }`}
       >
@@ -631,7 +637,7 @@ export const MessageItem = memo(function MessageItem({
                   />
                 </FloatingPanel>
               )}
-              {open === 'menu' && (
+              {open === 'menu' && !isPhone && (
                 <FloatingPanel
                   anchor={tools}
                   onClose={() => setOpen(null)}
@@ -679,6 +685,31 @@ export const MessageItem = memo(function MessageItem({
           </div>
         )}
       </div>
+      {/* Outside the row, which would otherwise take its touches for its own. */}
+      {open === 'menu' && isPhone && (
+        <ActionSheet
+          title={messagePreview(message)}
+          actions={menu}
+          onClose={() => setOpen(null)}
+        >
+          <div className="mb-1 flex justify-between border-b border-line px-1 pb-2">
+            {QUICK_REACTIONS.map(emoji => (
+              <button
+                key={emoji}
+                type="button"
+                aria-label={`React with ${emoji}`}
+                onClick={() => {
+                  setOpen(null)
+                  actions.react(message, emoji)
+                }}
+                className="grid h-12 w-12 place-items-center rounded-full text-[26px] leading-none active:bg-slate-100"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </ActionSheet>
+      )}
     </li>
   )
 })

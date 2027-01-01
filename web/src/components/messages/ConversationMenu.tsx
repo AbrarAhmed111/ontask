@@ -13,7 +13,9 @@ import {
 } from 'lucide-react'
 import { useChatHere } from '@/components/messages/ChatContext'
 import { FloatingPanel } from '@/components/messages/FloatingPanel'
-import type { Conversation } from '@/lib/messages/messages'
+import { ActionSheet } from '@/components/ui/ActionSheet'
+import { useIsPhone } from '@/hooks/useIsPhone'
+import { Conversation, conversationTitle } from '@/lib/messages/messages'
 import { showErrorToast } from '@/lib/toast'
 
 type ConversationAction = {
@@ -81,6 +83,20 @@ export function ConversationMenu({
   onClose: () => void
 }) {
   const items = useConversationActions(conversation)
+  const { me } = useChatHere()
+  const isPhone = useIsPhone()
+  if (isPhone)
+    return (
+      <ActionSheet
+        title={conversationTitle(conversation, me.id)}
+        actions={items.map(({ label, Icon, run }) => ({
+          label,
+          icon: <Icon size={20} />,
+          run,
+        }))}
+        onClose={onClose}
+      />
+    )
   return (
     <FloatingPanel anchor={anchor} onClose={onClose} className="w-52">
       <div role="menu" className="p-1">
@@ -93,7 +109,7 @@ export function ConversationMenu({
               onClose()
               run()
             }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 max-sm:min-h-11 text-left text-xs text-ink transition hover:bg-slate-100"
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink transition hover:bg-slate-100"
           >
             <Icon size={13} /> {label}
           </button>

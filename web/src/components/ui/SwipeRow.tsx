@@ -264,7 +264,7 @@ function TouchRow({
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchCancel}
         onContextMenu={onContextMenu}
-        className="relative touch-pan-y select-none [-webkit-touch-callout:none]"
+        className="relative touch-pan-y select-none [-webkit-touch-callout:none] [&_a]:[-webkit-user-drag:none]"
       >
         {children}
       </div>

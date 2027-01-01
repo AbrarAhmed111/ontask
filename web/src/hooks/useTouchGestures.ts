@@ -1,16 +1,12 @@
 'use client'
 
-import { TouchEvent, useEffect, useRef, useState } from 'react'
+import { MouseEvent, TouchEvent, useEffect, useRef, useState } from 'react'
 
 const HOLD_MS = 450
 // More than this and the finger is going somewhere.
 const STILL = 10
 const SWIPE = 56
 const MAX = 72
-
-const isControl = (target: EventTarget) =>
-  target instanceof Element &&
-  Boolean(target.closest('a, button, input, textarea, audio, video, pre'))
 
 // These are moved with the finger themselves.
 const isMoved = (target: EventTarget) =>
@@ -50,11 +46,14 @@ export function useTouchGestures({
     handlers: {
       onTouchStart: (event: TouchEvent) => {
         held.current = false
+        // From a panel that is drawn elsewhere: React hands it on to here.
+        if (!event.currentTarget.contains(event.target as Node)) return end()
         if (event.touches.length !== 1 || isMoved(event.target)) return end()
         const { clientX: x, clientY: y } = event.touches[0]
         start.current = { x, y }
         direction.current = null
-        if (!onHold || isControl(event.target)) return
+        // A link or a picture too: most of a message may be one.
+        if (!onHold) return
         timer.current = window.setTimeout(() => {
           timer.current = null
           held.current = true
@@ -82,6 +81,10 @@ export function useTouchGestures({
         end()
       },
       onTouchCancel: end,
+      // A finger held on a link or a picture would open the browser's own menu.
+      onContextMenu: (event: MouseEvent) => {
+        if (onHold && start.current) event.preventDefault()
+      },
     },
   }
 }
