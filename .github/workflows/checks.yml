@@ -23,7 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         check:
-          - npx tsc --noEmit
+          # Next writes the types of images and routes first.
+          - npx next typegen && npx tsc --noEmit
           - npx eslint .
           - npx vitest run
           - npm run test:db
