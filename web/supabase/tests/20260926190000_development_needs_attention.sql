@@ -46,6 +46,11 @@ begin
   ) values
     (v_ws, 11, 22, 'acme/ontask', 'connected', v_owner),
     (v_ws_b, 33, 44, 'beta/app', 'connected', v_owner_b);
+  insert into public.workspace_github_repositories (
+    workspace_id, installation_id, repository_id, repository_full_name, repository_url, added_by
+  ) values
+    (v_ws, 11, 22, 'acme/ontask', 'https://github.com/acme/ontask', v_owner),
+    (v_ws_b, 33, 44, 'beta/app', 'https://github.com/beta/app', v_owner_b);
 
   insert into t_ids values ('owner', v_owner), ('member', v_member), ('owner_b', v_owner_b),
     ('ws', v_ws), ('ws_b', v_ws_b),
@@ -60,20 +65,20 @@ begin
   set local role authenticated;
   perform public.create_development_task((select id from t_ids where name = 'a1'), v_ws,
     'Implement Google OAuth', null, (select id from t_ids where name = 'goal'), v_member,
-    'high', 'feature', 'feature/google-oauth');
+    'high', 'feature', 'feature/OT-1-google-oauth');
   perform public.create_development_task((select id from t_ids where name = 'a2'), v_ws,
-    'Session refresh', null, null, v_member, null, 'feature', 'feature/session-refresh');
+    'Session refresh', null, null, v_member, null, 'feature', 'feature/OT-2-session-refresh');
   perform public.create_development_task((select id from t_ids where name = 'a3'), v_ws,
-    'Fix login redirect', null, null, v_member, null, 'bug', 'fix/login-redirect');
+    'Fix login redirect', null, null, v_member, null, 'bug', 'fix/OT-3-login-redirect');
   perform public.create_development_task((select id from t_ids where name = 'a4'), v_ws,
-    'Password rules', null, null, v_member, null, 'feature', 'feature/password-rules');
+    'Password rules', null, null, v_member, null, 'feature', 'feature/OT-4-password-rules');
   reset role;
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_owner_b, 'role', 'authenticated')::text, true);
   set local role authenticated;
   -- Same branch name as A1, in another workspace and repository.
   perform public.create_development_task((select id from t_ids where name = 'b1'), v_ws_b,
-    'Google OAuth for B', null, null, v_owner_b, null, 'feature', 'feature/google-oauth');
+    'Google OAuth for B', null, null, v_owner_b, null, 'feature', 'feature/OT-1-google-oauth');
   reset role;
   perform set_config('request.jwt.claims', '', true);
 end;
@@ -118,11 +123,11 @@ $$;
 -- Every branch appears on GitHub (A's and B's).
 begin;
 set local role service_role;
-select public.apply_github_development_event('seen-1', pg_temp.branch_event('branch', 'feature/google-oauth'));
-select public.apply_github_development_event('seen-2', pg_temp.branch_event('branch', 'feature/session-refresh'));
-select public.apply_github_development_event('seen-3', pg_temp.branch_event('branch', 'fix/login-redirect'));
-select public.apply_github_development_event('seen-4', pg_temp.branch_event('branch', 'feature/password-rules'));
-select public.apply_github_development_event('seen-b', pg_temp.branch_event('branch', 'feature/google-oauth', 33, 44));
+select public.apply_github_development_event('seen-1', pg_temp.branch_event('branch', 'feature/OT-1-google-oauth'));
+select public.apply_github_development_event('seen-2', pg_temp.branch_event('branch', 'feature/OT-2-session-refresh'));
+select public.apply_github_development_event('seen-3', pg_temp.branch_event('branch', 'fix/OT-3-login-redirect'));
+select public.apply_github_development_event('seen-4', pg_temp.branch_event('branch', 'feature/OT-4-password-rules'));
+select public.apply_github_development_event('seen-b', pg_temp.branch_event('branch', 'feature/OT-1-google-oauth', 33, 44));
 commit;
 delete from net.http_capture;
 delete from public.notifications where notification_type = 'development_branch_detected';
@@ -172,10 +177,10 @@ begin;
 set local role service_role;
 -- The delete webhook, its retry, the push that also reports the deletion, and
 -- reconciliation noticing it too.
-select public.apply_github_development_event('del-1', pg_temp.branch_event('branch_deleted', 'feature/google-oauth'));
-select public.apply_github_development_event('del-1', pg_temp.branch_event('branch_deleted', 'feature/google-oauth'));
-select public.apply_github_development_event('del-2', pg_temp.branch_event('branch_deleted', 'feature/google-oauth'));
-select public.apply_github_development_event(null, pg_temp.branch_event('branch_deleted', 'feature/google-oauth'));
+select public.apply_github_development_event('del-1', pg_temp.branch_event('branch_deleted', 'feature/OT-1-google-oauth'));
+select public.apply_github_development_event('del-1', pg_temp.branch_event('branch_deleted', 'feature/OT-1-google-oauth'));
+select public.apply_github_development_event('del-2', pg_temp.branch_event('branch_deleted', 'feature/OT-1-google-oauth'));
+select public.apply_github_development_event(null, pg_temp.branch_event('branch_deleted', 'feature/OT-1-google-oauth'));
 commit;
 
 do $$
@@ -209,7 +214,7 @@ begin
      or v_bodies[1]->>'eventType' is distinct from 'development_status_changed'
      or v_bodies[1]->'development'->>'status' is distinct from 'needs_attention'
      or v_bodies[1]->'development'->>'attentionReason' is distinct from 'branch_deleted'
-     or v_bodies[1]->'development'->>'branch' is distinct from 'feature/google-oauth'
+     or v_bodies[1]->'development'->>'branch' is distinct from 'feature/OT-1-google-oauth'
      or v_bodies[1]->'development'->'prUrl' is distinct from 'null'::jsonb
      or v_bodies[1]->>'goalName' is distinct from 'Auth v2'
      or v_bodies[1]->'recipientUserIds' is distinct from jsonb_build_array(v_member) then
@@ -229,7 +234,7 @@ $$;
 -- B's own deletion reaches only B.
 begin;
 set local role service_role;
-select public.apply_github_development_event('del-b', pg_temp.branch_event('branch_deleted', 'feature/google-oauth', 33, 44));
+select public.apply_github_development_event('del-b', pg_temp.branch_event('branch_deleted', 'feature/OT-1-google-oauth', 33, 44));
 commit;
 
 do $$
@@ -252,9 +257,9 @@ $$;
 -- ── A1: the branch is pushed again -> back In Development, once ────────────
 begin;
 set local role service_role;
-select public.apply_github_development_event('back-1', pg_temp.branch_event('branch', 'feature/google-oauth'));
-select public.apply_github_development_event('back-2', pg_temp.branch_event('branch', 'feature/google-oauth'));
-select public.apply_github_development_event(null, pg_temp.branch_event('branch', 'feature/google-oauth'));
+select public.apply_github_development_event('back-1', pg_temp.branch_event('branch', 'feature/OT-1-google-oauth'));
+select public.apply_github_development_event('back-2', pg_temp.branch_event('branch', 'feature/OT-1-google-oauth'));
+select public.apply_github_development_event(null, pg_temp.branch_event('branch', 'feature/OT-1-google-oauth'));
 commit;
 
 do $$
@@ -279,8 +284,8 @@ $$;
 -- Deleted a second time: a real new change, announced again (once).
 begin;
 set local role service_role;
-select public.apply_github_development_event('del-3', pg_temp.branch_event('branch_deleted', 'feature/google-oauth'));
-select public.apply_github_development_event('del-4', pg_temp.branch_event('branch_deleted', 'feature/google-oauth'));
+select public.apply_github_development_event('del-3', pg_temp.branch_event('branch_deleted', 'feature/OT-1-google-oauth'));
+select public.apply_github_development_event('del-4', pg_temp.branch_event('branch_deleted', 'feature/OT-1-google-oauth'));
 commit;
 
 do $$
@@ -299,16 +304,16 @@ $$;
 begin;
 set local role service_role;
 select public.apply_github_development_event('a2-open',
-  pg_temp.pr_event('feature/session-refresh', 902, 150, 'open', false, '2026-09-26T11:00:00Z'));
+  pg_temp.pr_event('feature/OT-2-session-refresh', 902, 150, 'open', false, '2026-09-26T11:00:00Z'));
 commit;
 delete from net.http_capture;
 begin;
 set local role service_role;
-select public.apply_github_development_event('a2-del', pg_temp.branch_event('branch_deleted', 'feature/session-refresh'));
-select public.apply_github_development_event(null, pg_temp.branch_event('branch_deleted', 'feature/session-refresh'));
+select public.apply_github_development_event('a2-del', pg_temp.branch_event('branch_deleted', 'feature/OT-2-session-refresh'));
+select public.apply_github_development_event(null, pg_temp.branch_event('branch_deleted', 'feature/OT-2-session-refresh'));
 -- Reconciliation still sees the open PR.
 select public.apply_github_development_event(null,
-  pg_temp.pr_event('feature/session-refresh', 902, 150, 'open', false, '2026-09-26T11:00:00Z'));
+  pg_temp.pr_event('feature/OT-2-session-refresh', 902, 150, 'open', false, '2026-09-26T11:00:00Z'));
 commit;
 
 do $$
@@ -332,7 +337,7 @@ $$;
 begin;
 set local role service_role;
 select public.apply_github_development_event('a2-merge',
-  pg_temp.pr_event('feature/session-refresh', 902, 150, 'closed', true, '2026-09-26T12:00:00Z'));
+  pg_temp.pr_event('feature/OT-2-session-refresh', 902, 150, 'closed', true, '2026-09-26T12:00:00Z'));
 commit;
 
 do $$
@@ -355,18 +360,18 @@ $$;
 begin;
 set local role service_role;
 select public.apply_github_development_event('a3-open',
-  pg_temp.pr_event('fix/login-redirect', 903, 160, 'open', false, '2026-09-26T11:00:00Z'));
+  pg_temp.pr_event('fix/OT-3-login-redirect', 903, 160, 'open', false, '2026-09-26T11:00:00Z'));
 select public.apply_github_development_event('a3-merge',
-  pg_temp.pr_event('fix/login-redirect', 903, 160, 'closed', true, '2026-09-26T12:00:00Z'));
+  pg_temp.pr_event('fix/OT-3-login-redirect', 903, 160, 'closed', true, '2026-09-26T12:00:00Z'));
 commit;
 delete from net.http_capture;
 begin;
 set local role service_role;
 -- GitHub's "delete branch after merge", its push twin, and reconciliation.
-select public.apply_github_development_event('a3-del', pg_temp.branch_event('branch_deleted', 'fix/login-redirect'));
-select public.apply_github_development_event('a3-del-push', pg_temp.branch_event('branch_deleted', 'fix/login-redirect'));
+select public.apply_github_development_event('a3-del', pg_temp.branch_event('branch_deleted', 'fix/OT-3-login-redirect'));
+select public.apply_github_development_event('a3-del-push', pg_temp.branch_event('branch_deleted', 'fix/OT-3-login-redirect'));
 select public.apply_github_development_event(null,
-  pg_temp.pr_event('fix/login-redirect', 903, 160, 'closed', true, '2026-09-26T12:00:00Z'));
+  pg_temp.pr_event('fix/OT-3-login-redirect', 903, 160, 'closed', true, '2026-09-26T12:00:00Z'));
 commit;
 
 do $$
@@ -392,22 +397,22 @@ $$;
 begin;
 set local role service_role;
 select public.apply_github_development_event('a4-open',
-  pg_temp.pr_event('feature/password-rules', 904, 170, 'open', false, '2026-09-26T11:00:00Z'));
+  pg_temp.pr_event('feature/OT-4-password-rules', 904, 170, 'open', false, '2026-09-26T11:00:00Z'));
 commit;
 delete from net.http_capture;
 begin;
 set local role service_role;
 select public.apply_github_development_event('a4-close',
-  pg_temp.pr_event('feature/password-rules', 904, 170, 'closed', false, '2026-09-26T12:00:00Z'));
+  pg_temp.pr_event('feature/OT-4-password-rules', 904, 170, 'closed', false, '2026-09-26T12:00:00Z'));
 -- Replayed, reconciled, and an older closed PR from the same branch showing up.
 select public.apply_github_development_event('a4-close',
-  pg_temp.pr_event('feature/password-rules', 904, 170, 'closed', false, '2026-09-26T12:00:00Z'));
+  pg_temp.pr_event('feature/OT-4-password-rules', 904, 170, 'closed', false, '2026-09-26T12:00:00Z'));
 select public.apply_github_development_event(null,
-  pg_temp.pr_event('feature/password-rules', 904, 170, 'closed', false, '2026-09-26T12:00:00Z'));
+  pg_temp.pr_event('feature/OT-4-password-rules', 904, 170, 'closed', false, '2026-09-26T12:00:00Z'));
 select public.apply_github_development_event('a4-other',
-  pg_temp.pr_event('feature/password-rules', 899, 120, 'closed', false, '2026-09-26T12:30:00Z'));
+  pg_temp.pr_event('feature/OT-4-password-rules', 899, 120, 'closed', false, '2026-09-26T12:30:00Z'));
 -- The branch goes too: still the same Needs Attention, nothing new.
-select public.apply_github_development_event('a4-del', pg_temp.branch_event('branch_deleted', 'feature/password-rules'));
+select public.apply_github_development_event('a4-del', pg_temp.branch_event('branch_deleted', 'feature/OT-4-password-rules'));
 commit;
 
 do $$
@@ -445,9 +450,9 @@ $$;
 begin;
 set local role service_role;
 select public.apply_github_development_event('a4-new',
-  pg_temp.pr_event('feature/password-rules', 1000, 171, 'open', false, '2026-09-26T13:00:00Z'));
+  pg_temp.pr_event('feature/OT-4-password-rules', 1000, 171, 'open', false, '2026-09-26T13:00:00Z'));
 select public.apply_github_development_event('a4-new-2',
-  pg_temp.pr_event('feature/password-rules', 1000, 171, 'open', false, '2026-09-26T13:05:00Z'));
+  pg_temp.pr_event('feature/OT-4-password-rules', 1000, 171, 'open', false, '2026-09-26T13:05:00Z'));
 commit;
 
 do $$
@@ -496,11 +501,7 @@ begin
   if exists (select 1 from net.http_capture) then
     raise exception 'losing repository access sent per-task messages';
   end if;
-  -- Nothing GitHub says about A is applied or checked while access is lost.
-  if exists (select 1 from public.list_development_tasks_to_reconcile(100)
-             where workspace_id = pg_temp.tid('ws')) then
-    raise exception 'a workspace without repository access is still reconciled';
-  end if;
+  -- The repository is still asked about, so access given back is noticed.
 
   set local role service_role;
   perform public.apply_github_development_event('add-back', jsonb_build_object(

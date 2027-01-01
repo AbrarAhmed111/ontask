@@ -122,8 +122,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
   update public.workspaces set daily_reports_enabled = false where id = v_ws;
   begin
-    perform public.regenerate_workspace_daily_report(
-      v_ws, v_end, '{"members":[]}'::jsonb, '{"overall_summary":"x"}'::jsonb, '{}'::jsonb
+    perform public.store_regenerated_daily_report(
+      v_owner, v_ws, v_end, '{"members":[]}'::jsonb, '{"overall_summary":"x"}'::jsonb, '{}'::jsonb
     );
     raise exception 'regeneration must be refused while Daily Reports are OFF';
   exception when others then
@@ -135,8 +135,8 @@ begin
   select count(*) into v_count from public.workspace_daily_summaries where workspace_id = v_ws;
   if v_count <> 1 then raise exception 'turning reports OFF must keep the stored report, found %', v_count; end if;
   update public.workspaces set daily_reports_enabled = true where id = v_ws;
-  perform public.regenerate_workspace_daily_report(
-    v_ws, v_end, '{"members":[]}'::jsonb, '{"overall_summary":"Regenerated."}'::jsonb, '{}'::jsonb
+  perform public.store_regenerated_daily_report(
+    v_owner, v_ws, v_end, '{"members":[]}'::jsonb, '{"overall_summary":"Regenerated."}'::jsonb, '{}'::jsonb
   );
   select count(*) into v_count from public.workspace_daily_summaries where workspace_id = v_ws and version = 2;
   if v_count <> 1 then raise exception 'regeneration should work again once reports are ON'; end if;
@@ -151,6 +151,7 @@ begin
     v_base timestamptz := now() - interval '20 hours';
     v_types text;
   begin
+    perform set_config('ontask.skip_assignee_collaborator_sync', 'on', true);
     insert into public.workspace_tasks (workspace_id, created_by, assigned_to, title, planned_seconds, position, status, started_at)
       values (v_ws, v_owner, v_owner, 'Working on OnTask Evolution', 7200, 1000, 'working', now())
       returning id into v_evo;
@@ -163,6 +164,12 @@ begin
     insert into public.workspace_tasks (workspace_id, created_by, assigned_to, title, planned_seconds, position, status, started_at)
       values (v_ws, v_member, v_member, 'Onboarding flow', 3600, 4000, 'working', now())
       returning id into v_rachel_task;
+    perform set_config('ontask.skip_assignee_collaborator_sync', '', true);
+    insert into public.task_collaborators (task_id, workspace_id, user_id, participation_status, started_at, completed_at)
+      select t.id, t.workspace_id, t.assigned_to, t.status,
+        case when t.status = 'working' then now() end, case when t.status = 'completed' then now() end
+      from public.workspace_tasks t where t.workspace_id = v_ws and t.assigned_to is not null
+      on conflict (task_id, user_id) where removed_at is null do nothing;
     -- these two are deleted below; their rows only exist to give the events a task_id
     insert into public.workspace_tasks (workspace_id, created_by, assigned_to, title, planned_seconds, position)
       values (v_ws, v_owner, v_owner, 'Old Experiment', 3600, 5000) returning id into v_gone;
@@ -325,6 +332,8 @@ end $$;
 do $$
 begin
   perform set_config('request.jwt.claims', null, true);
+  -- An account cannot go while it owns a shared workspace.
+  delete from public.workspaces where owner_id in (select id from auth.users where email like '%@dailyreports.test');
   delete from auth.users where email like '%@dailyreports.test';
   raise notice '0042 daily reports setting: all checks passed';
 end $$;

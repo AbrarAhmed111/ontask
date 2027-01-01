@@ -30,6 +30,9 @@ declare
   v_count int;
 begin
   -- Setup test workspace
+  insert into auth.users (id, email) values
+    (v_abrar, 'ideas.abrar@example.com'), (v_iqra, 'ideas.iqra@example.com'),
+    (v_outsider, 'ideas.outsider@example.com');
   insert into public.workspaces (id, name, owner_id)
   values (v_ws, 'Test Workspace', v_abrar);
 
@@ -38,7 +41,10 @@ begin
 
   -- 1. Create an Idea
   insert into public.ideas (id, workspace_id, title, description, type, created_by)
-  values (v_idea_id := gen_random_uuid(), v_ws, 'Calendar Booking System', 'Add booking link', 'important', v_abrar);
+  values (gen_random_uuid(), v_ws, 'Calendar Booking System', 'Add booking link', 'important', v_abrar)
+  returning id into v_idea_id;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_abrar, 'role', 'authenticated')::text, true);
 
   select * into v_idea_row from public.ideas where id = v_idea_id;
   if v_idea_row.status <> 'open' then
@@ -69,7 +75,8 @@ begin
     raise exception 'expected status "in_progress" after linking active task, got %', v_idea_row.status;
   end if;
 
-  -- 5. Complete linked task
+  -- 5. Complete linked task (the timer functions' own flag stands in for them)
+  perform set_config('ontask.timer_write', 'on', true);
   update public.workspace_tasks set status = 'completed' where id = v_task1_id;
 
   select status into v_idea_row.status from public.ideas where id = v_idea_id;

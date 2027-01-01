@@ -138,10 +138,12 @@ begin
 
   -- ── 5. reassigned, keeping BOTH ends of the move ─────────────────────────
   update public.workspace_tasks set assigned_to = v_iqra where id = v_task;
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_task, v_ws, v_abrar, 'reassigned',
       jsonb_build_object('title', 'OnTask Integration to Slack',
         'from_user_id', v_abrar, 'to_user_id', v_iqra));
+  set local role authenticated;
 
   select public.slack_payload_for_task_event(e) into v_payload
     from public.task_events e where e.task_id = v_task and e.event_type = 'reassigned';
@@ -177,9 +179,11 @@ begin
   insert into public.workspace_tasks (workspace_id, created_by, title)
     values (v_ws, v_abrar, 'Old Integration Task') returning id into v_doomed;
   delete from public.workspace_tasks where id = v_doomed;
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_doomed, v_ws, v_abrar, 'deleted',
       jsonb_build_object('title', 'Old Integration Task'));
+  set local role authenticated;
 
   select public.slack_payload_for_task_event(e) into v_payload
     from public.task_events e where e.task_id = v_doomed and e.event_type = 'deleted';
@@ -290,9 +294,11 @@ begin
   -- Assigning an existing task is not the same message as creating one with
   -- an assignee, and unassigning is not a reassignment to nobody.
   update public.workspace_tasks set assigned_to = v_iqra where id = v_task;
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_task, v_ws, v_abrar, 'assigned',
       jsonb_build_object('title', 'OnTask Integration to Slack', 'to_user_id', v_iqra));
+  set local role authenticated;
   select public.slack_payload_for_task_event(e) into v_payload
     from public.task_events e
     where e.task_id = v_task and e.event_type = 'assigned'
@@ -303,9 +309,11 @@ begin
   insert into public.slack_pipeline_capture (step, payload) values ('task assigned', v_payload);
 
   update public.workspace_tasks set assigned_to = null where id = v_task;
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_task, v_ws, v_abrar, 'unassigned',
       jsonb_build_object('title', 'OnTask Integration to Slack', 'from_user_id', v_iqra));
+  set local role authenticated;
   select public.slack_payload_for_task_event(e) into v_payload
     from public.task_events e where e.task_id = v_task and e.event_type = 'unassigned';
   if v_payload->>'previousAssigneeId' is distinct from v_iqra::text then
@@ -686,6 +694,7 @@ Two invitations went out over the same period: one was accepted and one is still
         'tasks_completed', 0, 'tasks_skipped', 0, 'tasks_deleted', 0));
     v_report public.workspace_daily_summaries;
   begin
+    reset role;
     insert into public.workspace_daily_summaries
       (workspace_id, summary_date, report_start, report_end, report_timezone,
        structured_snapshot, narrative, meta, generated_by, generation_status)
@@ -743,4 +752,6 @@ Two invitations went out over the same period: one was accepted and one is still
 end;
 $$;
 
+-- An account cannot go while it owns a shared workspace.
+delete from public.workspaces where owner_id in (select id from auth.users where email like 'slack.ent.%@example.com');
 delete from auth.users where email like 'slack.ent.%@example.com';

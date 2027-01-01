@@ -26,13 +26,13 @@ begin
     workspace_id, installation_id, status, connected_by
   ) values (v_ws, 7, 'repository_required', v_owner);
   insert into public.workspace_github_repositories
-    (workspace_id, repository_id, repository_full_name, repository_url, added_by)
+    (workspace_id, installation_id, repository_id, repository_full_name, repository_url, added_by)
   values
-    (v_ws, 10, 'acme/web', 'https://github.com/acme/web', v_owner);
+    (v_ws, 7, 10, 'acme/web', 'https://github.com/acme/web', v_owner);
   insert into public.workspace_github_repositories
-    (workspace_id, repository_id, repository_full_name, repository_url, added_by, created_at)
+    (workspace_id, installation_id, repository_id, repository_full_name, repository_url, added_by, created_at)
   values
-    (v_ws, 11, 'acme/api', 'https://github.com/acme/api', v_owner, now() + interval '1 second');
+    (v_ws, 7, 11, 'acme/api', 'https://github.com/acme/api', v_owner, now() + interval '1 second');
 
   insert into t_ids values ('owner', v_owner), ('ws', v_ws),
     ('t1', gen_random_uuid()), ('t2', gen_random_uuid());

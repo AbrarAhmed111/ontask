@@ -37,6 +37,10 @@ begin
   insert into public.workspace_github_connections (
     workspace_id, installation_id, repository_id, repository_full_name, status, connected_by
   ) values (v_ws, 11, 22, 'acme/ontask', 'connected', v_owner);
+  insert into public.workspace_github_repositories (
+    workspace_id, installation_id, repository_id, repository_full_name, repository_url, added_by
+  ) values
+    (v_ws, 11, 22, 'acme/ontask', 'https://github.com/acme/ontask', v_owner);
 
   insert into t_ids values ('owner', v_owner), ('owner_b', v_owner_b),
     ('ws', v_ws), ('ws_b', v_ws_b),

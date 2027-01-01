@@ -477,4 +477,6 @@ begin
 end;
 $$;
 
+-- An account cannot go while it owns a shared workspace.
+delete from public.workspaces where owner_id in (select id from auth.users where email like 'blockers.test.%@example.com');
 delete from auth.users where email like 'blockers.test.%@example.com';

@@ -83,4 +83,10 @@ begin
 end;
 $$;
 
+reset role;
+select set_config('request.jwt.claims', '', false);
+delete from public.workspaces where owner_id in
+  (select id from auth.users where email = 'workspace-scope-timer.test@example.com');
+-- An account cannot go while it owns a shared workspace.
+delete from public.workspaces where owner_id in (select id from auth.users where email = 'workspace-scope-timer.test@example.com');
 delete from auth.users where email = 'workspace-scope-timer.test@example.com';

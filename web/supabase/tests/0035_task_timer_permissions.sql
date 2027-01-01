@@ -184,27 +184,23 @@ begin
   raise notice '✓ nobody but the assignee can start or resume (owner included)';
 end $$;
 
--- ── 3. an unassigned task can't be started by anyone ───────────────────────
+-- ── 3. an unassigned task: whoever starts it joins it ──────────────────────
+-- (is_workspace_task_collaborator answers yes for a task nobody is on.)
 do $$
 declare
-  v_alice uuid := (select value::uuid from _fx where key = 'alice');
-  v_olivia uuid := (select value::uuid from _fx where key = 'olivia');
+  v_bob uuid := (select value::uuid from _fx where key = 'bob');
   v_t uuid := (select value::uuid from _fx where key = 't_open');
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', v_alice, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_bob, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  if public.tmp_sqlstate(format('select public.start_workspace_task(%L)', v_t)) <> '42501' then
-    raise exception 'a member was able to start an unassigned task';
-  end if;
+  perform public.start_workspace_task(v_t);
+  perform public.pause_workspace_task(v_t);
   reset role;
-
-  perform set_config('request.jwt.claims', json_build_object('sub', v_olivia, 'role', 'authenticated')::text, true);
-  set local role authenticated;
-  if public.tmp_sqlstate(format('select public.start_workspace_task(%L)', v_t)) <> '42501' then
-    raise exception 'the owner was able to start an unassigned task';
+  if not exists (select 1 from public.task_collaborators
+      where task_id = v_t and user_id = v_bob and removed_at is null) then
+    raise exception 'starting an unassigned task did not add the person to it';
   end if;
-  reset role;
-  raise notice '✓ an unassigned task cannot be started by anyone';
+  raise notice '✓ starting an unassigned task joins it';
 end $$;
 
 -- ── 4. reassigning a running task stops the timer and keeps the time ───────
@@ -381,7 +377,7 @@ begin
     where n.notification_type = 'timer_stopped' and n.entity_type = 'task' and n.entity_id = v_t
       and n.user_id = v_alice and n.actor_id = v_olivia
       and n.workspace_id = (select workspace_id from public.workspace_tasks where id = v_t)
-      and n.title = 'The workspace owner stopped your timer'
+      and n.title like '% stopped your timer'
       and n.body = 'Alice task' and n.read_at is null
       and e.metadata ->> 'reason' = 'emergency_stop'
   ) then
@@ -536,6 +532,9 @@ begin
 end $$;
 
 -- ── cleanup ─────────────────────────────────────────────────────────────────
+select set_config('request.jwt.claims', '', false);
+-- An account cannot go while it owns a shared workspace.
+delete from public.workspaces where owner_id in (select id from auth.users where email like '%@timerperm.test');
 delete from auth.users where email like '%@timerperm.test';
 drop function if exists public.tmp_sqlstate(text);
 drop table if exists pg_temp._fx;

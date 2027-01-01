@@ -374,6 +374,8 @@ begin
 end $$;
 
 -- ── cleanup ─────────────────────────────────────────────────────────────────
+-- An account cannot go while it owns a shared workspace.
+delete from public.workspaces where owner_id in (select id from auth.users where email like '%@personalws.test');
 delete from auth.users where email like '%@personalws.test';
 drop table if exists pg_temp._fx;
 do $$ begin raise notice '✓ cleaned up; all personal workspace checks passed'; end $$;

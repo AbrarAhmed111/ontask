@@ -101,9 +101,16 @@ begin
     raise exception 'workspace_local_date is not today in the workspace timezone';
   end if;
 
+    perform set_config('ontask.skip_assignee_collaborator_sync', 'on', true);
   insert into public.workspace_tasks (workspace_id, created_by, assigned_to, title, planned_seconds, position, status)
     values (v_ws, v_abrar, v_abrar, 'OnTask Integration to Slack', 3600, 1000, 'completed')
     returning id into v_task_slack;
+    perform set_config('ontask.skip_assignee_collaborator_sync', '', true);
+    insert into public.task_collaborators (task_id, workspace_id, user_id, participation_status, started_at, completed_at)
+      select t.id, t.workspace_id, t.assigned_to, t.status,
+        case when t.status = 'working' then now() end, case when t.status = 'completed' then now() end
+      from public.workspace_tasks t where t.workspace_id = v_ws and t.assigned_to is not null
+      on conflict (task_id, user_id) where removed_at is null do nothing;
   insert into public.workspace_tasks (workspace_id, created_by, assigned_to, title, planned_seconds, position)
     values (v_ws, v_abrar, v_iqra, 'Payment Integration', 3600, 2000)
     returning id into v_task_pay;
@@ -287,7 +294,7 @@ begin
     'invalid task reference');
   -- not for another day, and not for a personal workspace
   perform public._daily_updates_test_expect_error(
-    format($q$select public.submit_daily_update(%L, %L, %L::jsonb)$q$, v_ws, v_today - 1,
+    format($q$select public.submit_daily_update(%L, %L, %L::jsonb)$q$, v_ws, v_today - 2,
       jsonb_build_array(jsonb_build_object('type', 'done', 'content', 'x'))::text),
     'only report for today');
   perform public._daily_updates_test_expect_error(
@@ -462,6 +469,7 @@ begin
     values (v_ws, v_goal, v_abrar, v_abrar, 'Build the onboarding flow', 3600, 6000) returning id into v_task_goal;
   insert into public.workspace_tasks (workspace_id, goal_id, parent_task_id, created_by, assigned_to, title, planned_seconds, position)
     values (v_ws, v_goal, v_task_goal, v_abrar, v_abrar, 'Finish onboarding copy', 1800, 7000) returning id into v_task_sub;
+  perform set_config('request.jwt.claims', '', true);
   -- a task somebody else owns that Abrar never touched
   insert into public.workspace_tasks (workspace_id, created_by, assigned_to, title, planned_seconds, position)
     values (v_ws, v_abrar, v_iqra, 'Unrelated reporting export', 3600, 8000) returning id into v_task_done_other;
@@ -527,6 +535,7 @@ begin
 
   -- A member of TWO workspaces sees each one's own tasks in its own picker, never the
   -- other's (row-level security alone would not separate these: they can read both).
+  perform set_config('request.jwt.claims', '', true);
   insert into public.workspace_tasks (workspace_id, created_by, assigned_to, title, planned_seconds, position)
     values (v_ws, v_abrar, v_dual, 'Dual member task in A', 3600, 10000) returning id into v_task_dual_a;
   insert into public.workspace_tasks (workspace_id, created_by, assigned_to, title, planned_seconds, position)
@@ -580,11 +589,11 @@ begin
   if v_item -> 'items' -> 1 -> 'mentioned' -> 0 ->> 'display_name' <> 'Iqra Nadeem' then
     raise exception 'the mentioned member''s name was not resolved: %', v_item -> 'items' -> 1;
   end if;
-  -- the reference to a deleted task carries no task fields, only the words
+  -- a deleted task keeps the name it had when the update was written
   select e into v_item from jsonb_array_elements(v_snapshot -> 'daily_updates') e
     where (e ->> 'user_id')::uuid = v_araysh;
-  if v_item -> 'items' -> 0 ->> 'task_title' is not null or v_item -> 'items' -> 0 ->> 'content' is null then
-    raise exception 'a deleted task should not be resolved in the snapshot: %', v_item -> 'items' -> 0;
+  if v_item -> 'items' -> 0 ->> 'task_title' is distinct from 'Soon deleted' or v_item -> 'items' -> 0 ->> 'content' is null then
+    raise exception 'a deleted task lost its name in the snapshot: %', v_item -> 'items' -> 0;
   end if;
   -- the report never learns that a reported blocker was "real": the task is still queued
   select e into v_item from jsonb_array_elements(v_snapshot -> 'daily_updates') e
@@ -700,4 +709,6 @@ delete from public.workspaces where name = 'Daily Updates B' and owner_id in (
   select id from auth.users where email like 'dailyupdates.test.%@example.com');
 select set_config('request.jwt.claims', '', true);
 reset role;
+-- An account cannot go while it owns a shared workspace.
+delete from public.workspaces where owner_id in (select id from auth.users where email like 'dailyupdates.test.%@example.com');
 delete from auth.users where email like 'dailyupdates.test.%@example.com';

@@ -33,6 +33,10 @@ begin
   insert into public.workspace_github_connections (
     workspace_id, installation_id, repository_id, repository_full_name, status, connected_by
   ) values (v_ws, 11, 22, 'acme/ontask', 'connected', v_owner);
+  insert into public.workspace_github_repositories (
+    workspace_id, installation_id, repository_id, repository_full_name, repository_url, added_by
+  ) values
+    (v_ws, 11, 22, 'acme/ontask', 'https://github.com/acme/ontask', v_owner);
 
   insert into t_ids values ('owner', v_owner), ('member', v_member), ('ws', v_ws),
     ('task', gen_random_uuid()), ('blocked', gen_random_uuid()), ('plain', gen_random_uuid());
@@ -42,10 +46,10 @@ begin
   set local role authenticated;
   perform public.create_development_task((select id from t_ids where name = 'task'), v_ws,
     'Implement Google OAuth', null, null, v_member, 'high', 'feature',
-    'feature/google-oauth-abrar');
+    'feature/OT-1-google-oauth-abrar');
   perform public.create_development_task((select id from t_ids where name = 'blocked'), v_ws,
     'Session handling', null, null, v_member, 'medium', 'feature',
-    'feature/session-handling');
+    'feature/OT-2-session-handling');
   perform public.block_workspace_task((select id from t_ids where name = 'blocked'),
     'waiting on API keys');
   perform public.create_workspace_task_with_collaborators(
@@ -73,17 +77,17 @@ begin;
 set local role service_role;
 select public.apply_github_development_event('d-1', jsonb_build_object(
   'kind', 'branch', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar'));
+  'branch', 'feature/OT-1-google-oauth-abrar'));
 commit;
 begin;
 set local role service_role;
 -- The same delivery again, and a later push to the same branch.
 select public.apply_github_development_event('d-1', jsonb_build_object(
   'kind', 'branch', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar'));
+  'branch', 'feature/OT-1-google-oauth-abrar'));
 select public.apply_github_development_event('d-2', jsonb_build_object(
   'kind', 'branch', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar'));
+  'branch', 'feature/OT-1-google-oauth-abrar'));
 commit;
 
 do $$
@@ -102,7 +106,7 @@ begin
      or v_body->>'entityId' is distinct from v_task::text
      or v_body->>'taskTitle' is distinct from 'Implement Google OAuth'
      or v_body->'development'->>'status' is distinct from 'in_development'
-     or v_body->'development'->>'branch' is distinct from 'feature/google-oauth-abrar'
+     or v_body->'development'->>'branch' is distinct from 'feature/OT-1-google-oauth-abrar'
      or v_body->'development'->>'repository' is distinct from 'acme/ontask'
      or v_body->'development'->>'workType' is distinct from 'feature'
      or v_body->'development'->'prUrl' is distinct from 'null'::jsonb
@@ -118,7 +122,7 @@ begin;
 set local role service_role;
 select public.apply_github_development_event('d-3', jsonb_build_object(
   'kind', 'pull_request', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar', 'pull_request', jsonb_build_object(
+  'branch', 'feature/OT-1-google-oauth-abrar', 'pull_request', jsonb_build_object(
     'id', 900, 'number', 142, 'url', 'https://github.com/acme/ontask/pull/142',
     'title', 'Implement Google OAuth', 'state', 'open', 'merged', false,
     'base_branch', 'main', 'created_at', '2026-09-26T10:00:00Z',
@@ -128,7 +132,7 @@ begin;
 set local role service_role;
 select public.apply_github_development_event('d-4', jsonb_build_object(
   'kind', 'pull_request', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar', 'pull_request', jsonb_build_object(
+  'branch', 'feature/OT-1-google-oauth-abrar', 'pull_request', jsonb_build_object(
     'id', 900, 'number', 142, 'url', 'https://github.com/acme/ontask/pull/142',
     'title', 'Implement Google OAuth', 'state', 'open', 'merged', false,
     'base_branch', 'main', 'created_at', '2026-09-26T10:00:00Z',
@@ -149,7 +153,7 @@ begin
      or v_body->'development'->>'prUrl' is distinct from 'https://github.com/acme/ontask/pull/142'
      or (v_body->'development'->>'prNumber')::int is distinct from 142
      or v_body->'development'->>'prTitle' is distinct from 'Implement Google OAuth'
-     or v_body->'development'->>'branch' is distinct from 'feature/google-oauth-abrar' then
+     or v_body->'development'->>'branch' is distinct from 'feature/OT-1-google-oauth-abrar' then
     raise exception 'unexpected In Review payload: %', v_body;
   end if;
   if (select pr_base_branch from public.task_development where task_id = v_task)
@@ -175,10 +179,10 @@ begin
     values
       (v_task, v_ws, v_member, 'development_branch_detected',
         jsonb_build_object('title', 'Implement Google OAuth',
-          'branch', 'feature/google-oauth-abrar', 'source', 'github')),
+          'branch', 'feature/OT-1-google-oauth-abrar', 'source', 'github')),
       (v_task, v_ws, v_member, 'development_pr_opened',
         jsonb_build_object('title', 'Implement Google OAuth',
-          'branch', 'feature/google-oauth-abrar', 'pr_number', 142,
+          'branch', 'feature/OT-1-google-oauth-abrar', 'pr_number', 142,
           'pr_url', 'https://github.com/acme/ontask/pull/142', 'source', 'github'))
     returning id
   )
@@ -198,7 +202,7 @@ begin;
 set local role service_role;
 select public.apply_github_development_event('d-5', jsonb_build_object(
   'kind', 'pull_request', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar', 'pull_request', jsonb_build_object(
+  'branch', 'feature/OT-1-google-oauth-abrar', 'pull_request', jsonb_build_object(
     'id', 900, 'number', 142, 'url', 'https://github.com/acme/ontask/pull/142',
     'title', 'Implement Google OAuth', 'state', 'closed', 'merged', false,
     'base_branch', 'main', 'created_at', '2026-09-26T10:00:00Z',
@@ -228,7 +232,7 @@ begin;
 set local role service_role;
 select public.apply_github_development_event('d-6', jsonb_build_object(
   'kind', 'pull_request', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar', 'pull_request', jsonb_build_object(
+  'branch', 'feature/OT-1-google-oauth-abrar', 'pull_request', jsonb_build_object(
     'id', 900, 'number', 142, 'url', 'https://github.com/acme/ontask/pull/142',
     'title', 'Implement Google OAuth', 'state', 'open', 'merged', false,
     'base_branch', 'main', 'created_at', '2026-09-26T10:00:00Z',
@@ -253,7 +257,7 @@ begin;
 set local role service_role;
 select public.apply_github_development_event('d-7', jsonb_build_object(
   'kind', 'pull_request', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar', 'pull_request', jsonb_build_object(
+  'branch', 'feature/OT-1-google-oauth-abrar', 'pull_request', jsonb_build_object(
     'id', 900, 'number', 142, 'url', 'https://github.com/acme/ontask/pull/142',
     'title', 'Implement Google OAuth', 'state', 'closed', 'merged', true,
     'base_branch', 'main', 'created_at', '2026-09-26T10:00:00Z',
@@ -265,7 +269,7 @@ set local role service_role;
 -- GitHub sends the merge again.
 select public.apply_github_development_event('d-7b', jsonb_build_object(
   'kind', 'pull_request', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/google-oauth-abrar', 'pull_request', jsonb_build_object(
+  'branch', 'feature/OT-1-google-oauth-abrar', 'pull_request', jsonb_build_object(
     'id', 900, 'number', 142, 'url', 'https://github.com/acme/ontask/pull/142',
     'title', 'Implement Google OAuth', 'state', 'closed', 'merged', true,
     'base_branch', 'main', 'created_at', '2026-09-26T10:00:00Z',
@@ -291,7 +295,7 @@ begin
      or v_body->'development'->>'status' is distinct from 'completed'
      or v_body->'development'->>'baseBranch' is distinct from 'main'
      or v_body->'development'->>'prUrl' is distinct from 'https://github.com/acme/ontask/pull/142'
-     or v_body->'development'->>'branch' is distinct from 'feature/google-oauth-abrar'
+     or v_body->'development'->>'branch' is distinct from 'feature/OT-1-google-oauth-abrar'
      or v_body->'recipientUserIds' is distinct from jsonb_build_array(v_member) then
     raise exception 'unexpected Completed payload: %', v_body;
   end if;
@@ -304,7 +308,7 @@ begin;
 set local role service_role;
 select public.apply_github_development_event('d-8', jsonb_build_object(
   'kind', 'pull_request', 'installation_id', 11, 'repository_id', 22,
-  'branch', 'feature/session-handling', 'pull_request', jsonb_build_object(
+  'branch', 'feature/OT-2-session-handling', 'pull_request', jsonb_build_object(
     'id', 903, 'number', 170, 'url', 'https://github.com/acme/ontask/pull/170',
     'title', 'Sessions', 'state', 'closed', 'merged', true, 'base_branch', 'main',
     'created_at', '2026-09-26T10:00:00Z', 'merged_at', '2026-09-26T17:00:00Z',

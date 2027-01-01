@@ -121,9 +121,11 @@ begin
   -- The app updates the row and logs the event itself (useWorkspaceTaskActions
   -- .updateAssignee), so the test does exactly that.
   update public.workspace_tasks set assigned_to = v_abrar where id = v_task;
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_task, v_ws, v_abrar, 'assigned',
       jsonb_build_object('title', 'Student CRUD API', 'to_user_id', v_abrar));
+  set local role authenticated;
 
   select public.slack_payload_for_task_event(e) into v_payload
     from public.task_events e
@@ -137,10 +139,12 @@ begin
   end if;
 
   update public.workspace_tasks set assigned_to = v_iqra where id = v_task;
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_task, v_ws, v_abrar, 'reassigned',
       jsonb_build_object('title', 'Student CRUD API',
         'from_user_id', v_abrar, 'to_user_id', v_iqra));
+  set local role authenticated;
 
   select public.slack_payload_for_task_event(e) into v_payload
     from public.task_events e where e.task_id = v_task and e.event_type = 'reassigned';
@@ -152,9 +156,11 @@ begin
   end if;
 
   update public.workspace_tasks set assigned_to = null where id = v_task;
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_task, v_ws, v_abrar, 'unassigned',
       jsonb_build_object('title', 'Student CRUD API', 'from_user_id', v_iqra));
+  set local role authenticated;
 
   select public.slack_payload_for_task_event(e) into v_payload
     from public.task_events e where e.task_id = v_task and e.event_type = 'unassigned';
@@ -481,10 +487,14 @@ begin
     json_build_object('sub', v_abrar, 'role', 'authenticated')::text, true);
   set local role authenticated;
 
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_task, v_ws, v_abrar, 'edited', jsonb_build_object('title', 'Student CRUD API'));
+  set local role authenticated;
+  reset role;
   insert into public.task_events (task_id, workspace_id, actor_id, event_type, metadata)
     values (v_task, v_ws, v_abrar, 'progress_changed', jsonb_build_object('title', 'Student CRUD API', 'to', 40));
+  set local role authenticated;
 
   -- 'deleted' USED to belong in the list below. Migration 0048 added task
   -- deletion as a real Slack message (it is one of the things people most
@@ -531,4 +541,6 @@ begin
 end;
 $$;
 
+-- An account cannot go while it owns a shared workspace.
+delete from public.workspaces where owner_id in (select id from auth.users where email like 'slack.cov.%@example.com');
 delete from auth.users where email like 'slack.cov.%@example.com';
