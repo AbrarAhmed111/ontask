@@ -150,10 +150,11 @@ includes:
   tasks nest; ordinary Personal and Shared Workspace tasks stay flat.
 - See a Goal's progress (the share of its tasks that are done), its focused
   time, and how many of its tasks are blocked.
-- Link tasks inside a Goal with dependencies: a task can wait on one or more
-  others and becomes ready once every one of them is completed or skipped.
-  Blocked and ready states are derived from the tasks themselves, and the model
-  is deliberately simple — no Gantt charts or critical-path tooling.
+- Link tasks with dependencies, inside a Goal or across Goals: a task can wait
+  on one or more others and becomes ready once every one of them is completed or
+  skipped. Blocked and ready states are derived from the tasks themselves. A
+  task's details show what comes before and after it, and which of those will be
+  late because something before them is.
 - Keep time tracking, task progress, and Goal progress as separate measurements.
 
 ### Focused Time
@@ -324,8 +325,14 @@ plan. It is set in the add/edit form and shown on the task's card.
   with your events. Drag a task onto the timeline, or across empty time, to set
   time aside. A time block never starts a timer or changes a due date, and only
   you can see it.
-- **My Work** (Personal Workspace) lists every open task you are on in all your
-  workspaces, grouped by due date, workspace or priority.
+- **All my tasks**, the second tab of Today, lists every open task you are on in
+  all your workspaces, grouped by due date, workspace or priority.
+- **Tasks** shows a workspace's tasks as a board, a list, a calendar, a timeline
+  or a workload. In the list, choose many tasks and change their due date,
+  priority or person, finish or delete them together. The timeline draws each
+  task from its start to its due date; drag a bar to move it. The workload says
+  how much planned time each person has left. Timeline and workload are for wide
+  screens.
 - **Private notes** — a second tab, "Only you", in a task's notes, and loose
   notes on Today. Nobody else can read them, the workspace owner included, and
   they never reach activity, reports, Slack or the AI.
@@ -334,8 +341,9 @@ plan. It is set in the add/edit form and shown on the task's card.
   progress; a due date becomes a number of days. Its creator, the Owner, Admins
   and Members allowed to manage templates can rename or delete it.
 - **Ctrl+K** (Command+K on a Mac), or the search button, finds tasks, Goals,
-  events, ideas and pages by name in all your workspaces, adds a task to the
-  workspace you pick, and switches workspace.
+  events, ideas and pages by name in all your workspaces, and people, files and
+  the text of notes and messages. It also adds a task to the workspace you pick
+  and switches workspace.
 
 Dragging also works by touch and by keyboard.
 
@@ -362,6 +370,10 @@ health (on track, at risk, off track) and its own page.
 A client is never a row in `workspace_members`, so every other rule keeps
 refusing them; they read through one database function
 ([`20261227120000_projects.sql`](supabase/migrations/20261227120000_projects.sql)).
+
+The team can ask a project's clients to approve something. A client approves it
+or says what has to change; the first answer counts and stays on the page. Each
+project also has a conversation for the team, opened from its page.
 
 ### Messages
 
@@ -772,7 +784,7 @@ include:
 - Habit tracking or streaks
 - Productivity scores or rankings of people
 - Budgets, invoices or billing
-- Gantt charts, dependency graphs, or critical-path planning
+- Critical-path planning or resource levelling
 - Public/social features beyond invited workspace members and clients
 - Changes made while offline and sent later
 
@@ -1049,12 +1061,16 @@ npm run start     # Serve the production build
 npm run lint      # Run ESLint with the repository configuration
 npm run format    # Format project files with Prettier
 npm test          # Run the Vitest suite
+npm run test:db   # Rebuild the database from its migrations and run its SQL tests
+npm run test:e2e  # Walk through whole journeys in a real browser
 ```
 
 The AI service has its own tests (`uv run pytest` in [`ontask-llm`](../llm)).
 The database rules — timers, Personal Workspaces, Daily Reports (including the
-On/Off setting), blockers — have SQL tests in [`supabase/tests`](supabase/tests)
-to run against a scratch Supabase project.
+On/Off setting), blockers — have SQL tests in
+[`supabase/tests`](supabase/tests). They and the browser tests in [`e2e`](e2e)
+need no Supabase project and no Docker. GitHub runs all of them on every pull
+request and on `main`.
 
 ## Local Data
 
