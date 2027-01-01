@@ -10,6 +10,7 @@ import {
 import { EditWorkspaceModal } from '@/components/workspaces/EditWorkspaceModal'
 import { GoogleAccountCard } from '@/components/settings/GoogleAccountCard'
 import { LabelsCard } from '@/components/settings/LabelsCard'
+import { LeaveOrDeleteCard } from '@/components/settings/LeaveOrDeleteCard'
 import { TeamPermissionsCard } from '@/components/settings/TeamPermissionsCard'
 import { TransferOwnershipCard } from '@/components/settings/TransferOwnershipCard'
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard'
@@ -18,6 +19,7 @@ import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailConte
 import { useTour } from '@/components/tour/TourProvider'
 import { useGoogleStatus } from '@/hooks/useGoogle'
 import { useSettings } from '@/hooks/useSettings'
+import { deleteWorkspace } from '@/lib/deleteWorkspace'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { TOURS, tourIdForWorkspace } from '@/lib/tour/definitions'
 import { PERSONAL_WORKSPACE_PATH, workspacePath } from '@/lib/workspaces'
@@ -52,6 +54,7 @@ export function WorkspaceSettingsClient() {
     workspace,
     members,
     ready,
+    role,
     isOwner,
     isAdmin,
     can,
@@ -59,6 +62,7 @@ export function WorkspaceSettingsClient() {
     updateWorkspace,
     setMemberPermissions,
     transferOwnership,
+    removeMember,
     user,
   } = useWorkspaceDetail()
   const { settings, ready: settingsReady, updateSettings } = useSettings()
@@ -158,6 +162,22 @@ export function WorkspaceSettingsClient() {
     if (result.success) showSuccessToast('Events settings saved.')
   }
 
+  const handleLeave = async () => {
+    const result = await removeMember(user.id)
+    if (result.success) openPage('/workspaces')
+    else showErrorToast(result.error || 'Failed to leave workspace.')
+  }
+
+  const handleDelete = async () => {
+    if (!workspace) return { success: false, error: 'Not loaded.' }
+    const result = await deleteWorkspace(workspace.id, user.id)
+    if (result.success) {
+      showSuccessToast(`${workspace.name} was deleted.`)
+      openPage('/workspaces')
+    }
+    return result
+  }
+
   // The tour points at the Overview, so replaying it means going there: the
   // request outlives this page and the Overview starts it once it has loaded.
   const tour = TOURS[tourIdForWorkspace(isPersonal ? 'personal' : 'shared')]
@@ -231,6 +251,20 @@ export function WorkspaceSettingsClient() {
               userId={user.id}
               isPersonal={isPersonal}
               canManage={can('manage_library')}
+            />
+          )
+        }
+        leaveOrDelete={
+          // Not before the server has said who this is here.
+          workspace &&
+          role &&
+          !isPersonal && (
+            <LeaveOrDeleteCard
+              name={workspace.name}
+              isOwner={isOwner}
+              onLeave={handleLeave}
+              onHandOver={() => showTabInUrl('team-settings')}
+              onDelete={handleDelete}
             />
           )
         }

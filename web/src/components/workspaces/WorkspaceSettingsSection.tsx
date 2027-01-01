@@ -101,6 +101,7 @@ export function WorkspaceSettingsSection({
   google,
   notifications,
   labels,
+  leaveOrDelete,
   teamAccess,
   guidance,
   activeTab = 'workspace-settings',
@@ -148,6 +149,8 @@ export function WorkspaceSettingsSection({
   notifications?: ReactNode
   // The workspace's task labels, shown under its details.
   labels?: ReactNode
+  // Leaving or deleting the workspace, last on the same tab.
+  leaveOrDelete?: ReactNode
   // What Members may do, and handing the workspace over; shared workspaces
   // only. Omit to leave the tab out (the database has no roles yet).
   teamAccess?: ReactNode
@@ -310,6 +313,7 @@ export function WorkspaceSettingsSection({
       {selectedTab === 'workspace-settings' && labels && (
         <div className="mt-6">{labels}</div>
       )}
+      {selectedTab === 'workspace-settings' && leaveOrDelete}
 
       {selectedTab === 'team-settings' && teamAccess}
 

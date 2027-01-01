@@ -158,6 +158,14 @@ describe('WorkspaceSettingsSection', () => {
     expect(html).not.toContain('Timezone')
   })
 
+  it('offers leaving or deleting on the Workspace tab only', () => {
+    const leaveOrDelete = <p>leave or delete</p>
+    expect(render({ leaveOrDelete })).toContain('leave or delete')
+    expect(
+      render({ leaveOrDelete, activeTab: 'preferences-settings' }),
+    ).not.toContain('leave or delete')
+  })
+
   it('surfaces a save error inside the details card', () => {
     expect(render({ error: 'Could not save' })).toContain('Could not save')
   })

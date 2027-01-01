@@ -8,6 +8,7 @@ import { WorkspaceActivitySection } from '@/components/workspaces/WorkspaceActiv
 import { MemberAvailabilityModal } from '@/components/workspaces/MemberAvailabilityModal'
 import { AccessModal } from '@/components/members/AccessModal'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { LeaveWorkspaceModal } from '@/components/workspaces/LeaveWorkspaceModal'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useWorkspaceActivity } from '@/hooks/useWorkspaceActivity'
 import { useLatestLiveComments } from '@/hooks/useLatestLiveComments'
@@ -218,10 +219,7 @@ export function WorkspaceMembersClient() {
         />
       )}
       {pendingAction?.type === 'leave' && (
-        <ConfirmModal
-          title="Leave this workspace?"
-          message="You'll lose access to its tasks and activity. Somebody there can invite you back later."
-          confirmLabel="Leave workspace"
+        <LeaveWorkspaceModal
           onConfirm={confirmLeave}
           onClose={() => setPendingAction(null)}
         />
