@@ -13,6 +13,7 @@ vi.mock('@/lib/email/mailer', () => ({
 
 import { POST } from './route'
 
+let mayAsk = true
 type Account = { id: string; email: string; recovery_sent_at?: string }
 const ALICE: Account = { id: 'user-a', email: 'alice@example.com' }
 
@@ -21,7 +22,9 @@ function fakeSupabase(accounts: Account[]) {
     data: { properties: { hashed_token: 'hash-1' } },
     error: null,
   }))
+  const rpc = vi.fn(async () => ({ data: mayAsk, error: null }))
   const client = {
+    rpc,
     from: () => ({
       select: () => ({
         eq: (_column: string, email: string) => ({
@@ -45,7 +48,7 @@ function fakeSupabase(accounts: Account[]) {
     },
   }
   createServiceRoleClient.mockReturnValue(client)
-  return { generateLink }
+  return { generateLink, rpc }
 }
 
 // Runs the request to the end without really waiting for its minimum duration.
@@ -63,6 +66,7 @@ async function post(body: unknown, headers: Record<string, string> = {}) {
 }
 
 beforeEach(() => {
+  mayAsk = true
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-25T10:00:00Z'))
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -77,6 +81,19 @@ afterEach(() => {
 })
 
 describe('POST /api/auth/password-reset', () => {
+  it('stops one place on the internet from asking without end', async () => {
+    const { generateLink, rpc } = fakeSupabase([ALICE])
+    mayAsk = false
+    const { status } = await post(
+      { email: ALICE.email },
+      { 'x-real-ip': '203.0.113.9' },
+    )
+    expect(status).toBe(429)
+    expect(generateLink).not.toHaveBeenCalled()
+    // Counted without keeping the address itself.
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain('203.0.113.9')
+  })
+
   it('emails a link that carries its own token, so any browser can use it', async () => {
     const { generateLink } = fakeSupabase([ALICE])
 

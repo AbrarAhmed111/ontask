@@ -3,6 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { AlertTriangle } from 'lucide-react'
+import { reportError } from '@/lib/errors/reportError'
 
 export default function Error({
   error,
@@ -12,8 +13,8 @@ export default function Error({
   reset: () => void
 }) {
   React.useEffect(() => {
-    // Log the error to an error reporting service
     console.error(error)
+    reportError(error)
   }, [error])
 
   return (

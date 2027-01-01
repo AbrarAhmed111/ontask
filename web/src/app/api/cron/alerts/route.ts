@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { sendEmailAlerts, sendPushAlerts } from '@/lib/alerts/sendAlerts'
+import { sendErrorAlerts } from '@/lib/errors/appErrors'
 import { createServiceRoleClient } from '@/lib/supabase/service'
 
 // Sends the push and email alerts that are due. Called by the database, never by
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
     sendPushAlerts(service, origin, deadline),
     sendEmailAlerts(service, origin, deadline),
   ])
+  await sendErrorAlerts(service).catch(error =>
+    console.error('[alerts] the email about errors failed:', error),
+  )
   for (const result of [push, email])
     if (result.status === 'rejected')
       console.error('[alerts] sending failed:', result.reason)

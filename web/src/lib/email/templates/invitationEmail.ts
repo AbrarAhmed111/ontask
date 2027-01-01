@@ -81,13 +81,13 @@ export function buildInvitationEmail({
           </tr>
           <tr>
             <td style="padding: 36px 40px 8px;">
-              <p style="margin: 0 0 10px; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #e17d5c;">
+              <p style="margin: 0 0 10px; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #b4482a;">
                 You&rsquo;ve been invited
               </p>
               <h1 style="margin: 0 0 16px; font-family: Arial, Helvetica, sans-serif; font-size: 24px; line-height: 32px; font-weight: 800; color: #18221f;">
                 ${projectName ? 'Follow' : 'Join'} &ldquo;${safeInvitedTo}&rdquo; on OnTask
               </h1>
-              <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; color: #78827c;">
+              <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; color: #626c66;">
                 <strong style="color: #18221f;">${safeInviterName}</strong> ${
                   projectName
                     ? `invited you to follow this project by ${escapeHtml(workspaceName)}: its progress, its updates and what the team shares with you.`
@@ -115,13 +115,13 @@ export function buildInvitationEmail({
           </tr>
           <tr>
             <td style="padding: 0 40px 36px; border-top: 1px solid #dfe4dc; padding-top: 20px;">
-              <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 19px; color: #78827c;">
+              <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 19px; color: #626c66;">
                 Sign in with <strong style="color: #18221f;">${safeInvitedEmail}</strong> to see this invitation on your Workspaces page. This invitation expires in 14 days. If you weren&rsquo;t expecting this, you can safely ignore this email.
               </p>
             </td>
           </tr>
         </table>
-        <p style="margin: 20px 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #78827c;">
+        <p style="margin: 20px 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #626c66;">
           Sent by OnTask &middot; Focused work, without the noise.
         </p>
       </td>

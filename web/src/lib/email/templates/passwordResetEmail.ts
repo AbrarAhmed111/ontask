@@ -28,7 +28,7 @@ export function buildPasswordResetEmail({ resetUrl }: { resetUrl: string }) {
               <h1 style="margin: 0 0 16px; ${font} font-size: 24px; line-height: 32px; font-weight: 800; color: #18221f;">
                 Reset your password
               </h1>
-              <p style="margin: 0; ${font} font-size: 14px; line-height: 22px; color: #78827c;">
+              <p style="margin: 0; ${font} font-size: 14px; line-height: 22px; color: #626c66;">
                 Someone asked to reset the password of your OnTask account. If it was you, choose a new one here.
               </p>
             </td>
@@ -48,7 +48,7 @@ export function buildPasswordResetEmail({ resetUrl }: { resetUrl: string }) {
           </tr>
           <tr>
             <td style="padding: 20px 40px 36px; border-top: 1px solid #dfe4dc;">
-              <p style="margin: 0; ${font} font-size: 12px; line-height: 19px; color: #78827c;">
+              <p style="margin: 0; ${font} font-size: 12px; line-height: 19px; color: #626c66;">
                 The link works once and expires after an hour. If you didn&rsquo;t ask for it, ignore this email: your password stays the same.
               </p>
             </td>

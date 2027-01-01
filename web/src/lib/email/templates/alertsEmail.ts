@@ -59,7 +59,7 @@ export function buildAlertsEmail({
               <a href="${escapeHtml(item.url)}" style="display: block; padding: 16px 0; border-top: 1px solid #dfe4dc; text-decoration: none;">
                 <span style="display: block; ${font} font-size: 14px; line-height: 21px; font-weight: 700; color: #18221f;">${escapeHtml(item.title)}</span>
                 ${item.body ? `<span style="display: block; ${font} font-size: 13px; line-height: 20px; color: #18221f;">${escapeHtml(item.body).replace(/\n/g, '<br />')}</span>` : ''}
-                <span style="display: block; ${font} font-size: 12px; line-height: 20px; color: #78827c;">${escapeHtml(item.where)}</span>
+                <span style="display: block; ${font} font-size: 12px; line-height: 20px; color: #626c66;">${escapeHtml(item.where)}</span>
               </a>
             </td>
           </tr>`,
@@ -93,7 +93,7 @@ export function buildAlertsEmail({
           </tr>${rows}
           <tr>
             <td style="padding: 20px 40px 32px; border-top: 1px solid #dfe4dc;">
-              <p style="margin: 0; ${font} font-size: 12px; line-height: 19px; color: #78827c;">
+              <p style="margin: 0; ${font} font-size: 12px; line-height: 19px; color: #626c66;">
                 ${more > 0 ? `And ${more} more in OnTask. ` : ''}You get this email because you had not read ${items.length === 1 ? 'it' : 'them'} in OnTask yet.
                 <a href="${escapeHtml(settingsUrl)}" style="color: #375b4b;">Choose what you get by email</a>
               </p>

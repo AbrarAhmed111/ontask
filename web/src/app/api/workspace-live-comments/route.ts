@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { refuseAiUse } from '@/lib/ai/limits'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceRoleClient } from '@/lib/supabase/service'
 import { fetchLiveComments } from '@/lib/ai/commentaryService'
@@ -229,7 +230,9 @@ export async function POST(request: Request) {
 
   const tod = timeOfDay(new Date(now), workspace.timezone || 'UTC')
   const generated =
-    workspace.ai_enabled === false
+    workspace.ai_enabled === false ||
+    // Over the limit the written lines below do.
+    (await refuseAiUse(supabase, workspaceId, 'live'))
       ? null
       : await fetchLiveComments({
           workspace_name: workspace.name,

@@ -12,7 +12,7 @@ export default function NotFound() {
           <Compass size={30} aria-hidden />
         </div>
 
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-coral">
+        <p className="mb-2 text-tiny font-semibold uppercase tracking-[0.2em] text-coral">
           Error 404
         </p>
 

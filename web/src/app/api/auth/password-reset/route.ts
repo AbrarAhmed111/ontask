@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { sendMail, verifyMailer } from '@/lib/email/mailer'
 import { buildPasswordResetEmail } from '@/lib/email/templates/passwordResetEmail'
+import { mayRequest } from '@/lib/requestLimit'
 import { createServiceRoleClient } from '@/lib/supabase/service'
 
 // Emails a password reset link.
@@ -16,6 +17,8 @@ import { createServiceRoleClient } from '@/lib/supabase/service'
 
 const COOLDOWN_MS = 60_000
 const MIN_RESPONSE_MS = 3_000
+// For one address on the internet, whatever email addresses it names.
+const MOST_PER_HOUR = 10
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // In production the address comes from the configuration only. Taken from the
@@ -84,6 +87,20 @@ export async function POST(request: Request) {
       { status: 503 },
     )
   }
+
+  if (
+    !(await mayRequest(
+      supabase,
+      request,
+      'password-reset',
+      MOST_PER_HOUR,
+      3600,
+    ))
+  )
+    return NextResponse.json(
+      { error: 'Too many tries from here. Try again in an hour.' },
+      { status: 429 },
+    )
 
   await Promise.all([
     sendResetLink(supabase, email, origin).catch(error =>

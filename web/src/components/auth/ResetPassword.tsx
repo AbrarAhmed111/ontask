@@ -72,7 +72,7 @@ export function ResetPassword({ tokenHash }: { tokenHash: string | null }) {
   return (
     <main className="grid min-h-screen place-items-center bg-page px-4 py-10 text-ink">
       <section className="w-full max-w-md rounded-2xl border border-line bg-panel p-6 shadow-sm">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-coral">
+        <p className="mb-2 text-tiny font-semibold uppercase tracking-[0.18em] text-coral">
           Reset password
         </p>
         <h1 className="mb-6 text-xl font-bold tracking-tight">
