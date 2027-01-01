@@ -68,7 +68,7 @@ function WorkspacePill({
   return (
     <span
       style={{ backgroundColor: theme.soft, color: theme.strong }}
-      className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+      className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-tiny font-bold"
     >
       <WorkspaceIcon type={notification.workspaceType} size={10} />
       <span className="truncate">{notification.workspaceName}</span>
@@ -148,7 +148,7 @@ function NotificationItem({
                     {showWorkspace && (
                       <WorkspacePill notification={notification} />
                     )}
-                    <p className="shrink-0 text-[10px] text-muted">
+                    <p className="shrink-0 text-tiny text-muted">
                       {timeAgo(notification.createdAt)}
                     </p>
                   </div>
@@ -267,7 +267,7 @@ export function NotificationPanel({
                 role="tab"
                 aria-selected={filter === option}
                 onClick={() => setFilter(option)}
-                className={`rounded px-2 py-0.5 text-[10px] font-semibold transition ${
+                className={`rounded px-2 py-0.5 text-tiny font-semibold transition ${
                   filter === option
                     ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
                     : 'text-muted hover:text-ink'
@@ -284,7 +284,7 @@ export function NotificationPanel({
           <button
             type="button"
             onClick={onMarkAllRead}
-            className="flex items-center gap-1 text-[10px] font-semibold text-muted transition hover:text-ink"
+            className="flex items-center gap-1 text-tiny font-semibold text-muted transition hover:text-ink"
           >
             <CheckCheck size={12} /> Mark all read
           </button>
@@ -316,13 +316,13 @@ export function NotificationPanel({
                 <div className="sticky top-0 z-10 flex items-center gap-1.5 border-b border-line/70 bg-slate-50 px-3.5 py-1.5">
                   <span
                     style={{ color: theme.strong }}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em]"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-tiny font-bold uppercase tracking-[0.12em]"
                   >
                     <WorkspaceIcon type={group.type} size={11} />
                     <span className="truncate">{group.name}</span>
                   </span>
                   {group.unreadCount > 0 && (
-                    <span className="shrink-0 font-mono text-[9px] font-bold text-muted">
+                    <span className="shrink-0 font-mono text-tiny font-bold text-muted">
                       {group.unreadCount} new
                     </span>
                   )}
@@ -341,7 +341,7 @@ export function NotificationPanel({
         ) : (
           groupNotificationsByDay(shown).map(group => (
             <section key={group.label} aria-label={group.label}>
-              <p className="sticky top-0 z-10 border-b border-line/70 bg-slate-50 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+              <p className="sticky top-0 z-10 border-b border-line/70 bg-slate-50 px-3.5 py-1.5 text-tiny font-bold uppercase tracking-[0.12em] text-muted">
                 {group.label}
               </p>
               <ItemList

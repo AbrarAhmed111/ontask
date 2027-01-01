@@ -399,7 +399,7 @@ export function MessageComposer({
               {suggestion.kind === 'person' ? (
                 <PersonFace
                   person={suggestion.person}
-                  className="h-6 w-6 text-[9px]"
+                  className="h-6 w-6 text-tiny"
                 />
               ) : suggestion.kind === 'emoji' ? (
                 <span className="grid h-6 w-6 place-items-center text-base leading-none">
@@ -583,7 +583,7 @@ export function MessageComposer({
             </button>
             <span className="flex-1" />
             {draft.text.length > MAX_MESSAGE - 200 && (
-              <span className="px-1 text-[10px] tabular-nums text-muted">
+              <span className="px-1 text-tiny tabular-nums text-muted">
                 {MAX_MESSAGE - draft.text.length}
               </span>
             )}

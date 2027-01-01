@@ -3,7 +3,7 @@ import { HEALTH_LABELS, STATUS_LABELS } from '@/lib/projects/projects'
 import type { ProjectHealth, ProjectStatus } from '@/types/workspace'
 
 const BADGE =
-  'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold'
+  'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-tiny font-bold'
 
 const STATUS_STYLE: Record<ProjectStatus, string> = {
   planned: 'bg-slate-100 text-muted',
@@ -41,9 +41,9 @@ export function PrivateBadge() {
   return (
     <span
       className={`${BADGE} bg-slate-100 text-muted`}
-      title="Only its people, the Owner and Admins see it"
+      title="Only its people, the Owner and Admins see this page. Its tasks are visible to everybody in the workspace."
     >
-      <Lock size={10} aria-hidden /> Private
+      <Lock size={10} aria-hidden /> Hidden page
     </span>
   )
 }

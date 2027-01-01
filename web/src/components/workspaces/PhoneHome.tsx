@@ -4,7 +4,6 @@ import { ReactNode, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronRight, Pause } from 'lucide-react'
-import { BlockedNowPanel } from '@/components/blockers/BlockedNowPanel'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
 import { personName } from '@/components/planning/PeopleOnTask'
 import { TimerButton } from '@/components/planning/PhoneBoard'
@@ -14,11 +13,14 @@ import { PersonButton } from '@/components/profile/ProfileContext'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { Avatar } from '@/components/ui/Avatar'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { FirstSteps } from '@/components/workspaces/FirstSteps'
+import { NeedsAttention } from '@/components/workspaces/NeedsAttention'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useOptionalWorkspaceBlockers } from '@/components/workspaces/WorkspaceBlockersContext'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useBoardTasks } from '@/hooks/useBoardTasks'
 import { canEditTask } from '@/lib/access'
+import { needsAttention, workOf } from '@/lib/planning/attention'
 import { phoneHome } from '@/lib/planning/phoneHome'
 import { timerButton } from '@/lib/planning/board'
 import { formatPlanned, formatTime } from '@/lib/time'
@@ -66,7 +68,7 @@ export function PhoneHome({ goals }: { goals: Goal[] }) {
   }, [error, clearError])
 
   const details = useTaskDetails(board, goals)
-  const { running, mine, others, blocked } = phoneHome(
+  const { running, mine, others } = phoneHome(
     board.tasks,
     goals,
     user?.id,
@@ -87,6 +89,7 @@ export function PhoneHome({ goals }: { goals: Goal[] }) {
   return (
     <TaskBlockerActionsContext.Provider value={board.blockerActions}>
       <div className="space-y-7">
+        <FirstSteps tasks={board.tasks} goals={goals} />
         {running.map(task => (
           <FocusCard
             key={task.id}
@@ -222,13 +225,23 @@ export function PhoneHome({ goals }: { goals: Goal[] }) {
           </section>
         )}
 
-        <BlockedNowPanel
-          items={blocked.flatMap(task => {
-            const blocker = blockers?.blockerForTask(task.id)
-            return blocker ? [{ task, goalName: goalName(task), blocker }] : []
-          })}
+        <NeedsAttention
+          items={needsAttention(
+            workOf(board.tasks, goals),
+            board.tasks,
+            board.dependencies,
+            {
+              timeZone: workspace?.timezone ?? 'UTC',
+              now: board.now,
+              isPersonal,
+            },
+          )}
+          nameOfTask={id => board.byId.get(id)?.name}
+          goalName={id => goals.find(goal => goal.id === id)?.name}
+          blockerFor={id => blockers?.blockerForTask(id) ?? undefined}
           members={members}
           isPersonal={isPersonal}
+          onOpen={details.open}
         />
       </div>
       {details.dialogs}

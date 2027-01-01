@@ -191,7 +191,7 @@ function Day({
         >
           {Number(day.slice(8))}
         </span>
-        <span className="text-[10px] font-semibold text-muted sm:hidden">
+        <span className="text-tiny font-semibold text-muted sm:hidden">
           {dayName(day)}
         </span>
         <button
@@ -210,7 +210,7 @@ function Day({
           <button
             type="button"
             onClick={onExpand}
-            className="rounded-md px-1.5 py-0.5 text-left text-[10px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
+            className="rounded-md px-1.5 py-0.5 text-left text-tiny font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
           >
             {hidden} more
           </button>
@@ -395,7 +395,7 @@ export function TaskCalendar({
             {days.slice(0, 7).map(d => (
               <span
                 key={d}
-                className="px-2 py-2 text-[10px] font-bold uppercase tracking-[0.08em] text-muted"
+                className="px-2 py-2 text-tiny font-bold uppercase tracking-[0.08em] text-muted"
               >
                 {dayName(d)}
               </span>

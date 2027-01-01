@@ -12,7 +12,7 @@ export function MessageStatus({
   seenBy: ConversationPerson[]
 }) {
   return (
-    <p className="flex items-center justify-end gap-1.5 px-4 pt-1 text-[10px] text-muted">
+    <p className="flex items-center justify-end gap-1.5 px-4 pt-1 text-tiny text-muted">
       <span aria-hidden className="flex -space-x-1">
         {seenBy.slice(0, FACES).map(person => (
           <Avatar

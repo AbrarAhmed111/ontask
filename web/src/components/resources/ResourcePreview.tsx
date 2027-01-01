@@ -220,7 +220,7 @@ function VisualFrame({
     >
       {children}
       <span
-        className={`absolute bottom-2 right-2 rounded px-1.5 py-1 text-[9px] font-bold leading-none tracking-wide text-white shadow-sm ${solid}`}
+        className={`absolute bottom-2 right-2 rounded px-1.5 py-1 text-tiny font-bold leading-none tracking-wide text-white shadow-sm ${solid}`}
       >
         {label}
       </span>

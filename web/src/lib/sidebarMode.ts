@@ -11,12 +11,18 @@ import { useSyncExternalStore } from 'react'
 export type SidebarMode = 'expanded' | 'collapsed' | 'hover'
 
 const SIDEBAR_KEY = 'ontask-sidebar-v1'
-const DEFAULT_SIDEBAR_MODE: SidebarMode = 'collapsed'
+// Names beside the icons, until the person chooses otherwise. On a narrow window
+// they would take too much of the page.
+const WIDE_ENOUGH = 1024
+const defaultMode = (): SidebarMode =>
+  typeof window !== 'undefined' && window.innerWidth < WIDE_ENOUGH
+    ? 'collapsed'
+    : 'expanded'
 
 function parseSidebarMode(value: string | null): SidebarMode {
   return value === 'expanded' || value === 'collapsed' || value === 'hover'
     ? value
-    : DEFAULT_SIDEBAR_MODE
+    : defaultMode()
 }
 
 // The choice made on this page. Kept besides localStorage so the control still
@@ -29,7 +35,7 @@ export function getSidebarMode(): SidebarMode {
   try {
     return parseSidebarMode(window.localStorage.getItem(SIDEBAR_KEY))
   } catch {
-    return DEFAULT_SIDEBAR_MODE
+    return defaultMode()
   }
 }
 
@@ -63,6 +69,6 @@ export function useSidebarMode(): SidebarMode {
   return useSyncExternalStore(
     subscribeToSidebarMode,
     getSidebarMode,
-    () => DEFAULT_SIDEBAR_MODE,
+    defaultMode,
   )
 }

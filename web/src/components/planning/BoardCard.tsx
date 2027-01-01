@@ -62,7 +62,7 @@ export function CardBody({
       <div className="flex items-start gap-1.5">
         <div className="min-w-0 flex-1">
           {path && (
-            <p title={path} className="truncate text-[10px] text-muted">
+            <p title={path} className="truncate text-tiny text-muted">
               {path}
             </p>
           )}
@@ -78,12 +78,12 @@ export function CardBody({
           now={now}
         />
         {card.blockedReason && (
-          <p className="line-clamp-2 rounded-md bg-coral/5 px-2 py-1 text-[10px] font-semibold text-coral">
+          <p className="line-clamp-2 rounded-md bg-coral/5 px-2 py-1 text-tiny font-semibold text-coral">
             {card.blockedReason}
           </p>
         )}
         {card.waitingOn.length > 0 && !over && (
-          <p className="flex items-start gap-1 text-[10px] font-semibold text-coral">
+          <p className="flex items-start gap-1 text-tiny font-semibold text-coral">
             <Link2 size={11} className="mt-px shrink-0" aria-hidden />
             <span className="line-clamp-2">
               Waiting on {nameList(card.waitingOn)}
@@ -91,7 +91,7 @@ export function CardBody({
           </p>
         )}
         {card.subtasks > 0 && (
-          <p className="flex items-center gap-1 text-[10px] font-semibold text-muted">
+          <p className="flex items-center gap-1 text-tiny font-semibold text-muted">
             <ListTree size={11} aria-hidden />
             {card.subtasks - card.openSubtasks} of {card.subtasks} subtasks done
           </p>
@@ -103,7 +103,7 @@ export function CardBody({
             ) : (
               <PeopleOnTask task={task} members={members} />
             )}
-            <span className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[10px] tabular-nums text-muted">
+            <span className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-tiny tabular-nums text-muted">
               {task.status === 'skipped' && 'Skipped'}
               {liveSeconds !== null && (
                 <span

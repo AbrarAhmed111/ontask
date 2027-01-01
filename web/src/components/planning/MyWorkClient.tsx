@@ -2,6 +2,7 @@
 
 import { ReactNode, useMemo } from 'react'
 import { CirclePlus, DatabaseZap } from 'lucide-react'
+import { DayTabs } from '@/components/planning/DayTabs'
 import { MyTaskRow, WorkspaceName } from '@/components/planning/MyTaskRow'
 import { useMyTasks } from '@/components/planning/useMyTasks'
 import { Button } from '@/components/ui/Button'
@@ -159,8 +160,9 @@ function MyWorkLists({ mine }: { mine: ReturnType<typeof useMyTasks> }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 className="phone-title text-lg font-bold tracking-tight text-ink">
-            My Work
+            All my tasks
           </h2>
+          <DayTabs current="my-work" />
           <SegmentedControl
             label="Group by"
             options={GROUPINGS}

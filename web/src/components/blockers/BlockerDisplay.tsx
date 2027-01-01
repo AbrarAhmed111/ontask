@@ -59,9 +59,7 @@ export function BlockerDisplay({
 
       {mentioned.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-semibold text-muted">
-            Waiting on
-          </span>
+          <span className="text-tiny font-semibold text-muted">Waiting on</span>
           {mentioned.map(member => (
             <PersonButton
               key={member.userId}
@@ -81,7 +79,7 @@ export function BlockerDisplay({
         </div>
       )}
 
-      <p className="mt-2 text-[10px] leading-4 text-muted">
+      <p className="mt-2 text-tiny leading-4 text-muted">
         Reported by {author ? mentionLabel(author) : 'a former member'} ·{' '}
         {timeAgo(blocker.createdAt)}
       </p>
@@ -96,13 +94,13 @@ export function BlockerDisplay({
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1.5 text-[10px] font-semibold text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)]"
+            className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1.5 text-tiny font-semibold text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)]"
           >
             <Pencil size={11} aria-hidden="true" /> Edit blocker
           </button>
         )}
         {!canResolve && resolvers.length > 0 && (
-          <p className="text-[10px] leading-4 text-muted">
+          <p className="text-tiny leading-4 text-muted">
             Only {joinNames(resolvers.map(mentionLabel))} can resolve this.
           </p>
         )}

@@ -37,7 +37,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {groups.map(({ group, emoji }) => (
           <section key={group} aria-label={group}>
-            <h3 className="px-1 pb-1 pt-1.5 text-[10px] font-semibold text-muted">
+            <h3 className="px-1 pb-1 pt-1.5 text-tiny font-semibold text-muted">
               {group}
             </h3>
             <div className="grid grid-cols-8">

@@ -57,14 +57,14 @@ export function MemberMentionPicker({
             onMouseEnter={() => onHover?.(index)}
             className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 ${active ? 'bg-slate-100' : ''}`}
           >
-            <Avatar person={member} className="h-6 w-6 shrink-0 text-[10px]" />
+            <Avatar person={member} className="h-6 w-6 shrink-0 text-tiny" />
             <span className="min-w-0">
               <span className="block truncate text-xs font-semibold text-ink">
                 {mentionLabel(member)}
               </span>
               {(member.jobTitle ||
                 (member.email && member.fullName?.trim())) && (
-                <span className="block truncate text-[10px] text-muted">
+                <span className="block truncate text-tiny text-muted">
                   {[
                     member.jobTitle,
                     member.fullName?.trim() ? member.email : null,

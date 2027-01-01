@@ -131,7 +131,7 @@ export function EditWorkspaceModal({
         <label className="block text-xs font-semibold text-muted">
           Daily Report time
           <TimeOfDaySelect value={reportTime} onChange={setReportTime} />
-          <span className="mt-1.5 block text-[10px] font-normal text-muted">
+          <span className="mt-1.5 block text-tiny font-normal text-muted">
             OnTask automatically generates a Daily Report at this time, in the
             timezone above, covering the previous 24 hours.
           </span>

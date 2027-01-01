@@ -116,7 +116,7 @@ export const TourPopover = forwardRef<
       )}
 
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-coral">
+        <p className="text-tiny font-semibold uppercase tracking-[0.18em] text-coral">
           Step {stepNumber} of {stepCount}
         </p>
         <button

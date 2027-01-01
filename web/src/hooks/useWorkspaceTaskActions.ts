@@ -1,6 +1,7 @@
 import { FormEvent, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { deleteRow } from '@/lib/supabase/deleteRow'
+import { showDeletedToast } from '@/lib/trash'
 import { accessErrorMessage, isAdminRole } from '@/lib/access'
 import { notifyTaskCompletion } from '@/lib/notifications'
 import { markIdeaPlannedFromExecution } from '@/lib/ideas/status'
@@ -14,17 +15,8 @@ import {
 } from '@/lib/tasks/timerPermissions'
 import { shouldReopenOnExtend } from '@/lib/tasks/reopen'
 import { myPart, withMyPart } from '@/lib/tasks/participation'
-import {
-  assigneeIdsOf,
-  changedPlan,
-  planOf,
-  plannedMinutesOf,
-} from '@/lib/tasks/taskForm'
+import { changedPlan, planOf, plannedMinutesOf } from '@/lib/tasks/taskForm'
 import { useTaskBlockerActions } from '@/hooks/useTaskBlockerActions'
-
-function memberDisplayName(member?: WorkspaceMember) {
-  return member?.fullName || member?.email || 'Someone'
-}
 
 // The timer RPCs say why they turned a request down, in words meant to be read:
 // 42501 for someone who isn't on the task, 55000 for a task in the wrong state
@@ -225,6 +217,16 @@ export function useWorkspaceTaskActions({
             setTasks(current => current.filter(task => task.id !== id))
             return
           }
+          // Adding a task has no argument for it.
+          if (plan.startOn)
+            void supabase
+              .from('workspace_tasks')
+              .update({ start_on: plan.startOn })
+              .eq('id', id)
+              .then(({ error: startError }) => {
+                if (startError)
+                  setError('The task was added, but not its start date.')
+              })
           onSaved?.(id)
           void markIdeaPlannedFromExecution(
             supabase,
@@ -287,6 +289,7 @@ export function useWorkspaceTaskActions({
     if (update.ideaId !== undefined) row.idea_id = update.ideaId ?? null
     if (update.priority !== undefined) row.priority = update.priority ?? null
     if (update.dueOn !== undefined) row.due_on = update.dueOn
+    if (update.startOn !== undefined) row.start_on = update.startOn
     if (update.dueTime !== undefined) row.due_time = update.dueTime
     if (update.reminderOffsets !== undefined)
       row.reminder_offsets = update.reminderOffsets
@@ -367,6 +370,82 @@ export function useWorkspaceTaskActions({
           )
         }
       })
+  }
+
+  // The same plan for many tasks at once, in one write.
+  const planTasks = (
+    ids: string[],
+    update: Partial<Pick<WorkspaceTask, 'dueOn' | 'startOn' | 'priority'>>,
+  ) => {
+    if (!userId || ids.length === 0) return
+    const before = new Map(
+      tasks.filter(task => ids.includes(task.id)).map(task => [task.id, task]),
+    )
+    const keys = Object.keys(update) as (keyof typeof update)[]
+    setTasks(current =>
+      current.map(task =>
+        before.has(task.id) ? { ...task, ...update } : task,
+      ),
+    )
+    void createClient()
+      .from('workspace_tasks')
+      .update({
+        ...(update.dueOn !== undefined && { due_on: update.dueOn }),
+        ...(update.startOn !== undefined && { start_on: update.startOn }),
+        ...(update.priority !== undefined && { priority: update.priority }),
+      })
+      .in('id', ids)
+      .then(({ error: updateError }) => {
+        if (!updateError) return
+        setTasks(current =>
+          current.map(task => {
+            const old = before.get(task.id)
+            return old
+              ? {
+                  ...task,
+                  ...Object.fromEntries(keys.map(key => [key, old[key]])),
+                }
+              : task
+          }),
+        )
+        setError(accessErrorMessage(updateError, "Couldn't save your changes."))
+      })
+  }
+
+  const deleteTasks = (ids: string[]) => {
+    if (!userId || ids.length === 0) return
+    const touched = tasks.filter(
+      task =>
+        ids.includes(task.id) ||
+        (task.parentTaskId && ids.includes(task.parentTaskId)),
+    )
+    setTasks(current =>
+      current
+        .filter(task => !ids.includes(task.id))
+        .map(task =>
+          task.parentTaskId && ids.includes(task.parentTaskId)
+            ? { ...task, parentTaskId: null }
+            : task,
+        ),
+    )
+    void deleteRow('workspace_tasks', ids, "Couldn't remove the tasks.").then(
+      ({ deleted, problem }) => {
+        if (problem) {
+          setError(problem)
+          restoreTasks(touched)
+          return
+        }
+        if (!deleted) return
+        // They went together and come back together.
+        showDeletedToast(
+          ids.length === 1 ? 'Task deleted.' : `${ids.length} tasks deleted.`,
+          ids[0],
+        )
+        for (const task of touched)
+          if (ids.includes(task.id))
+            logEvent(task.id, 'deleted', { title: task.name }, task.goalId)
+      },
+    )
   }
 
   const startTask = (id: string) => {
@@ -547,31 +626,42 @@ export function useWorkspaceTaskActions({
       })
   }
 
-  const deleteTask = (id: string) => {
+  // With `withSubtasks` they go together, and come back together.
+  const deleteTask = (id: string, { withSubtasks = false } = {}) => {
     if (!userId) return
-    const removed = tasks.find(task => task.id === id)
-    setTasks(current => current.filter(task => task.id !== id))
-    void deleteRow('workspace_tasks', id, "Couldn't remove the task.").then(
+    const main = tasks.find(task => task.id === id)
+    const removed = tasks.filter(
+      task => task.id === id || (withSubtasks && task.parentTaskId === id),
+    )
+    const ids = [id, ...removed.map(task => task.id).filter(one => one !== id)]
+    setTasks(current =>
+      current
+        .filter(task => !ids.includes(task.id))
+        // The database sets the subtasks of a deleted task free.
+        .map(task =>
+          task.parentTaskId === id ? { ...task, parentTaskId: null } : task,
+        ),
+    )
+    void deleteRow('workspace_tasks', ids, "Couldn't remove the task.").then(
       ({ deleted, problem }) => {
         if (problem) {
           setError(problem)
-          if (removed) setTasks(current => [...current, removed])
+          restoreTasks(
+            tasks.filter(t => ids.includes(t.id) || t.parentTaskId === id),
+          )
           return
         }
-        if (deleted && removed) {
-          const parentTitle = removed.parentTaskId
-            ? tasks.find(t => t.id === removed.parentTaskId)?.name
-            : undefined
-          logEvent(
-            id,
-            'deleted',
-            {
-              title: removed.name,
-              parent_title: parentTitle,
-            },
-            removed.goalId,
-          )
-        }
+        if (!deleted || !main) return
+        showDeletedToast('Task deleted.', id)
+        logEvent(
+          id,
+          'deleted',
+          {
+            title: main.name,
+            parent_title: tasks.find(t => t.id === main.parentTaskId)?.name,
+          },
+          main.goalId,
+        )
       },
     )
   }
@@ -634,18 +724,6 @@ export function useWorkspaceTaskActions({
         ? [newAssigneeId]
         : []
     const primaryAssigneeId = newAssigneeIds[0] ?? null
-    const previousAssigneeIds = assigneeIdsOf(task)
-    const fromMember = members.find(m => m.userId === task?.assignedTo)
-    const toMember = primaryAssigneeId
-      ? members.find(m => m.userId === primaryAssigneeId)
-      : undefined
-    const fromName = memberDisplayName(fromMember)
-    const toName =
-      newAssigneeIds.length > 1
-        ? `${newAssigneeIds.length} collaborators`
-        : primaryAssigneeId
-          ? memberDisplayName(toMember)
-          : 'Unassigned'
     // Changing hands stops a running timer — the database does this in the
     // same write (time recorded so far is kept, and the new assignee can then
     // resume) — so the card mustn't keep counting under the new name while
@@ -710,33 +788,8 @@ export function useWorkspaceTaskActions({
                 : "Couldn't reassign the task.",
             ),
           )
-          return
         }
-        const parentTitle = task?.parentTaskId
-          ? tasks.find(t => t.id === task.parentTaskId)?.name
-          : undefined
-        const eventType = !primaryAssigneeId
-          ? 'unassigned'
-          : task?.assignedTo
-            ? 'reassigned'
-            : 'assigned'
-        // to_user_id/from_user_id (not just display-name strings) are what
-        // notify_from_task_event() needs to know who to notify.
-        logEvent(
-          id,
-          eventType,
-          {
-            title: task?.name,
-            from: fromName,
-            to: toName,
-            from_user_id: task?.assignedTo ?? null,
-            to_user_id: primaryAssigneeId,
-            from_user_ids: previousAssigneeIds,
-            to_user_ids: newAssigneeIds,
-            parent_title: parentTitle,
-          },
-          task?.goalId,
-        )
+        // The function reports it in the activity itself.
       })
   }
 
@@ -752,6 +805,8 @@ export function useWorkspaceTaskActions({
     returnToQueue,
     clearCompletedTasks,
     deleteTask,
+    deleteTasks,
+    planTasks,
     moveTask,
     reassignTask,
     blockerActions,

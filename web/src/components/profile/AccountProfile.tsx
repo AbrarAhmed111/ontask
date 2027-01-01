@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import { MyData } from '@/components/profile/MyData'
 import {
   EmailRow,
   ProfileSection,
@@ -125,6 +126,7 @@ export function AccountProfile({
           </ul>
         )}
       </ProfileSection>
+      {user.email && <MyData email={user.email} />}
     </Modal>
   )
 }

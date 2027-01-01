@@ -51,7 +51,7 @@ export function ResolveBlockerDialog({
           placeholder="API credentials have been provided."
           className="mt-2 w-full resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-sm leading-6 text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
-        <p className="mt-2 text-[10px] leading-4 text-muted">
+        <p className="mt-2 text-tiny leading-4 text-muted">
           The task goes back to the queue. Its timer doesn&apos;t start — the
           person it&apos;s assigned to starts it again when they&apos;re ready.
         </p>

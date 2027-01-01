@@ -14,8 +14,8 @@ import {
   tasksById,
 } from '@/lib/goals/dependencies'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
-import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 import { onResync } from '@/lib/realtime/onResync'
+import { watchTasks } from '@/lib/tasks/taskFeed'
 import {
   TaskCollaboratorRow,
   TaskFocusTotalRow,
@@ -158,56 +158,40 @@ export function useBoardTasks(
     refetch.run()
     const stopResync = onResync(refetch.run)
 
-    const filter = `workspace_id=eq.${workspaceId}`
-    const name = `workspace-board-${workspaceId}`
-    const channel = supabase
-      .channel(name)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'workspace_tasks', filter },
-        payload => {
-          if (cancelled) return
-          if (payload.eventType === 'DELETE') {
-            const deletedId = (payload.old as { id?: string }).id
-            if (deletedId)
-              setTasks(current => current.filter(t => t.id !== deletedId))
-            return
-          }
-          const incoming = rowToTask(payload.new as WorkspaceTaskRow)
-          setTasks(current => {
-            if (!isShown(incoming))
-              return current.filter(t => t.id !== incoming.id)
-            return current.some(t => t.id === incoming.id)
-              ? current.map(t =>
-                  t.id === incoming.id
-                    ? {
-                        ...incoming,
-                        collaborators: t.collaborators ?? [],
-                        totalFocusSeconds: t.totalFocusSeconds,
-                      }
-                    : t,
-                )
-              : [...current, incoming]
-          })
-        },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'task_collaborators', filter },
-        refetch.run,
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'task_dependencies', filter },
-        refetch.run,
-      )
-      .subscribe(trackChannelStatus(name))
+    const stopWatching = watchTasks(supabase, workspaceId, {
+      onPeople: refetch.run,
+      onLinks: refetch.run,
+      onTask: change => {
+        if (change.eventType === 'DELETE') {
+          const deletedId = (change.old as { id?: string }).id
+          if (deletedId)
+            setTasks(current => current.filter(t => t.id !== deletedId))
+          return
+        }
+        const incoming = rowToTask(change.new as WorkspaceTaskRow)
+        setTasks(current => {
+          if (!isShown(incoming))
+            return current.filter(t => t.id !== incoming.id)
+          return current.some(t => t.id === incoming.id)
+            ? current.map(t =>
+                t.id === incoming.id
+                  ? {
+                      ...incoming,
+                      collaborators: t.collaborators ?? [],
+                      totalFocusSeconds: t.totalFocusSeconds,
+                    }
+                  : t,
+              )
+            : [...current, incoming]
+        })
+      },
+    })
 
     return () => {
       cancelled = true
       refetch.cancel()
       stopResync()
-      void supabase.removeChannel(channel)
+      stopWatching()
     }
   }, [workspaceId, fetchKey, confirm, setTasks, failed, succeeded])
 
@@ -257,6 +241,7 @@ export function useBoardTasks(
     ready,
     error: fetchError ?? actionError,
     clearError,
+    dependencies,
     waitingOn,
     clearDone,
     now,

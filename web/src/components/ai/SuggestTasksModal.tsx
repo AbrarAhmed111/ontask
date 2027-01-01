@@ -148,7 +148,7 @@ export function SuggestTasksModal({
                     )}
                   </div>
                   {row.priority && (
-                    <span className="mt-1 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold capitalize text-muted">
+                    <span className="mt-1 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-tiny font-bold capitalize text-muted">
                       {row.priority}
                     </span>
                   )}

@@ -15,6 +15,7 @@ import {
   CornerUpLeft,
   Forward,
   Link2,
+  ListPlus,
   MessageSquareText,
   MoreHorizontal,
   Pencil,
@@ -62,6 +63,8 @@ export type MessageActions = {
   reply?: (message: Message) => void
   openThread?: (message: Message) => void
   forward: (message: Message) => void
+  // Absent for a client, who has no tasks here.
+  makeTask?: (message: Message) => void
   pin?: (message: Message) => void
   save: (message: Message) => void
   copy: (message: Message) => void
@@ -74,7 +77,7 @@ export type MessageActions = {
 }
 
 const NewRule = () => (
-  <div className="my-3 flex items-center gap-3 px-4 text-[10px] font-semibold text-coral motion-safe:animate-[fadeIn_300ms_ease-out]">
+  <div className="my-3 flex items-center gap-3 px-4 text-tiny font-semibold text-coral motion-safe:animate-[fadeIn_300ms_ease-out]">
     <span className="h-px flex-1 bg-coral/40" />
     New
     <span className="h-px flex-1 bg-coral/40" />
@@ -220,6 +223,15 @@ export const MessageItem = memo(function MessageItem({
       icon: <Forward size={iconSize} />,
       run: () => actions.forward(message),
     },
+    ...(message.body && actions.makeTask
+      ? [
+          {
+            label: 'Make a task',
+            icon: <ListPlus size={iconSize} />,
+            run: () => actions.makeTask?.(message),
+          },
+        ]
+      : []),
     ...(message.body
       ? [
           {
@@ -340,13 +352,13 @@ export const MessageItem = memo(function MessageItem({
                   email: null,
                   avatarUrl: author?.avatarUrl ?? null,
                 }}
-                className={`block ${compact ? 'h-7 w-7 text-[10px]' : 'h-8 w-8 text-[11px]'}`}
+                className={`block ${compact ? 'h-7 w-7 text-tiny' : 'h-8 w-8 text-[11px]'}`}
               />
             </PersonButton>
           ) : (
             <time
               dateTime={message.createdAt}
-              className="block pt-1 text-right text-[9px] leading-3 text-muted opacity-0 group-hover:opacity-100"
+              className="block pt-1 text-right text-tiny leading-3 text-muted opacity-0 group-hover:opacity-100"
             >
               {clockTime(message.createdAt).replace(/ [AP]M$/, '')}
             </time>
@@ -369,14 +381,14 @@ export const MessageItem = memo(function MessageItem({
                 </PersonButton>
               )}
               {author?.kind === 'client' && (
-                <span className="shrink-0 rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-800">
+                <span className="shrink-0 rounded bg-sky-100 px-1 text-tiny font-semibold text-sky-800">
                   Client
                 </span>
               )}
               <time
                 dateTime={message.createdAt}
                 title={`${dayLabel(message.createdAt)}, ${clockTime(message.createdAt)}`}
-                className="shrink-0 text-[10px] text-muted"
+                className="shrink-0 text-tiny text-muted"
               >
                 {clockTime(message.createdAt)}
               </time>
@@ -397,12 +409,12 @@ export const MessageItem = memo(function MessageItem({
           >
             <div className="min-w-0 flex-1">
               {isThere && message.pinnedAt && (
-                <p className="flex items-center gap-1 text-[10px] font-semibold text-muted">
+                <p className="flex items-center gap-1 text-tiny font-semibold text-muted">
                   <Pin size={10} /> Pinned
                 </p>
               )}
               {message.forwarded && !message.deletedAt && (
-                <p className="flex items-center gap-1 text-[10px] text-muted">
+                <p className="flex items-center gap-1 text-tiny text-muted">
                   <Forward size={10} /> Forwarded
                 </p>
               )}
@@ -471,7 +483,7 @@ export const MessageItem = memo(function MessageItem({
                         myName={me.name}
                       >
                         {message.editedAt && (
-                          <span className="ml-1.5 text-[10px] text-muted">
+                          <span className="ml-1.5 text-tiny text-muted">
                             (edited)
                           </span>
                         )}

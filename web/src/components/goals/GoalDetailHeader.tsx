@@ -51,7 +51,7 @@ export function GoalDetailHeader({
             </p>
           )}
           {goal.targetDate && (
-            <p className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-muted">
+            <p className="mt-2 flex items-center gap-1.5 text-tiny font-semibold text-muted">
               <CalendarDays size={12} />
               Target{' '}
               {new Date(goal.targetDate).toLocaleDateString(undefined, {
@@ -104,14 +104,14 @@ export function GoalDetailHeader({
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+          <p className="text-tiny font-semibold uppercase tracking-[0.1em] text-muted">
             Progress
           </p>
           <p className="mt-1.5 text-lg font-bold text-ink">{progress}%</p>
           <ProgressBar value={progress} tone="sage" className="mt-2 h-1.5" />
         </div>
         <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+          <p className="text-tiny font-semibold uppercase tracking-[0.1em] text-muted">
             Focused time
           </p>
           <p className="mt-1.5 text-lg font-bold text-ink">
@@ -119,13 +119,13 @@ export function GoalDetailHeader({
           </p>
         </div>
         <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+          <p className="text-tiny font-semibold uppercase tracking-[0.1em] text-muted">
             Tasks
           </p>
           <p className="mt-1.5 text-lg font-bold text-ink">{totalTasks}</p>
         </div>
         <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+          <p className="text-tiny font-semibold uppercase tracking-[0.1em] text-muted">
             Completed
           </p>
           <p className="mt-1.5 text-lg font-bold text-[var(--ws-accent,#375b4b)]">

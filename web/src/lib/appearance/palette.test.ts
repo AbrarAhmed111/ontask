@@ -30,21 +30,21 @@ const app = (name: keyof typeof APP_COLORS) => APP_COLORS[name].dark
 const BACKGROUNDS = ['paper', 'panel', 'surface'] as const
 
 describe('light mode', () => {
-  it('keeps the colours the app had before dark mode', () => {
+  it('keeps the colours of the app', () => {
     expect(
       Object.fromEntries(
         Object.entries(APP_COLORS).map(([name, value]) => [name, value.light]),
       ),
     ).toMatchObject({
       ink: '#18221f',
-      muted: '#78827c',
+      muted: '#626c66',
       paper: '#f5f6f1',
       panel: '#fffefa',
       surface: '#ffffff',
       line: '#dfe4dc',
       sage: '#9bb9a5',
       forest: '#375b4b',
-      coral: '#e17d5c',
+      coral: '#b4482a',
       'on-accent': '#ffffff',
     })
     for (const family of [...STATUS_FAMILIES, 'slate', 'zinc'] as const) {
@@ -54,6 +54,18 @@ describe('light mode', () => {
         )
       }
     }
+  })
+})
+
+describe('light mode contrast', () => {
+  it.each(
+    (['ink', 'muted', 'coral', 'forest'] as const).flatMap(text =>
+      BACKGROUNDS.map(on => [text, on] as const),
+    ),
+  )('%s text on %s is readable', (text, on) => {
+    expect(
+      contrast(APP_COLORS[text].light, APP_COLORS[on].light),
+    ).toBeGreaterThanOrEqual(TEXT)
   })
 })
 

@@ -118,9 +118,15 @@ describe('what only its owner may see', () => {
       .filter(name => /\.tsx?$/.test(name) && !name.includes('.test.'))
       .filter(name => readFileSync(join(root, name), 'utf8').includes(table))
       .map(name => name.replaceAll('\\', '/'))
+      .sort()
 
-  it('is read in one place', () => {
-    expect(readers('private_notes')).toEqual(['hooks/usePrivateNotes.ts'])
-    expect(readers('time_blocks')).toEqual(['hooks/useTimeBlocks.ts'])
+  // The export reads them for their owner, with the owner's own session.
+  it('is read in one place, and by the download of one’s own data', () => {
+    const download = 'app/api/account-export/route.ts'
+    expect(readers('private_notes')).toEqual([
+      download,
+      'hooks/usePrivateNotes.ts',
+    ])
+    expect(readers('time_blocks')).toEqual([download, 'hooks/useTimeBlocks.ts'])
   })
 })

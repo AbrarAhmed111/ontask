@@ -14,7 +14,7 @@ export const APP_COLORS = {
   // Main text.
   ink: { light: '#18221f', dark: '#e8ede9' },
   // Secondary text.
-  muted: { light: '#78827c', dark: '#9faba4' },
+  muted: { light: '#626c66', dark: '#9faba4' },
   // The page behind everything.
   paper: { light: '#f5f6f1', dark: '#141a18' },
   // Cards, dialogs and menus.
@@ -25,7 +25,7 @@ export const APP_COLORS = {
   line: { light: '#dfe4dc', dark: '#34413b' },
   sage: { light: '#9bb9a5', dark: '#86a893' },
   forest: { light: '#375b4b', dark: '#8fc0a6' },
-  coral: { light: '#e17d5c', dark: '#f0977c' },
+  coral: { light: '#b4482a', dark: '#f0977c' },
   // Text and icons on a filled accent, forest, coral or ink background. Dark
   // mode's fills are light, so their text has to be dark.
   'on-accent': { light: '#ffffff', dark: '#14201b' },

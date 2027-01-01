@@ -40,11 +40,18 @@ describe('planOf', () => {
     expect(planOf(EMPTY_TASK_FORM)).toEqual({
       priority: null,
       dueOn: null,
+      startOn: null,
       dueTime: null,
       reminderOffsets: [],
       recurrence: 'none',
       labelIds: [],
     })
+  })
+
+  it('never starts a task after it is due', () => {
+    const form = { ...EMPTY_TASK_FORM, startOn: '2027-01-09' }
+    expect(planOf(form).startOn).toBe('2027-01-09')
+    expect(planOf({ ...form, dueOn: '2027-01-05' }).startOn).toBe('2027-01-05')
   })
 
   it('drops what depends on a due date when there is none', () => {

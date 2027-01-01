@@ -153,7 +153,7 @@ function Row({
                   {conversationTitle(conversation, me.id)}
                 </span>
                 {!isClient && hasClients(conversation) && (
-                  <span className="shrink-0 rounded bg-sky-100 px-1 text-[9px] font-semibold text-sky-800">
+                  <span className="shrink-0 rounded bg-sky-100 px-1 text-tiny font-semibold text-sky-800">
                     {conversation.kind === 'group' ? 'Clients' : 'Client'}
                   </span>
                 )}
@@ -173,7 +173,7 @@ function Row({
                   />
                 )}
                 {conversation.lastMessageAt && (
-                  <span className="shrink-0 text-[10px] text-muted transition-opacity [@media(hover:hover)]:group-hover:opacity-0">
+                  <span className="shrink-0 text-tiny text-muted transition-opacity [@media(hover:hover)]:group-hover:opacity-0">
                     {listTime(conversation.lastMessageAt)}
                   </span>
                 )}
@@ -204,7 +204,7 @@ function Row({
                   <span
                     // Anew for every message, so that it moves once.
                     key={conversation.unread}
-                    className={`grid h-4 min-w-4 shrink-0 place-items-center rounded-full px-1 text-[10px] font-bold motion-safe:animate-[badgePop_260ms_ease-out] ${
+                    className={`grid h-4 min-w-4 shrink-0 place-items-center rounded-full px-1 text-tiny font-bold motion-safe:animate-[badgePop_260ms_ease-out] ${
                       isQuiet
                         ? 'bg-slate-100 text-muted'
                         : 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
@@ -241,7 +241,7 @@ function Row({
 }
 
 const Heading = ({ children }: { children: ReactNode }) => (
-  <h2 className="px-2.5 pb-1 pt-3 text-[10px] font-semibold text-muted">
+  <h2 className="px-2.5 pb-1 pt-3 text-tiny font-semibold text-muted">
     {children}
   </h2>
 )

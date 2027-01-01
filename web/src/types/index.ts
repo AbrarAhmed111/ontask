@@ -32,6 +32,7 @@ export type TaskFormValues = {
   // set", as a form field reports it.
   priority?: TaskPriority | ''
   dueOn?: string
+  startOn?: string
   dueTime?: string
   reminderOffsets?: number[]
   recurrence?: TaskRecurrence

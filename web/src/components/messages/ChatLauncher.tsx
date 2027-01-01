@@ -217,7 +217,7 @@ export function ChatLauncher() {
             // Anew for every message, so that it moves once.
             key={unread}
             aria-hidden
-            className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-[10px] font-bold ring-2 ring-surface motion-safe:animate-[badgePop_260ms_ease-out]"
+            className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-tiny font-bold ring-2 ring-surface motion-safe:animate-[badgePop_260ms_ease-out]"
           >
             {unread > 99 ? '99+' : unread}
           </span>

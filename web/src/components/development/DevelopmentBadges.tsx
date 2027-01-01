@@ -43,7 +43,7 @@ export function WorkTypeIcon({
 // "Feature", "Bug", ... with its icon.
 export function WorkTypeBadge({ type }: { type: DevelopmentWorkType }) {
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-muted">
+    <span className="inline-flex items-center gap-1 text-tiny font-bold text-muted">
       <WorkTypeIcon type={type} size={11} />
       {workTypeInfo(type).label}
     </span>
@@ -78,7 +78,7 @@ export function StageDot({ stage }: { stage: DevelopmentStage }) {
 export function StageBadge({ stage }: { stage: DevelopmentStage }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${STAGE_CLASSES[stage]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-tiny font-bold ${STAGE_CLASSES[stage]}`}
     >
       <StageDot stage={stage} />
       {STAGE_LABELS[stage]}
@@ -102,7 +102,7 @@ export function PriorityBadge({
   return (
     <span
       title={`${PRIORITY_LABELS[priority]} priority`}
-      className={`inline-flex items-center gap-1 text-[10px] font-bold ${PRIORITY_CLASSES[priority]}`}
+      className={`inline-flex items-center gap-1 text-tiny font-bold ${PRIORITY_CLASSES[priority]}`}
     >
       <Flag size={10} />
       {PRIORITY_LABELS[priority]}

@@ -1,36 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
-import { accessErrorMessage } from '@/lib/access'
 import { createClient } from '@/lib/supabase/client'
 import { useTimer } from '@/hooks/useTimer'
 import { useWorkspaceTaskActions } from '@/hooks/useWorkspaceTaskActions'
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
+import { useTaskLinks } from '@/hooks/useTaskLinks'
 import { useTaskAutoCompletion } from '@/hooks/useTaskAutoCompletion'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
+import { loadTaskList } from '@/lib/tasks/loadTaskLists'
+import { saveTaskOrder } from '@/lib/tasks/saveTaskOrder'
+import { watchTasks } from '@/lib/tasks/taskFeed'
 import {
   WorkspaceTaskRow,
-  TaskCollaboratorRow,
-  TaskFocusTotalRow,
-  attachTaskCollaborators,
-  attachTaskFocusTotals,
   getWorkspaceLiveSeconds,
-  rowToTaskCollaborator,
   rowToTask,
 } from '@/lib/tasks/workspaceMappers'
-import {
-  TaskDependencyRow,
-  blockingTasksFor,
-  isTaskReady,
-  rowToDependency,
-  tasksById as buildTasksById,
-} from '@/lib/goals/dependencies'
 import type { AuthUser } from '@/hooks/useAuth'
-import {
-  TaskDependency,
-  WorkspaceMember,
-  WorkspaceTask,
-} from '@/types/workspace'
+import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
-import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 const NO_TASKS: WorkspaceTask[] = []
 
@@ -62,8 +48,6 @@ export function useGoalDetail(
   const { data: tasks, setData: setTasks, confirm } = snapshot
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [dependencies, setDependencies] = useState<TaskDependency[]>([])
-  const [dependenciesReady, setDependenciesReady] = useState(false)
   const now = useTimer()
   const onCompleteRef = useRef(onComplete)
 
@@ -79,210 +63,66 @@ export function useGoalDetail(
     let cancelled = false
     const supabase = createClient()
 
-    const fetchTasks = (showLoading: boolean) => {
+    let latest = 0
+    const fetchTasks = async (showLoading: boolean) => {
+      const request = ++latest
       if (showLoading) setReady(false)
-      Promise.all([
-        supabase
-          .from('workspace_tasks')
-          .select('*')
-          .eq('goal_id', goalId)
-          .order('position', { ascending: true }),
-        supabase
-          .from('task_collaborators')
-          .select('*')
-          .eq('workspace_id', workspaceId)
-          .is('removed_at', null),
-        supabase.rpc('list_workspace_task_focus_totals', {
-          p_workspace_id: workspaceId,
-          p_goal_id: goalId,
-        }),
-      ]).then(([tasksResult, collaboratorsResult, focusResult]) => {
-        if (cancelled) return
-        if (tasksResult.error || collaboratorsResult.error) {
-          setError("Couldn't load this goal's tasks.")
-          setReady(true)
-          return
-        }
-        confirm(
-          attachTaskFocusTotals(
-            attachTaskCollaborators(
-              ((tasksResult.data ?? []) as WorkspaceTaskRow[]).map(rowToTask),
-              ((collaboratorsResult.data ?? []) as TaskCollaboratorRow[]).map(
-                rowToTaskCollaborator,
-              ),
-            ),
-            focusResult.error
-              ? []
-              : ((focusResult.data ?? []) as TaskFocusTotalRow[]),
-          ),
-        )
-        setReady(true)
-      })
+      const loaded = await loadTaskList(supabase, workspaceId, goalId)
+      // Only the newest answer counts: an older one can arrive after it.
+      if (cancelled || request !== latest) return
+      if (loaded) confirm(loaded)
+      else setError("Couldn't load this goal's tasks.")
+      setReady(true)
     }
 
-    fetchTasks(true)
+    void fetchTasks(true)
 
-    const stopResync = onResync(() => fetchTasks(false))
+    const stopResync = onResync(() => void fetchTasks(false))
 
-    const channel = supabase
-      .channel(`goal-tasks-${goalId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'workspace_tasks',
-          filter: `goal_id=eq.${goalId}`,
-        },
-        payload => {
-          if (cancelled) return
-          if (payload.eventType === 'DELETE') {
-            const deletedId = (payload.old as { id?: string }).id
-            if (deletedId)
-              setTasks(current => current.filter(t => t.id !== deletedId))
-            return
+    const stopWatching = watchTasks(supabase, workspaceId, {
+      onPeople: () => void fetchTasks(false),
+      onTask: change => {
+        const id = (
+          (change.eventType === 'DELETE' ? change.old : change.new) as {
+            id?: string
           }
-          const incoming = rowToTask(payload.new as WorkspaceTaskRow)
-          setTasks(current => {
-            const exists = current.some(t => t.id === incoming.id)
-            return exists
-              ? current.map(t =>
-                  t.id === incoming.id
-                    ? {
-                        ...incoming,
-                        collaborators: t.collaborators ?? [],
-                        totalFocusSeconds: t.totalFocusSeconds,
-                      }
-                    : t,
-                )
-              : [...current, incoming]
-          })
-        },
-      )
-      .subscribe(trackChannelStatus(`goal-tasks-${goalId}`))
-    const collaboratorChannel = supabase
-      .channel(`goal-task-collaborators-${goalId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'task_collaborators',
-          filter: `workspace_id=eq.${workspaceId}`,
-        },
-        () => {
-          if (!cancelled) fetchTasks(false)
-        },
-      )
-      .subscribe(trackChannelStatus(`goal-task-collaborators-${goalId}`))
+        ).id
+        const row = change.new as WorkspaceTaskRow
+        // Gone, or now in another Goal (or in none).
+        if (change.eventType === 'DELETE' || row.goal_id !== goalId) {
+          setTasks(current =>
+            current.some(t => t.id === id)
+              ? current.filter(t => t.id !== id)
+              : current,
+          )
+          return
+        }
+        const incoming = rowToTask(row)
+        setTasks(current => {
+          const exists = current.some(t => t.id === incoming.id)
+          return exists
+            ? current.map(t =>
+                t.id === incoming.id
+                  ? {
+                      ...incoming,
+                      collaborators: t.collaborators ?? [],
+                      totalFocusSeconds: t.totalFocusSeconds,
+                    }
+                  : t,
+              )
+            : [...current, incoming]
+        })
+      },
+    })
 
     return () => {
       cancelled = true
       stopResync()
-      supabase.removeChannel(channel)
-      supabase.removeChannel(collaboratorChannel)
+      stopWatching()
     }
   }, [userId, goalId, workspaceId, confirm, setTasks])
 
-  useEffect(() => {
-    if (!userId || !goalId) {
-      setDependencies([])
-      setDependenciesReady(true)
-      return
-    }
-    let cancelled = false
-    const supabase = createClient()
-
-    const fetchDependencies = () => {
-      supabase
-        .from('task_dependencies')
-        .select('*')
-        .eq('goal_id', goalId)
-        .then(({ data, error: fetchError }) => {
-          if (cancelled) return
-          if (fetchError) {
-            setError("Couldn't load task dependencies.")
-            setDependenciesReady(true)
-            return
-          }
-          setDependencies(
-            ((data ?? []) as TaskDependencyRow[]).map(rowToDependency),
-          )
-          setDependenciesReady(true)
-        })
-    }
-
-    fetchDependencies()
-
-    const stopResync = onResync(() => fetchDependencies())
-
-    const channel = supabase
-      .channel(`goal-dependencies-${goalId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'task_dependencies',
-          filter: `goal_id=eq.${goalId}`,
-        },
-        payload => {
-          if (cancelled) return
-          if (payload.eventType === 'DELETE') {
-            const deletedId = (payload.old as { id?: string }).id
-            if (deletedId)
-              setDependencies(current =>
-                current.filter(d => d.id !== deletedId),
-              )
-            return
-          }
-          const incoming = rowToDependency(payload.new as TaskDependencyRow)
-          setDependencies(current => {
-            const exists = current.some(d => d.id === incoming.id)
-            return exists
-              ? current.map(d => (d.id === incoming.id ? incoming : d))
-              : [...current, incoming]
-          })
-        },
-      )
-      .subscribe(trackChannelStatus(`goal-dependencies-${goalId}`))
-
-    return () => {
-      cancelled = true
-      stopResync()
-      supabase.removeChannel(channel)
-    }
-  }, [userId, goalId])
-
-  const addDependency = (blockingTaskId: string, blockedTaskId: string) => {
-    const supabase = createClient()
-    void supabase
-      .rpc('add_task_dependency', {
-        p_blocking_task_id: blockingTaskId,
-        p_blocked_task_id: blockedTaskId,
-      })
-      .then(({ error: rpcError }) => {
-        if (rpcError)
-          setError(
-            accessErrorMessage(
-              rpcError,
-              rpcError.message || "Couldn't add the dependency.",
-            ),
-          )
-      })
-  }
-
-  const removeDependency = (dependencyId: string) => {
-    const supabase = createClient()
-    void supabase
-      .rpc('remove_task_dependency', { p_dependency_id: dependencyId })
-      .then(({ error: rpcError }) => {
-        if (rpcError)
-          setError(
-            accessErrorMessage(rpcError, "Couldn't remove the dependency."),
-          )
-      })
-  }
+  const { waitingFor } = useTaskLinks(workspaceId, userId)
 
   const {
     addTask: addTaskAction,
@@ -343,16 +183,8 @@ export function useGoalDetail(
       ]
     })
 
-    const supabase = createClient()
-    void Promise.all(
-      reorderedRoots.map((task, index) =>
-        supabase
-          .from('workspace_tasks')
-          .update({ position: (index + 1) * 1000 })
-          .eq('id', task.id),
-      ),
-    ).then(results => {
-      if (results.some(r => r.error)) setError("Couldn't save the new order.")
+    void saveTaskOrder(reorderedRoots.map(task => task.id)).then(saved => {
+      if (!saved) setError("Couldn't save the new order.")
     })
   }
 
@@ -368,8 +200,6 @@ export function useGoalDetail(
     onComplete,
     belongsInList: task => task.goalId === goalId,
   })
-
-  const tasksMap = buildTasksById(tasks)
 
   return {
     tasks,
@@ -389,13 +219,6 @@ export function useGoalDetail(
     reassignTask,
     blockerActions,
     getLiveSeconds: (task: WorkspaceTask) => getWorkspaceLiveSeconds(task, now),
-    dependencies,
-    dependenciesReady,
-    addDependency,
-    removeDependency,
-    isTaskReady: (taskId: string) =>
-      isTaskReady(taskId, dependencies, tasksMap),
-    blockingTasksFor: (taskId: string) =>
-      blockingTasksFor(taskId, dependencies, tasksMap),
+    blockingTasksFor: waitingFor,
   }
 }

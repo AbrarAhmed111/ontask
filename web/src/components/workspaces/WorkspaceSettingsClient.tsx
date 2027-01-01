@@ -14,6 +14,8 @@ import { LeaveOrDeleteCard } from '@/components/settings/LeaveOrDeleteCard'
 import { TeamPermissionsCard } from '@/components/settings/TeamPermissionsCard'
 import { TransferOwnershipCard } from '@/components/settings/TransferOwnershipCard'
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard'
+import { ChangeLogCard } from '@/components/settings/ChangeLogCard'
+import { TrashCard } from '@/components/settings/TrashCard'
 import { ThisDeviceCard } from '@/components/settings/ThisDeviceCard'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useTour } from '@/components/tour/TourProvider'
@@ -254,6 +256,7 @@ export function WorkspaceSettingsClient() {
             />
           )
         }
+        trash={workspace && <TrashCard workspaceId={workspace.id} />}
         leaveOrDelete={
           // Not before the server has said who this is here.
           workspace &&
@@ -283,6 +286,9 @@ export function WorkspaceSettingsClient() {
                 }
                 onSave={setMemberPermissions}
               />
+              {isAdmin && (
+                <ChangeLogCard workspaceId={workspace.id} members={members} />
+              )}
               {isOwner && (
                 <TransferOwnershipCard
                   workspace={workspace}

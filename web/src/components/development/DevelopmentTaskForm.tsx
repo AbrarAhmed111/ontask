@@ -309,7 +309,7 @@ export function DevelopmentTaskForm({
           className={FIELD_CLASS}
         />
         {previewBranchName && (
-          <span className="mt-1.5 flex items-center gap-1.5 text-[10px] font-normal text-muted">
+          <span className="mt-1.5 flex items-center gap-1.5 text-tiny font-normal text-muted">
             <GitBranch size={11} className="shrink-0" />
             <span className="min-w-0 truncate">
               Branch{' '}

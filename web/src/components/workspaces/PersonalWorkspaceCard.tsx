@@ -43,7 +43,7 @@ export function PersonalWorkspaceCard({
           href: `${PERSONAL_WORKSPACE_PATH}/today`,
         },
         {
-          label: 'My Work',
+          label: 'All my tasks',
           icon: <ListChecks size={20} />,
           href: `${PERSONAL_WORKSPACE_PATH}/my-work`,
         },

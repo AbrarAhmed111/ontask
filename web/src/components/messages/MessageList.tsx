@@ -266,7 +266,7 @@ export function MessageList({
               days.map(({ day, lines: ofDay }) => (
                 <section key={day} aria-label={day}>
                   <p className="pointer-events-none sticky top-2 z-10 my-3 text-center">
-                    <span className="inline-block rounded-full border border-line bg-panel px-2.5 py-0.5 text-[10px] font-semibold text-muted shadow-sm">
+                    <span className="inline-block rounded-full border border-line bg-panel px-2.5 py-0.5 text-tiny font-semibold text-muted shadow-sm">
                       {day}
                     </span>
                   </p>

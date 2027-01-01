@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { CalendarDays, CirclePlus, SquareKanban } from 'lucide-react'
+import {
+  CalendarDays,
+  ChartGantt,
+  CirclePlus,
+  List,
+  SquareKanban,
+  UsersRound,
+} from 'lucide-react'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
 import { DevelopmentDataProvider } from '@/components/development/DevelopmentDataContext'
 import type { BoardCardData } from '@/components/planning/BoardCard'
@@ -10,6 +17,9 @@ import { personName } from '@/components/planning/PeopleOnTask'
 import { PhoneBoard } from '@/components/planning/PhoneBoard'
 import { TaskBoard } from '@/components/planning/TaskBoard'
 import { TaskCalendar } from '@/components/planning/TaskCalendar'
+import { BulkActions, TaskTable } from '@/components/planning/TaskTable'
+import { TaskTimeline } from '@/components/planning/TaskTimeline'
+import { TeamWorkload } from '@/components/planning/TeamWorkload'
 import { useTaskDetails } from '@/components/planning/useTaskDetails'
 import { ClearCompletedButton } from '@/components/tasks/ClearCompletedButton'
 import { CompletionModal } from '@/components/tasks/CompletionModal'
@@ -30,7 +40,12 @@ import { useSettings } from '@/hooks/useSettings'
 import { useUrlChoice } from '@/hooks/useUrlChoice'
 import { useWorkspaceEvents } from '@/hooks/useWorkspaceEvents'
 import { useWorkspaceGoals } from '@/hooks/useWorkspaceGoals'
-import { canEditTask } from '@/lib/access'
+import { assignRule, canDeleteTask, canEditTask } from '@/lib/access'
+import { takeTaskDraft } from '@/lib/tasks/draft'
+import { workspaceToday } from '@/lib/dailyUpdates'
+import { workOf } from '@/lib/planning/attention'
+import { teamLoad } from '@/lib/planning/teamLoad'
+import { assigneeIdsOf } from '@/lib/tasks/taskForm'
 import {
   BOARD_COLUMNS,
   BoardColumn,
@@ -52,9 +67,14 @@ const isOver = (task: WorkspaceTask) =>
 
 const VIEWS = [
   { id: 'board', label: 'Board', icon: SquareKanban },
+  { id: 'list', label: 'List', icon: List },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+  { id: 'timeline', label: 'Timeline', icon: ChartGantt },
+  { id: 'people', label: 'Workload', icon: UsersRound },
 ] as const
 type View = (typeof VIEWS)[number]['id']
+// Too wide for a phone.
+const NOT_ON_PHONE: View[] = ['timeline', 'people']
 
 // Every task of the workspace, in and out of Goals, on one page. Reads the URL,
 // so it needs a Suspense boundary above it.
@@ -70,7 +90,20 @@ function TasksPage() {
   const { workspaceId, workspace, user, members, can, isPersonal, ready } =
     useWorkspaceDetail()
   const isPhone = useIsPhone()
-  const [view, setView] = useUrlChoice<View>('view', ['board', 'calendar'])
+  const [asked, setView] = useUrlChoice<View>('view', [
+    'board',
+    'list',
+    'calendar',
+    'timeline',
+    'people',
+  ])
+  const views = VIEWS.filter(
+    ({ id }) =>
+      !(isPhone && NOT_ON_PHONE.includes(id)) &&
+      // One person's work has nobody to compare it with.
+      !(isPersonal && id === 'people'),
+  )
+  const view = views.some(({ id }) => id === asked) ? asked : 'board'
   const { settings } = useSettings()
   const completionAlert = useCompletionAlert<WorkspaceTask>(
     settings.soundEnabled,
@@ -110,7 +143,7 @@ function TasksPage() {
 
   const userId = user?.id
   const details = useTaskDetails(board, goals)
-  const { contextOf, move, editor, open } = details
+  const { contextOf, move, editor, delays, open } = details
   const current = useMemo(() => {
     const closed = new Set(
       goals.filter(goal => goal.status !== 'active').map(goal => goal.id),
@@ -161,6 +194,71 @@ function TasksPage() {
     ) as Record<BoardColumn, BoardCardData[]>
   }, [matching, filters.sort, goals, blockers, byId, contextOf])
 
+  const goalNames = useMemo(
+    () => new Map(goals.map(goal => [goal.id, goal.name])),
+    [goals],
+  )
+  const listed = BOARD_COLUMNS.flatMap(column =>
+    columns[column].map(card => card.task),
+  )
+  // Says what was done and what was left alone, and why.
+  const report = (done: number, all: number, what: string) => {
+    const tasksText = (count: number) =>
+      `${count} task${count === 1 ? '' : 's'}`
+    const left = all - done
+    if (done > 0)
+      showSuccessToast(
+        `${tasksText(done)} ${what}.${left ? ` ${left} left alone.` : ''}`,
+      )
+    else
+      showErrorToast(
+        `None of them could be ${what}. You may not change them, or they are not ready for it.`,
+        { id: 'bulk' },
+      )
+  }
+  const bulk: BulkActions = {
+    plan: (chosen, update) => {
+      const mine = chosen.filter(task => canEditTask(task, userId, can))
+      board.planTasks(
+        mine.map(task => task.id),
+        update,
+      )
+      report(mine.length, chosen.length, 'changed')
+    },
+    assign: (chosen, person) => {
+      const may = assignRule(userId, can)
+      const allowed = chosen.filter(
+        task =>
+          (person === null || may(person)) && assigneeIdsOf(task).every(may),
+      )
+      for (const task of allowed)
+        board.reassignTask(task.id, person ? [person] : [])
+      report(
+        allowed.length,
+        chosen.length,
+        person ? 'assigned' : 'taken off everybody',
+      )
+    },
+    finish: chosen => {
+      const ready = chosen.filter(task => {
+        const result = moveFor(task, 'done', contextOf(task))
+        return result && 'action' in result && result.action === 'finish'
+      })
+      for (const task of ready) board.finishTask(task)
+      report(ready.length, chosen.length, 'finished')
+    },
+    remove: chosen => {
+      const mine = chosen.filter(task => canDeleteTask(task, userId, can))
+      // The message about them comes with a way back.
+      if (mine.length) board.deleteTasks(mine.map(task => task.id))
+      if (mine.length < chosen.length)
+        showErrorToast(
+          `${chosen.length - mine.length} not deleted: they are not yours to delete.`,
+          { id: 'bulk' },
+        )
+    },
+  }
+
   const Board = isPhone ? PhoneBoard : TaskBoard
 
   const loaded = ready && board.ready
@@ -174,7 +272,7 @@ function TasksPage() {
   })
   useEffect(() => {
     if (!wantsNew || !loaded) return
-    openAdd.current()
+    openAdd.current(takeTaskDraft())
     router.replace(pathname, { scroll: false })
   }, [wantsNew, loaded, router, pathname])
 
@@ -187,7 +285,7 @@ function TasksPage() {
           </h2>
           <SegmentedControl
             label="View"
-            options={VIEWS}
+            options={views}
             value={view}
             onChange={setView}
           />
@@ -245,6 +343,44 @@ function TasksPage() {
               Clear filters
             </Button>
           }
+        />
+      ) : view === 'list' ? (
+        <TaskTable
+          tasks={listed}
+          goalNames={goalNames}
+          members={members}
+          labels={labels}
+          timeZone={timeZone}
+          now={minute}
+          isPersonal={isPersonal}
+          actions={bulk}
+          onOpen={open}
+        />
+      ) : view === 'timeline' ? (
+        <TaskTimeline
+          tasks={matching}
+          goals={goals}
+          delays={delays}
+          nameOfTask={id => byId.get(id)?.name}
+          timeZone={timeZone}
+          now={minute}
+          canMove={task => canEditTask(task, userId, can)}
+          onMove={(task, dates) => board.updateTask(task.id, dates)}
+          onOpen={open}
+        />
+      ) : view === 'people' ? (
+        <TeamWorkload
+          loads={teamLoad(
+            workOf(matching, goals),
+            filters === NO_FILTERS || !planning?.filtering
+              ? members.map(member => member.userId)
+              : [],
+            workspaceToday(timeZone, new Date(minute)),
+          )}
+          members={members}
+          timeZone={timeZone}
+          now={minute}
+          onOpen={open}
         />
       ) : (
         <Board

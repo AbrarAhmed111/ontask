@@ -57,7 +57,7 @@ export function TeamPermissionsCard({
             return mine === undefined ? null : `For you: ${mine ? 'on' : 'off'}`
           }}
         />
-        <p className="mt-2 text-[10px] leading-4 text-muted">
+        <p className="mt-2 text-tiny leading-4 text-muted">
           {canManage
             ? 'The Owner and Admins can always do all of this. To make an exception for one person, open Access on the Members page.'
             : 'The Owner or an Admin can change this. Creating tasks, working on your own, notes, blockers, ideas and daily updates are always allowed.'}

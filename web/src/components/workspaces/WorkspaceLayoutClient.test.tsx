@@ -141,10 +141,10 @@ describe('the workspace layout, before the workspace row has loaded', () => {
 })
 
 describe('the pages in the menu', () => {
-  it('has Today and My Work only in the Personal Workspace', () => {
+  it('has Today only in the Personal Workspace', () => {
     const personal = firstPaint({ slug: PERSONAL_WORKSPACE_SLUG })
     const shared = firstPaint({})
-    for (const page of ['Today', 'My Work']) {
+    for (const page of ['Today']) {
       expect(personal).toContain(page)
       expect(shared).not.toContain(page)
     }

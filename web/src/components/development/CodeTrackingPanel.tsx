@@ -30,7 +30,7 @@ import type {
 } from '@/types/workspace'
 
 const LINK_CLASS =
-  'inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-bold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]'
+  'inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-tiny font-bold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]'
 
 function ExternalButton({ href, label }: { href: string; label: string }) {
   return (
@@ -133,14 +133,14 @@ export function CodeTrackingPanel({
   return (
     <section aria-label="Code tracking" className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+        <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
           Code tracking
         </h3>
         <button
           type="button"
           onClick={() => setExplaining(open => !open)}
           aria-expanded={explaining}
-          className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted transition hover:text-ink"
+          className="inline-flex items-center gap-1 text-tiny font-semibold text-muted transition hover:text-ink"
         >
           <HelpCircle size={12} /> How does tracking work?
         </button>
@@ -230,7 +230,7 @@ export function CodeTrackingPanel({
 
       {(detected || pr) && (
         <div className="space-y-1.5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+          <p className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
             Pull Request
           </p>
           {!pr ? (

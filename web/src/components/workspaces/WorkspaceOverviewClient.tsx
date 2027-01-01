@@ -1,14 +1,14 @@
 'use client'
 
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { DailyTodo } from '@/components/daily-todo/DailyTodo'
 import { useTaskEditor } from '@/components/planning/useTaskEditor'
+import { OverviewTop } from '@/components/workspaces/OverviewTop'
 import { PhoneHome } from '@/components/workspaces/PhoneHome'
 import { WorkspaceTasksSection } from '@/components/workspaces/WorkspaceTasksSection'
-import { useOptionalWorkspaceBlockers } from '@/components/workspaces/WorkspaceBlockersContext'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
-import type { BlockedNowItem } from '@/components/blockers/BlockedNowPanel'
 import { WorkspaceGoalsSection } from '@/components/workspaces/WorkspaceGoalsSection'
 import { WorkspaceDevelopmentSection } from '@/components/development/WorkspaceDevelopmentSection'
 import { DevelopmentDataProvider } from '@/components/development/DevelopmentDataContext'
@@ -49,11 +49,6 @@ import {
 import { useTaskEditSession } from '@/hooks/useTaskEditSession'
 import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
 import { TaskEditConflictBanner } from '@/components/tasks/TaskEditConflictBanner'
-
-type GoalWorkingTask = {
-  task: WorkspaceTask
-  goalName: string
-}
 
 export function WorkspaceOverviewClient() {
   const { workspaceId, user, workspace, members, can, isPersonal, ready } =
@@ -154,13 +149,6 @@ export function WorkspaceOverviewClient() {
   })
   const [goalModalOpen, setGoalModalOpen] = useState(false)
   const [resourcesModalOpen, setResourcesModalOpen] = useState(false)
-  const [goalWorkingTasks, setGoalWorkingTasks] = useState<
-    Record<string, GoalWorkingTask[]>
-  >({})
-  const [goalBlockedTasks, setGoalBlockedTasks] = useState<
-    Record<string, GoalWorkingTask[]>
-  >({})
-  const blockers = useOptionalWorkspaceBlockers()
   const planning = useTaskPlanning()
 
   // A notification that points at a task has to be able to show it.
@@ -180,7 +168,6 @@ export function WorkspaceOverviewClient() {
     if (resourcesError) showErrorToast(resourcesError)
   }, [resourcesError])
 
-  const workingNow = tasks.filter(task => task.status === 'working')
   const isDone = (task: WorkspaceTask) =>
     task.status === 'completed' || task.status === 'skipped'
   // Ordinary tasks are permanently flat now (hierarchy only exists inside
@@ -197,57 +184,6 @@ export function WorkspaceOverviewClient() {
     const indexes = fullListIndexes(tasks, queueTasks, from, to)
     if (indexes) reorderTasks(...indexes)
   }
-  const workingGoalTasks = Object.values(goalWorkingTasks).flat()
-  const handleWorkingTasksChange = useCallback(
-    (goalId: string, workingTasks: WorkspaceTask[]) => {
-      setGoalWorkingTasks(current => ({
-        ...current,
-        [goalId]: workingTasks.map(task => ({
-          task,
-          goalName: goals.find(goal => goal.id === goalId)?.name ?? 'Goal',
-        })),
-      }))
-    },
-    [goals],
-  )
-  const handleBlockedTasksChange = useCallback(
-    (goalId: string, blockedTasks: WorkspaceTask[]) => {
-      setGoalBlockedTasks(current => ({
-        ...current,
-        [goalId]: blockedTasks.map(task => ({
-          task,
-          goalName: goals.find(goal => goal.id === goalId)?.name ?? 'Goal',
-        })),
-      }))
-    },
-    [goals],
-  )
-  // Every blocked task, flat and Goal alike, with its active blocker. A blocked
-  // task whose blocker hasn't arrived yet (or was just resolved) is left out.
-  const blockedItems: BlockedNowItem[] = [
-    ...tasks
-      .filter(task => task.status === 'blocked')
-      .map(task => ({ task, goalName: undefined as string | undefined })),
-    ...Object.values(goalBlockedTasks).flat(),
-  ].flatMap(({ task, goalName }) => {
-    const blocker = blockers?.blockerForTask(task.id)
-    return blocker ? [{ task, goalName, blocker }] : []
-  })
-
-  const startOfToday = new Date()
-  startOfToday.setHours(0, 0, 0, 0)
-  const stats = {
-    members: members.length,
-    working: workingNow.length + workingGoalTasks.length,
-    queued: tasks.filter(task => task.status === 'queued').length,
-    completedToday: tasks.filter(
-      task =>
-        task.status === 'completed' &&
-        task.completedAt !== null &&
-        task.completedAt >= startOfToday.getTime(),
-    ).length,
-  }
-
   const handleRegenerateSummary = async () => {
     const result = await regenerateSummary()
     if (result.success) {
@@ -316,7 +252,6 @@ export function WorkspaceOverviewClient() {
   }
   const handleDeleteTask = (id: string) => {
     deleteTask(id)
-    showSuccessToast('Task removed.')
   }
 
   const handleUploadResources = async (files: File[]) => {
@@ -331,6 +266,19 @@ export function WorkspaceOverviewClient() {
     if (result.ok) showSuccessToast('Resource removed.')
     else showErrorToast(result.message)
   }
+
+  // A search result for a file, and the first steps, open their window by link.
+  const params = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const wantsFiles = params.has('files')
+  const wantsGoal = params.has('new-goal')
+  useEffect(() => {
+    if (!wantsFiles && !wantsGoal) return
+    if (wantsFiles) setResourcesModalOpen(true)
+    if (wantsGoal && can('manage_goals')) setGoalModalOpen(true)
+    router.replace(pathname, { scroll: false })
+  }, [wantsFiles, wantsGoal, can, router, pathname])
 
   return (
     <DevelopmentDataProvider>
@@ -351,18 +299,14 @@ export function WorkspaceOverviewClient() {
           has it off (or, in the Personal Workspace, when nothing is coming). */}
         <UpcomingEventCard key={`event-${workspaceId}`} />
 
-        {isPhone ? (
-          <PhoneHome goals={goals} />
-        ) : (
+        {isPhone ? <PhoneHome goals={goals} /> : <OverviewTop goals={goals} />}
+
+        {!isPhone && (
           <TaskBlockerActionsContext.Provider value={blockerActions}>
             <WorkspaceTasksSection
               ready={ready && tasksReady}
               error={tasksError}
               isPersonal={isPersonal}
-              stats={stats}
-              workingNow={workingNow}
-              workingGoalTasks={workingGoalTasks}
-              blockedItems={blockedItems}
               tasks={tasks}
               members={members}
               user={user}
@@ -417,8 +361,6 @@ export function WorkspaceOverviewClient() {
           updateGoal={updateGoal}
           setGoalStatus={setGoalStatus}
           deleteGoal={deleteGoal}
-          onWorkingTasksChange={handleWorkingTasksChange}
-          onBlockedTasksChange={handleBlockedTasksChange}
           onAddGoal={() => setGoalModalOpen(true)}
           ideas={linkableIdeas}
         />

@@ -39,6 +39,8 @@ type Section = {
   sharedOnly?: boolean
   // One person's own work across every workspace, so it has one place.
   personalOnly?: boolean
+  // Opened from another page, which stands for it in the lists of pages.
+  partOf?: WorkspaceSection
   // Hidden in a shared workspace whose owner turned Events off.
   eventsModule?: boolean
   // What an onboarding tour points at for this entry. It is rendered twice —
@@ -62,9 +64,10 @@ const SECTIONS: Section[] = [
   },
   {
     id: 'my-work',
-    label: 'My Work',
+    label: 'All my tasks',
     icon: ListChecks,
     personalOnly: true,
+    partOf: 'today',
   },
   // Every task, in and out of Goals, on a board.
   {
@@ -140,6 +143,7 @@ export const sectionsOf = ({
 }) =>
   SECTIONS.filter(
     section =>
+      !section.partOf &&
       !(isPersonal ? section.sharedOnly : section.personalOnly) &&
       !(section.eventsModule && eventsOff),
   )
@@ -148,7 +152,7 @@ export const sectionsOf = ({
 // for a new task sits after the first two.
 export const phoneTabsOf = (isPersonal: boolean): WorkspaceSection[] =>
   isPersonal
-    ? ['today', 'tasks', 'my-work', 'more']
+    ? ['today', 'tasks', 'events', 'more']
     : ['overview', 'tasks', 'messages', 'more']
 
 export const sectionLabel = (id: WorkspaceSection): string =>
@@ -158,3 +162,7 @@ export const sectionLabel = (id: WorkspaceSection): string =>
 
 export const sectionIcon = (id: WorkspaceSection | undefined) =>
   SECTIONS.find(section => section.id === id)?.icon ?? LayoutDashboard
+
+// The entry to highlight in a list of pages.
+export const listedSection = (id: WorkspaceSection): WorkspaceSection =>
+  SECTIONS.find(section => section.id === id)?.partOf ?? id

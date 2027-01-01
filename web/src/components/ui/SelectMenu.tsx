@@ -218,7 +218,7 @@ export function SelectMenu<T extends string>({
                       {option.label}
                     </span>
                     {option.description && (
-                      <span className="block truncate text-[10px] text-muted">
+                      <span className="block truncate text-tiny text-muted">
                         {option.description}
                       </span>
                     )}

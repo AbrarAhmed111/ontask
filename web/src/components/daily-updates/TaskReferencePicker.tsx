@@ -73,7 +73,7 @@ export function TaskReferencePicker({
           className="w-full rounded-lg border border-line bg-surface/70 py-2 pl-8 pr-3 text-xs text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
       </div>
-      <p className="px-1 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+      <p className="px-1 pb-1 pt-2 text-tiny font-bold uppercase tracking-[0.12em] text-muted">
         {searching ? 'Results' : 'Suggested for you'}
       </p>
       <div className="max-h-64 overflow-y-auto">
@@ -104,7 +104,7 @@ export function TaskReferencePicker({
                     parentTitle={candidate.parentTitle}
                     kind={candidate.kind}
                   />
-                  <span className="text-[10px] text-muted">
+                  <span className="text-tiny text-muted">
                     {STATUS_LABELS[candidate.status]} ·{' '}
                     {REASON_LABELS[candidate.reason]}
                   </span>

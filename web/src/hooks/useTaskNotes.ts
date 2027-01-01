@@ -13,6 +13,7 @@ type TaskNoteRow = {
   task_id: string
   author_id: string
   content: string
+  mentions?: string[] | null
   created_at: string
   updated_at: string
 }
@@ -23,6 +24,7 @@ function rowToNote(row: TaskNoteRow): TaskNote {
     taskId: row.task_id,
     authorId: row.author_id,
     content: row.content,
+    mentions: row.mentions ?? [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -139,7 +141,7 @@ export function useTaskNotes(
     markSucceeded,
   ])
 
-  const addNote = (content: string) => {
+  const addNote = (content: string, mentions: string[] = []) => {
     const trimmed = content.trim()
     if (!userId || !trimmed) return false
     const id = crypto.randomUUID()
@@ -151,6 +153,7 @@ export function useTaskNotes(
         taskId,
         authorId: userId,
         content: trimmed,
+        mentions,
         createdAt: now,
         updatedAt: now,
       },
@@ -158,7 +161,13 @@ export function useTaskNotes(
     const supabase = createClient()
     void supabase
       .from('task_notes')
-      .insert({ id, task_id: taskId, author_id: userId, content: trimmed })
+      .insert({
+        id,
+        task_id: taskId,
+        author_id: userId,
+        content: trimmed,
+        ...(mentions.length > 0 && { mentions }),
+      })
       .then(({ error: insertError }) => {
         if (insertError) {
           setError("Couldn't add the note.")
@@ -168,20 +177,29 @@ export function useTaskNotes(
     return true
   }
 
-  const updateNote = (id: string, content: string) => {
+  const updateNote = (id: string, content: string, mentions: string[] = []) => {
     const trimmed = content.trim()
     if (!userId || !trimmed) return false
+    const named = notes.find(note => note.id === id)?.mentions ?? []
     setNotes(current =>
       current.map(note =>
         note.id === id
-          ? { ...note, content: trimmed, updatedAt: new Date().toISOString() }
+          ? {
+              ...note,
+              content: trimmed,
+              mentions,
+              updatedAt: new Date().toISOString(),
+            }
           : note,
       ),
     )
     const supabase = createClient()
     void supabase
       .from('task_notes')
-      .update({ content: trimmed })
+      .update({
+        content: trimmed,
+        ...((mentions.length > 0 || named.length > 0) && { mentions }),
+      })
       .eq('id', id)
       .then(({ error: updateError }) => {
         if (updateError) setError("Couldn't save the note.")

@@ -353,7 +353,7 @@ describe('a blocked task card', () => {
       task: task(),
       blockedBy: ['Design the schema'],
     })
-    expect(html).toContain('Blocked by: Design the schema')
+    expect(html).toContain('Waiting for: Design the schema')
     // A dependency is not a blocker: no reason, nobody to ask, nothing to resolve.
     expect(html).not.toContain('Waiting on')
     expect(buttonTag(html, 'Resolve blocker')).toBeNull()

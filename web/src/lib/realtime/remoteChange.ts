@@ -13,6 +13,7 @@ export function editableSnapshot(task: WorkspaceTask): string {
     ideaId: task.ideaId ?? null,
     priority: task.priority ?? null,
     dueOn: task.dueOn ?? null,
+    startOn: task.startOn ?? null,
     dueTime: task.dueTime ?? null,
     reminderOffsets: task.reminderOffsets ?? [],
     recurrence: task.recurrence ?? 'none',

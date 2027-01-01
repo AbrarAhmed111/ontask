@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { personName } from '@/components/planning/PeopleOnTask'
+import { TaskChain } from '@/components/planning/TaskChain'
 import { TaskDetailsModal } from '@/components/planning/TaskDetailsModal'
 import { useTaskEditor } from '@/components/planning/useTaskEditor'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
@@ -17,6 +18,8 @@ import {
   moveFor,
   sharedMoveNote,
 } from '@/lib/planning/board'
+import { workspaceToday } from '@/lib/dailyUpdates'
+import { chainOf, findDelays } from '@/lib/planning/delays'
 import { withMyPart } from '@/lib/tasks/participation'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { workspacePath } from '@/lib/workspaces'
@@ -30,6 +33,8 @@ const isOver = (task: WorkspaceTask) =>
 export function useTaskDetails(
   board: ReturnType<typeof useBoardTasks>,
   goals: Goal[],
+  // Whether a link to a task opens it here.
+  { opensLinked = true } = {},
 ) {
   const { workspace, user, members, can, isPersonal } = useWorkspaceDetail()
   const { tasks, byId, waitingOn } = board
@@ -118,10 +123,28 @@ export function useTaskDetails(
   const focus = useAnyTaskFocus()
   const handledFocus = useRef<typeof focus>(null)
   useEffect(() => {
-    if (!focus || handledFocus.current === focus || !byId.has(focus.id)) return
+    if (!opensLinked || !focus || handledFocus.current === focus) return
+    if (!byId.has(focus.id)) return
     handledFocus.current = focus
     setOpenId(focus.id)
-  }, [focus, byId])
+  }, [opensLinked, focus, byId])
+
+  const { dependencies } = board
+  const today = workspaceToday(
+    workspace?.timezone ?? 'UTC',
+    // To the minute is enough, and saves working it out every second.
+    new Date(Math.floor(board.now / 60_000) * 60_000),
+  )
+  const delays = useMemo(
+    () => findDelays(tasks, dependencies, today),
+    [tasks, dependencies, today],
+  )
+  const chain = openTask ? chainOf(openTask.id, dependencies) : null
+  const tasksOf = (ids: string[]) =>
+    ids.flatMap(id => {
+      const task = byId.get(id)
+      return task ? [task] : []
+    })
 
   const dialogs = (
     <>
@@ -152,6 +175,17 @@ export function useTaskDetails(
           }
           onOpenTask={setOpenId}
           onClose={() => setOpenId(null)}
+          chain={
+            chain && (
+              <TaskChain
+                task={openTask}
+                before={tasksOf(chain.before)}
+                after={tasksOf(chain.after)}
+                delays={delays}
+                onOpen={setOpenId}
+              />
+            )
+          }
         >
           <WorkspaceTaskCard
             asSheet={isPhone}
@@ -171,7 +205,6 @@ export function useTaskDetails(
             onDelete={() => {
               board.deleteTask(openTask.id)
               setOpenId(null)
-              showSuccessToast('Task removed.')
             }}
             onReassign={userIds => board.reassignTask(openTask.id, userIds)}
             blockedBy={waitingOn(openTask.id)}
@@ -182,5 +215,5 @@ export function useTaskDetails(
     </>
   )
 
-  return { contextOf, move, editor, open: setOpenId, dialogs }
+  return { contextOf, move, editor, delays, open: setOpenId, dialogs }
 }

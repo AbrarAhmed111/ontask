@@ -24,6 +24,7 @@ export type WorkspaceTaskRow = {
   priority?: TaskPriority | null
   // Absent until the task planning migration is applied.
   due_on?: string | null
+  start_on?: string | null
   due_time?: string | null
   reminder_offsets?: number[] | null
   recurrence?: TaskRecurrence | null
@@ -131,6 +132,7 @@ export function rowToTask(row: WorkspaceTaskRow): WorkspaceTask {
     progressPercentage: row.progress_percentage ?? undefined,
     priority: row.priority ?? null,
     dueOn: row.due_on ?? null,
+    startOn: row.start_on ?? null,
     // Postgres sends "15:00:00".
     dueTime: row.due_time?.slice(0, 5) ?? null,
     reminderOffsets: row.reminder_offsets ?? [],

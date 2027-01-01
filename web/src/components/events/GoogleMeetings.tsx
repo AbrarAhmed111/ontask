@@ -86,7 +86,7 @@ export function GoogleMeetings({
       </div>
       {days.map(([day, rows]) => (
         <div key={day} className="px-5 py-3">
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+          <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
             {day === today ? 'Today' : fullDay(day)}
           </h3>
           <ul className="divide-y divide-line/70">

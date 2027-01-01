@@ -124,7 +124,6 @@ describe('a task card', () => {
           onEdit={noop}
           onDelete={noop}
           onReassign={noop}
-          onManageDependencies={noop}
           moveOptions={[{ id: 'p', name: 'Parent' }]}
           onMoveTo={noop}
         />,
@@ -294,7 +293,6 @@ describe('Goals', () => {
         updateGoal={noop}
         setGoalStatus={noop}
         deleteGoal={noop}
-        onWorkingTasksChange={noop}
       />,
     )
   const card = (allowed: WorkspacePermission[], shown: Goal) =>

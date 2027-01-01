@@ -88,6 +88,7 @@ export function TaskDetailsModal({
   onEdit,
   onOpenTask,
   onClose,
+  chain,
   children,
 }: {
   task: WorkspaceTask
@@ -103,6 +104,8 @@ export function TaskDetailsModal({
   onEdit?: (task: WorkspaceTask) => void
   onOpenTask: (taskId: string) => void
   onClose: () => void
+  // What the task waits for and what waits for it.
+  chain?: ReactNode
   children: ReactNode
 }) {
   // The card of the task has no title there.
@@ -128,6 +131,7 @@ export function TaskDetailsModal({
             </Link>
           )}
         </div>
+        {chain}
         {subtasks.length === 0 ? (
           children
         ) : (
@@ -153,7 +157,7 @@ export function TaskDetailsModal({
                     {!context.isPersonal && (
                       <PeopleOnTask task={subtask} members={members} isPlain />
                     )}
-                    <span className="shrink-0 text-[10px] font-semibold text-muted">
+                    <span className="shrink-0 text-tiny font-semibold text-muted">
                       {COLUMN_LABELS[columnOf(subtask)]}
                     </span>
                     <ChevronRight

@@ -49,7 +49,7 @@ export function PeopleOnTask({
 }) {
   const ids = assigneeIdsOf(task)
   if (ids.length === 0)
-    return <span className="text-[10px] text-muted">Unassigned</span>
+    return <span className="text-tiny text-muted">Unassigned</span>
   const partOf = (id: string): TaskCollaborator | undefined =>
     task.collaborators?.find(
       part => part.userId === id && part.removedAt === null,
@@ -67,7 +67,7 @@ export function PeopleOnTask({
               userId={isPlain ? null : member?.userId}
               name={name}
               title={showState ? `${name}: ${STATE_LABELS[state]}` : name}
-              className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1.5 text-[10px] font-semibold text-ink/80"
+              className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1.5 text-tiny font-semibold text-ink/80"
             >
               <Avatar
                 person={member ?? { fullName: name }}

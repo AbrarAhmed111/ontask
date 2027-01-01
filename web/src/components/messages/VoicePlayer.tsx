@@ -142,7 +142,7 @@ export function VoicePlayer({
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
         <span
-          className={`text-[10px] tabular-nums ${failed ? 'text-coral' : 'text-muted'}`}
+          className={`text-tiny tabular-nums ${failed ? 'text-coral' : 'text-muted'}`}
         >
           {failed ? 'Not loaded' : durationLabel(isOn || at > 0 ? at : length)}
         </span>
@@ -154,7 +154,7 @@ export function VoicePlayer({
             setSpeed(next)
             player.setSpeed(next)
           }}
-          className="rounded bg-slate-100 px-1 text-[10px] font-semibold tabular-nums text-muted transition hover:text-ink"
+          className="rounded bg-slate-100 px-1 text-tiny font-semibold tabular-nums text-muted transition hover:text-ink"
         >
           {speed}×
         </button>

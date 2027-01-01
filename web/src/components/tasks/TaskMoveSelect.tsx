@@ -18,7 +18,7 @@ export function TaskMoveSelect({
       aria-label={`Move ${taskName}`}
       value={parentTaskId ?? ''}
       onChange={event => onMove(event.target.value || null)}
-      className="rounded-full border border-line bg-surface/70 px-2.5 py-1.5 text-[10px] font-semibold text-muted outline-none transition hover:border-[var(--ws-accent,#375b4b)] focus:border-sage"
+      className="rounded-full border border-line bg-surface/70 px-2.5 py-1.5 text-tiny font-semibold text-muted outline-none transition hover:border-[var(--ws-accent,#375b4b)] focus:border-sage"
     >
       <option value="">Standalone</option>
       {options?.map(option => (

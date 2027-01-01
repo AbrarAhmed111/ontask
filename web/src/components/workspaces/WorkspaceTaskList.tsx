@@ -29,12 +29,12 @@ export function WorkspaceTaskList({
   onAddSubtask,
   onDeleteParent,
   onMoveTo,
-  getBlockedBy,
-  onManageDependencies,
+  atFirst,
 }: {
   tasks: WorkspaceTask[]
   // The whole list, when `tasks` is a filtered part of it (see TaskTree).
   allTasks?: WorkspaceTask[]
+  atFirst?: number
   members: WorkspaceMember[]
   user: AuthUser | null
   getWorkedSeconds: (task: WorkspaceTask) => number
@@ -50,14 +50,12 @@ export function WorkspaceTaskList({
   onAddSubtask?: (parentId: string) => void
   onDeleteParent?: (task: WorkspaceTask) => void
   onMoveTo?: (taskId: string, parentId: string | null) => void
-  // Goal-scoped only (see GoalCard) — a flat list never passes these.
-  getBlockedBy?: (task: WorkspaceTask) => string[]
-  onManageDependencies?: (task: WorkspaceTask) => void
 }) {
   return (
     <TaskTree
       tasks={tasks}
       allTasks={allTasks}
+      atFirst={atFirst}
       onReorder={onReorder}
       renderParent={(parent, subtasks, moveOptions, { allSubtasks, drag }) => (
         <WorkspaceParentTaskCard
@@ -79,8 +77,6 @@ export function WorkspaceTaskList({
           onDeleteParent={() => onDeleteParent?.(parent)}
           moveOptions={moveOptions}
           onMoveTo={(taskId, parentId) => onMoveTo?.(taskId, parentId)}
-          getBlockedBy={getBlockedBy}
-          onManageDependencies={onManageDependencies}
           drag={drag}
         />
       )}
@@ -105,10 +101,6 @@ export function WorkspaceTaskList({
           moveOptions={onMoveTo ? moveOptions : undefined}
           onMoveTo={
             onMoveTo ? parentId => onMoveTo(task.id, parentId) : undefined
-          }
-          blockedBy={getBlockedBy?.(task)}
-          onManageDependencies={
-            onManageDependencies ? () => onManageDependencies(task) : undefined
           }
           drag={drag}
         />

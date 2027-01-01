@@ -6,20 +6,17 @@ import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { useTaskAutoCompletion } from '@/hooks/useTaskAutoCompletion'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
+import { loadTaskList } from '@/lib/tasks/loadTaskLists'
+import { saveTaskOrder } from '@/lib/tasks/saveTaskOrder'
+import { watchTasks } from '@/lib/tasks/taskFeed'
 import {
   WorkspaceTaskRow,
-  TaskCollaboratorRow,
-  TaskFocusTotalRow,
-  attachTaskCollaborators,
-  attachTaskFocusTotals,
   getWorkspaceLiveSeconds,
-  rowToTaskCollaborator,
   rowToTask,
 } from '@/lib/tasks/workspaceMappers'
 import type { AuthUser } from '@/hooks/useAuth'
 import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import { onResync } from '@/lib/realtime/onResync'
-import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 export { getWorkspaceLiveSeconds }
 
@@ -76,127 +73,71 @@ export function useWorkspaceTasks(
     let cancelled = false
     const supabase = createClient()
 
-    const fetchTasks = () => {
-      Promise.all([
-        supabase
-          .from('workspace_tasks')
-          .select('*')
-          .eq('workspace_id', workspaceId)
-          // Ordinary workspace tasks only — goal-scoped tasks/subtasks are
-          // fetched separately by useGoalDetail, since hierarchy only exists
-          // inside Goals now.
-          .is('goal_id', null)
-          .order('position', { ascending: true }),
-        supabase
-          .from('task_collaborators')
-          .select('*')
-          .eq('workspace_id', workspaceId)
-          .is('removed_at', null),
-        supabase.rpc('list_workspace_task_focus_totals', {
-          p_workspace_id: workspaceId,
-          p_goal_id: null,
-        }),
-      ]).then(([tasksResult, collaboratorsResult, focusResult]) => {
-        if (cancelled) return
-        if (tasksResult.error || collaboratorsResult.error) {
-          // Whatever is already shown (cached) stays: a failed refresh must
-          // not blank the list, and must not pretend it is current.
-          markFailed()
-          return
-        }
-        confirm(
-          attachTaskFocusTotals(
-            attachTaskCollaborators(
-              ((tasksResult.data ?? []) as WorkspaceTaskRow[]).map(rowToTask),
-              ((collaboratorsResult.data ?? []) as TaskCollaboratorRow[]).map(
-                rowToTaskCollaborator,
-              ),
-            ),
-            focusResult.error
-              ? []
-              : ((focusResult.data ?? []) as TaskFocusTotalRow[]),
-          ),
-        )
-        markSucceeded()
-      })
+    let latest = 0
+    const fetchTasks = async () => {
+      const request = ++latest
+      const loaded = await loadTaskList(supabase, workspaceId, null)
+      // Only the newest answer counts: an older one can arrive after it.
+      if (cancelled || request !== latest) return
+      if (!loaded) {
+        // Whatever is already shown (cached) stays: a failed refresh must
+        // not blank the list, and must not pretend it is current.
+        markFailed()
+        return
+      }
+      confirm(loaded)
+      markSucceeded()
     }
 
-    fetchTasks()
+    void fetchTasks()
 
     // Timer state is never trusted from memory alone across a reconnect —
     // a dropped websocket (laptop sleep, network blip) can silently miss
     // postgres_changes events, so coming back online, or back into the tab
     // after long enough for the socket to have dropped (see onResync),
     // re-derives the full task list from the database.
-    const stopResync = onResync(() => fetchTasks())
+    const stopResync = onResync(() => void fetchTasks())
 
-    const channel = supabase
-      .channel(`workspace-tasks-${workspaceId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'workspace_tasks',
-          filter: `workspace_id=eq.${workspaceId}`,
-        },
-        payload => {
-          if (cancelled) return
-          if (payload.eventType === 'DELETE') {
-            const deletedId = (payload.old as { id?: string }).id
-            if (deletedId)
-              setTasks(current => current.filter(t => t.id !== deletedId))
-            return
+    const stopWatching = watchTasks(supabase, workspaceId, {
+      onPeople: () => void fetchTasks(),
+      onTask: change => {
+        const id = (
+          (change.eventType === 'DELETE' ? change.old : change.new) as {
+            id?: string
           }
-          const incomingRow = payload.new as WorkspaceTaskRow
-          // A goal-scoped task belongs to useGoalDetail's realtime feed, not
-          // this flat one — the filter above can't express "goal_id is
-          // null" server-side, so it's enforced here instead.
-          if (incomingRow.goal_id) {
-            setTasks(current => current.filter(t => t.id !== incomingRow.id))
-            return
-          }
-          const incoming = rowToTask(incomingRow)
-          setTasks(current => {
-            const exists = current.some(t => t.id === incoming.id)
-            return exists
-              ? current.map(t =>
-                  t.id === incoming.id
-                    ? {
-                        ...incoming,
-                        collaborators: t.collaborators ?? [],
-                        totalFocusSeconds: t.totalFocusSeconds,
-                      }
-                    : t,
-                )
-              : [...current, incoming]
-          })
-        },
-      )
-      .subscribe(trackChannelStatus(`workspace-tasks-${workspaceId}`))
-    const collaboratorChannel = supabase
-      .channel(`workspace-task-collaborators-${workspaceId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'task_collaborators',
-          filter: `workspace_id=eq.${workspaceId}`,
-        },
-        () => {
-          if (!cancelled) fetchTasks()
-        },
-      )
-      .subscribe(
-        trackChannelStatus(`workspace-task-collaborators-${workspaceId}`),
-      )
+        ).id
+        const row = change.new as WorkspaceTaskRow
+        // A task in a Goal belongs to useGoalDetail's list, not this one.
+        if (change.eventType === 'DELETE' || row.goal_id) {
+          setTasks(current =>
+            current.some(t => t.id === id)
+              ? current.filter(t => t.id !== id)
+              : current,
+          )
+          return
+        }
+        const incoming = rowToTask(row)
+        setTasks(current => {
+          const exists = current.some(t => t.id === incoming.id)
+          return exists
+            ? current.map(t =>
+                t.id === incoming.id
+                  ? {
+                      ...incoming,
+                      collaborators: t.collaborators ?? [],
+                      totalFocusSeconds: t.totalFocusSeconds,
+                    }
+                  : t,
+              )
+            : [...current, incoming]
+        })
+      },
+    })
 
     return () => {
       cancelled = true
       stopResync()
-      supabase.removeChannel(channel)
-      supabase.removeChannel(collaboratorChannel)
+      stopWatching()
     }
   }, [
     userId,
@@ -268,18 +209,8 @@ export function useWorkspaceTasks(
     reordered.splice(toIndex, 0, movedTask)
     setTasks(reordered)
 
-    // Simple, workspace-scoped renormalization on every reorder — task
-    // lists here are small team lists, so this is cheap.
-    const supabase = createClient()
-    void Promise.all(
-      reordered.map((task, index) =>
-        supabase
-          .from('workspace_tasks')
-          .update({ position: (index + 1) * 1000 })
-          .eq('id', task.id),
-      ),
-    ).then(results => {
-      if (results.some(r => r.error)) setError("Couldn't save the new order.")
+    void saveTaskOrder(reordered.map(task => task.id)).then(saved => {
+      if (!saved) setError("Couldn't save the new order.")
     })
   }
 

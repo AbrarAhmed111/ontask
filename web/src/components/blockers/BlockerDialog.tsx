@@ -80,7 +80,7 @@ export function BlockerDialog({
           ariaLabel="What's blocking this task?"
           onSubmitShortcut={submit}
         />
-        <p className="mt-2 text-[10px] leading-4 text-muted">
+        <p className="mt-2 text-tiny leading-4 text-muted">
           Type @ to mention a workspace member. They&apos;re notified and can
           resolve this blocker. Mentioning someone is optional.
         </p>

@@ -117,9 +117,7 @@ export function StatusMenu() {
                 <span className="min-w-0 flex-1 truncate">
                   {label}
                   {hint && (
-                    <span className="ml-1.5 text-[10px] text-muted">
-                      {hint}
-                    </span>
+                    <span className="ml-1.5 text-tiny text-muted">{hint}</span>
                   )}
                 </span>
                 {current === id && <Check size={13} />}
@@ -137,7 +135,7 @@ export function StatusMenu() {
             >
               {sound ? <Volume2 size={13} /> : <VolumeX size={13} />}
               <span className="flex-1">Sound for new messages</span>
-              <span className="text-[10px] text-muted">
+              <span className="text-tiny text-muted">
                 {sound ? 'On' : 'Off'}
               </span>
             </button>

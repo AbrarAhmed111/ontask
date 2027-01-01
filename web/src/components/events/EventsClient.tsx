@@ -287,7 +287,7 @@ export function EventsClient() {
         <div className="space-y-5">
           {groups.map(group => (
             <section key={group.key} aria-label={group.label}>
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+              <h2 className="mb-2 text-tiny font-bold uppercase tracking-[0.14em] text-muted">
                 {group.label}
               </h2>
               <ul className="divide-y divide-line/70 overflow-hidden rounded-2xl border border-line bg-panel shadow-sm">

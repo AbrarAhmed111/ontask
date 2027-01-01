@@ -159,9 +159,14 @@ describe('CommandPalette', () => {
     expect(options().map(text)).toContain('Task: Write login helpAcme')
     type('write')
     await wait(200)
-    expect(fakeSupabase.rpcCalls.map(call => call.args.p_query)).toEqual([
-      '',
-      'write',
+    const asked = fakeSupabase.rpcCalls.map(
+      call => `${call.name}: ${call.args.p_query}`,
+    )
+    // The text of notes and messages only once there is enough to look for.
+    expect(asked).toEqual([
+      'search_my_workspaces: ',
+      'search_my_workspaces: write',
+      'search_my_content: write',
     ])
   })
 
@@ -208,13 +213,13 @@ describe('CommandPalette', () => {
     shortcut()
     type('zzz')
     await wait(200)
-    expect(text(page.root)).toContain('Nothing is called “zzz”.')
+    expect(text(page.root)).toContain('Nothing found for “zzz”.')
     fakeSupabase.onRpc('search_my_workspaces', () => ({
       error: { message: 'offline' },
     }))
     type('today')
     await wait(200)
-    expect(text(page.root)).toContain('search your tasks')
+    expect(text(page.root)).toContain('search everything')
     // Pages still work.
     expect(options().map(text)).toEqual(['Page: Today'])
   })

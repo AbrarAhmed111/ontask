@@ -90,7 +90,7 @@ export function TaskDevelopmentSummary({
       )}
 
       <div className="space-y-1">
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+        <p className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
           Branch
         </p>
         <div className="flex items-center gap-2 rounded-lg border border-line bg-surface/70 px-2.5 py-1.5">
@@ -100,7 +100,7 @@ export function TaskDevelopmentSummary({
           </code>
           <CopyButton value={development.branchName} />
         </div>
-        <p className="text-[10px] text-muted">
+        <p className="text-tiny text-muted">
           {detected && branchGone ? (
             'Deleted on GitHub.'
           ) : detected ? (
@@ -134,7 +134,7 @@ export function TaskDevelopmentSummary({
       </div>
 
       <div className="space-y-1">
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+        <p className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
           Pull Request
         </p>
         {development.prNumber === null ? (
@@ -267,7 +267,7 @@ export function TaskDevelopmentBadge({
         }
         aria-expanded={open !== null}
         aria-label={`Code task, ${STAGE_LABELS[stage]}. Show development details`}
-        className="inline-flex items-center gap-1 rounded-full border border-line bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
+        className="inline-flex items-center gap-1 rounded-full border border-line bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-tiny font-bold uppercase tracking-wide text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
       >
         <Code2 size={11} aria-hidden />
         Code

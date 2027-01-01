@@ -53,7 +53,7 @@ export function StatTile({
 }) {
   return (
     <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+      <p className="text-tiny font-semibold uppercase tracking-[0.1em] text-muted">
         {label}
       </p>
       <p

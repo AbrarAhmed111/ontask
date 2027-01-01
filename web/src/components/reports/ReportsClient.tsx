@@ -129,7 +129,7 @@ function Tile({
 }) {
   return (
     <div className="rounded-2xl border border-line bg-panel px-4 py-3.5 shadow-sm">
-      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
+      <p className="flex items-center gap-1.5 text-tiny font-bold uppercase tracking-[0.1em] text-muted">
         <Icon size={12} /> {label}
       </p>
       <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink tabular-nums">
@@ -244,7 +244,7 @@ function InsightsCard({
         <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
           <Sparkles size={15} className="text-violet-600" /> Team pulse
           {source === 'ai' && (
-            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700">
+            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-tiny font-bold text-violet-700">
               AI
             </span>
           )}
@@ -301,7 +301,7 @@ function InsightsCard({
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
+                  <p className="text-tiny font-bold uppercase tracking-[0.1em] text-muted">
                     {INSIGHT_LABEL[insight.kind]}
                   </p>
                   <p className="text-xs font-semibold leading-5 text-ink">
@@ -366,13 +366,13 @@ function MemberRow({
               />
               {member.displayName}
               {member.role !== 'member' && (
-                <span className="rounded bg-paper px-1 text-[9px] font-bold uppercase text-muted">
+                <span className="rounded bg-paper px-1 text-tiny font-bold uppercase text-muted">
                   {ROLE_LABELS[member.role]}
                 </span>
               )}
             </span>
             {jobTitle && (
-              <span className="mt-0.5 block truncate text-[10px] text-muted">
+              <span className="mt-0.5 block truncate text-tiny text-muted">
                 {jobTitle}
               </span>
             )}
@@ -385,7 +385,7 @@ function MemberRow({
           </span>
           <span className="text-right text-xs font-bold tabular-nums text-ink sm:text-left">
             {formatDuration(member.focusSeconds)}
-            <span className="block text-[10px] font-normal text-muted sm:hidden">
+            <span className="block text-tiny font-normal text-muted sm:hidden">
               {member.tasksCompleted} done · {member.tasksWorked} worked on
             </span>
           </span>
@@ -426,7 +426,7 @@ function MemberRow({
                   {task.title}
                 </span>
                 {task.goalName && (
-                  <span className="hidden shrink-0 truncate rounded bg-paper px-1.5 text-[10px] text-muted sm:inline">
+                  <span className="hidden shrink-0 truncate rounded bg-paper px-1.5 text-tiny text-muted sm:inline">
                     {task.goalName}
                   </span>
                 )}
@@ -666,7 +666,7 @@ export function ReportsClient() {
           <p className="mt-1 text-sm font-semibold text-ink">
             {rangeLabel(range)}
             {includesToday && (
-              <span className="ml-2 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+              <span className="ml-2 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-tiny font-bold text-emerald-700">
                 Live
               </span>
             )}
@@ -1055,7 +1055,7 @@ export function ReportsClient() {
                                 fullName: member?.displayName,
                                 avatarUrl: member?.avatarUrl,
                               }}
-                              className="h-6 w-6 text-[10px]"
+                              className="h-6 w-6 text-tiny"
                             />
                           </PersonButton>
                           <span className="w-16 shrink-0 truncate text-[11px] font-semibold text-ink">
@@ -1095,7 +1095,7 @@ export function ReportsClient() {
           </div>
         ) : (
           <>
-            <div className="hidden grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px] gap-3 border-b border-line pb-2 pl-[46px] pr-1 text-[10px] font-bold uppercase tracking-[0.1em] text-muted sm:grid">
+            <div className="hidden grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px] gap-3 border-b border-line pb-2 pl-[46px] pr-1 text-tiny font-bold uppercase tracking-[0.1em] text-muted sm:grid">
               <span className="-ml-[42px]">Member</span>
               <span>Focused</span>
               <span>Completed</span>

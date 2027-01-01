@@ -57,7 +57,7 @@ export function DevelopmentTaskCreated({
       </p>
 
       <div>
-        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+        <p className="mb-1.5 text-tiny font-bold uppercase tracking-[0.12em] text-muted">
           Branch
         </p>
         <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5">
@@ -70,7 +70,7 @@ export function DevelopmentTaskCreated({
       </div>
 
       <div>
-        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+        <p className="mb-1.5 text-tiny font-bold uppercase tracking-[0.12em] text-muted">
           Or from a terminal
         </p>
         <div className="flex items-center gap-2 rounded-lg border border-line bg-slate-50 px-3 py-2">
@@ -82,7 +82,7 @@ export function DevelopmentTaskCreated({
         </div>
       </div>
 
-      <p className="text-[10px] leading-4 text-muted">
+      <p className="text-tiny leading-4 text-muted">
         You&apos;ll create this branch yourself — OnTask only tracks it. Use the
         name exactly as shown.
       </p>

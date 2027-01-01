@@ -102,7 +102,7 @@ export function DevelopmentTourDemo() {
             <p className="text-xs font-bold text-ink">{queued.task.name}</p>
             <WorkTypeBadge type={queued.development.workType} />
           </div>
-          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+          <p className="mt-2 text-tiny font-bold uppercase tracking-[0.12em] text-muted">
             Branch
           </p>
           <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5">
@@ -111,7 +111,7 @@ export function DevelopmentTourDemo() {
               {queued.development.branchName}
             </code>
           </div>
-          <p className="mt-2 flex items-center gap-1.5 font-mono text-[10px] text-muted">
+          <p className="mt-2 flex items-center gap-1.5 font-mono text-tiny text-muted">
             <Terminal size={11} className="shrink-0" />
             <span className="truncate">
               {checkoutCommand(queued.development.branchName)}
@@ -154,7 +154,7 @@ export function DevelopmentTourDemo() {
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-[11px] font-bold text-ink">
                       {step.title}
-                      <span className="font-mono text-[10px] font-normal text-muted">
+                      <span className="font-mono text-tiny font-normal text-muted">
                         {step.when}
                       </span>
                     </p>

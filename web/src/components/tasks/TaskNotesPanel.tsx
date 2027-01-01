@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Lock, Users } from 'lucide-react'
 import { PersonButton } from '@/components/profile/ProfileContext'
 import { NotesThread } from '@/components/tasks/NotesThread'
+import { TaskFiles } from '@/components/tasks/TaskFiles'
 import { TaskPresenceLine } from '@/components/tasks/TaskPresenceLine'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { useOptionalWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
@@ -59,6 +60,7 @@ export function TaskNotesPanel({
   const shown = mine.available ? tab : 'team'
   return (
     <div className="space-y-3 rounded-xl border border-line/70 bg-surface/50 p-3">
+      <TaskFiles taskId={taskId} workspaceId={workspaceId} userId={user?.id} />
       {mine.available && (
         <SegmentedControl
           label="Notes"
@@ -90,7 +92,9 @@ export function TaskNotesPanel({
                 : 'No notes yet — add context the team should know.'
             }
             placeholder={
-              isPersonal ? 'Add a note…' : 'Add a note for the team…'
+              isPersonal
+                ? 'Add a note…'
+                : 'Add a note for the team. @ names somebody.'
             }
             authorOf={note => (
               <PersonButton
@@ -105,6 +109,8 @@ export function TaskNotesPanel({
             onUpdate={updateNote}
             onDelete={deleteNote}
             onTyping={pulseTyping}
+            mentionable={isPersonal ? undefined : members}
+            userId={user?.id}
           />
         )}
       </div>

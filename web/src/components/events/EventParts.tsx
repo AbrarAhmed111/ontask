@@ -33,7 +33,7 @@ export function ScopeBadge({ event }: { event: WorkspaceEvent }) {
   const personal = event.scope === 'personal'
   const Icon = personal ? Lock : Users
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-muted">
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-tiny font-bold text-muted">
       <Icon size={10} /> {personal ? 'Personal' : 'Workspace'}
     </span>
   )
@@ -48,13 +48,13 @@ export function StatusBadge({
 }) {
   if (event.status === 'cancelled')
     return (
-      <span className="rounded-full bg-coral/10 px-2 py-0.5 text-[10px] font-bold text-coral">
+      <span className="rounded-full bg-coral/10 px-2 py-0.5 text-tiny font-bold text-coral">
         Cancelled
       </span>
     )
   if (liveOccurrence(event, now))
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-coral px-2 py-0.5 text-[10px] font-bold text-on-accent">
+      <span className="inline-flex items-center gap-1 rounded-full bg-coral px-2 py-0.5 text-tiny font-bold text-on-accent">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-surface" />
         Live now
       </span>
@@ -89,7 +89,7 @@ export function JoinCall({
 // The event the owner chose for the Overview's "Upcoming event" card.
 export function OverviewBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-[10px] font-bold text-[var(--ws-accent,#375b4b)]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-tiny font-bold text-[var(--ws-accent,#375b4b)]">
       <Star size={10} className="fill-current" /> On Overview
     </span>
   )
@@ -129,9 +129,7 @@ export function EventListItem({
           <p className="text-sm font-bold tabular-nums text-ink">
             {at ? formatEventClock(at, event.timezone) : '—'}
           </p>
-          {note && (
-            <p className="text-[10px] font-semibold text-muted">{note}</p>
-          )}
+          {note && <p className="text-tiny font-semibold text-muted">{note}</p>}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">

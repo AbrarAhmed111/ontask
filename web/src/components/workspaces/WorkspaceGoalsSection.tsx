@@ -23,8 +23,6 @@ export function WorkspaceGoalsSection({
   updateGoal,
   setGoalStatus,
   deleteGoal,
-  onWorkingTasksChange,
-  onBlockedTasksChange,
   onAddGoal,
   ideas,
 }: {
@@ -56,9 +54,6 @@ export function WorkspaceGoalsSection({
   ) => void
   setGoalStatus: (id: string, status: Goal['status']) => void
   deleteGoal?: (id: string) => void
-  onWorkingTasksChange: (goalId: string, tasks: WorkspaceTask[]) => void
-  // The goal's blocked tasks, for the overview's "Blocked" panel.
-  onBlockedTasksChange?: (goalId: string, tasks: WorkspaceTask[]) => void
   onAddGoal: () => void
   ideas?: Idea[]
 }) {
@@ -145,8 +140,6 @@ export function WorkspaceGoalsSection({
               updateGoal={updateGoal}
               setGoalStatus={setGoalStatus}
               deleteGoal={deleteGoal}
-              onWorkingTasksChange={onWorkingTasksChange}
-              onBlockedTasksChange={onBlockedTasksChange}
               ideas={ideas}
             />
           ))}

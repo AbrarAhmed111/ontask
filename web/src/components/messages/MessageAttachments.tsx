@@ -87,7 +87,7 @@ export function FileCard({
         <span className="block truncate text-xs font-semibold text-ink">
           {file.name}
         </span>
-        <span className="block text-[10px] text-muted">
+        <span className="block text-tiny text-muted">
           {[
             file.name.includes('.') &&
               file.name.split('.').at(-1)!.toUpperCase(),
@@ -444,7 +444,7 @@ export function LocalFiles({
                   <span className="block truncate text-[11px] font-semibold text-ink">
                     {file.name}
                   </span>
-                  <span className="block text-[10px] tabular-nums text-muted">
+                  <span className="block text-tiny tabular-nums text-muted">
                     {isSending && !done
                       ? `${percent}%`
                       : formatFileSize(file.size)}

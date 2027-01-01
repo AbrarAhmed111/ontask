@@ -80,7 +80,7 @@ export function ResourceCard({
             {resourceTypeLabel(resource.fileName, resource.fileType)} ·{' '}
             {inDrive ? 'Google Drive' : formatFileSize(resource.fileSize)}
           </p>
-          <p className="mt-0.5 truncate text-[10px] text-muted/80">
+          <p className="mt-0.5 truncate text-tiny text-muted/80">
             <PersonButton
               userId={uploader?.userId}
               name={uploader?.fullName || uploader?.email || 'Someone'}

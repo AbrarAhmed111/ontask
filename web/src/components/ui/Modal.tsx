@@ -252,7 +252,7 @@ function ModalDialog({
         >
           <div className="min-w-0">
             {eyebrow && (
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-coral">
+              <p className="mb-2 text-tiny font-semibold uppercase tracking-[0.18em] text-coral">
                 {eyebrow}
               </p>
             )}

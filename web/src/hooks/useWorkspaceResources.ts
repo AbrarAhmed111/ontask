@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { readAll } from '@/lib/supabase/readAll'
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
 import { SNAPSHOTS } from '@/lib/cache/workspaceSnapshots'
@@ -13,6 +14,7 @@ import {
 } from '@/lib/resources'
 import {
   classifyUploadError,
+  MAX_FILE_BYTES,
   isCleanFinish,
   runWithConcurrency,
   uploadQueueReducer,
@@ -124,20 +126,23 @@ export function useWorkspaceResources(
     const supabase = createClient()
 
     const fetchResources = () => {
-      supabase
-        .from('workspace_resources')
-        .select('*')
-        .eq('workspace_id', workspaceId)
-        .order('created_at', { ascending: false })
-        .then(({ data, error: fetchError }) => {
-          if (cancelled) return
-          if (fetchError) {
-            markFailed()
-            return
-          }
-          confirm(((data ?? []) as WorkspaceResourceRow[]).map(rowToResource))
-          markSucceeded()
-        })
+      readAll<WorkspaceResourceRow>((from, to) =>
+        supabase
+          .from('workspace_resources')
+          .select('*')
+          .eq('workspace_id', workspaceId)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      ).then(({ data, error: fetchError }) => {
+        if (cancelled) return
+        if (fetchError) {
+          markFailed()
+          return
+        }
+        confirm(data.map(rowToResource))
+        markSucceeded()
+      })
     }
 
     fetchResources()
@@ -193,6 +198,15 @@ export function useWorkspaceResources(
   ) => {
     const supabase = createClient()
     const storagePath = buildStoragePath(workspaceId, id, file.name)
+    // Before sending 50 MB that would be refused at the end.
+    if (file.size > MAX_FILE_BYTES) {
+      dispatchUploads({
+        type: 'finished',
+        id,
+        error: classifyUploadError({ status: 413 }),
+      })
+      return false
+    }
     try {
       const { error: uploadError } = await supabase.storage
         .from(BUCKET)

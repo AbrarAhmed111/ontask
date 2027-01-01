@@ -33,7 +33,6 @@ import { GoalDetailHeader } from '@/components/goals/GoalDetailHeader'
 import { GoalForm } from '@/components/goals/GoalForm'
 import { GoalRepositoryControl } from '@/components/goals/GoalRepositoryControl'
 import { useOptionalDevelopmentData } from '@/components/development/DevelopmentDataContext'
-import { DependencyPicker } from '@/components/goals/DependencyPicker'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
@@ -83,8 +82,6 @@ export function GoalCard({
   updateGoal,
   setGoalStatus,
   deleteGoal,
-  onWorkingTasksChange,
-  onBlockedTasksChange,
   ideas,
 }: {
   goal: Goal
@@ -112,8 +109,6 @@ export function GoalCard({
   ) => void
   setGoalStatus: (id: string, status: Goal['status']) => void
   deleteGoal?: (id: string) => void
-  onWorkingTasksChange: (goalId: string, tasks: WorkspaceTask[]) => void
-  onBlockedTasksChange?: (goalId: string, tasks: WorkspaceTask[]) => void
   ideas?: Idea[]
 }) {
   const [expanded, setExpanded] = useState(false)
@@ -137,9 +132,6 @@ export function GoalCard({
     reassignTask,
     blockerActions,
     getLiveSeconds,
-    dependencies,
-    addDependency,
-    removeDependency,
     blockingTasksFor,
   } = useGoalDetail(
     goal.id,
@@ -170,9 +162,6 @@ export function GoalCard({
     task: WorkspaceTask
     childCount: number
   } | null>(null)
-  const [dependencyTask, setDependencyTask] = useState<WorkspaceTask | null>(
-    null,
-  )
   const [suggesting, setSuggesting] = useState(false)
   const [editingGoal, setEditingGoal] = useState(false)
   const [goalForm, setGoalForm] = useState<GoalFormValues>({
@@ -187,18 +176,6 @@ export function GoalCard({
 
   const isDone = (task: WorkspaceTask) =>
     task.status === 'completed' || task.status === 'skipped'
-  useEffect(() => {
-    onWorkingTasksChange(
-      goal.id,
-      tasks.filter(task => task.status === 'working'),
-    )
-  }, [goal.id, onWorkingTasksChange, tasks])
-  useEffect(() => {
-    onBlockedTasksChange?.(
-      goal.id,
-      tasks.filter(task => task.status === 'blocked'),
-    )
-  }, [goal.id, onBlockedTasksChange, tasks])
 
   // A notification can point at a task inside this goal; the goal opens itself
   // so the task's card exists to be scrolled to. Once per request — closing the
@@ -316,7 +293,6 @@ export function GoalCard({
   }
   const handleDeleteTask = (id: string) => {
     deleteTask(id)
-    showSuccessToast('Task removed.')
   }
   const handleDeleteParent = (task: WorkspaceTask) => {
     const childCount = tasks.filter(t => t.parentTaskId === task.id).length
@@ -330,30 +306,13 @@ export function GoalCard({
   }
   const confirmDeleteParentAndChildren = () => {
     if (!pendingDeleteParent) return
-    tasks
-      .filter(task => task.parentTaskId === pendingDeleteParent.task.id)
-      .forEach(child => deleteTask(child.id))
-    deleteTask(pendingDeleteParent.task.id)
-    showSuccessToast(
-      `${pendingDeleteParent.task.name} and its subtasks were removed.`,
-    )
+    deleteTask(pendingDeleteParent.task.id, { withSubtasks: true })
     setPendingDeleteParent(null)
   }
   const confirmOrphanChildren = () => {
     if (!pendingDeleteParent) return
-    // Deleting the parent sets its subtasks free by itself; this shows it at
-    // once, and in the activity, for those this person may change.
-    tasks
-      .filter(
-        task =>
-          task.parentTaskId === pendingDeleteParent.task.id &&
-          canEditTask(task, user?.id, can),
-      )
-      .forEach(child => moveTask(child.id, null))
+    // Its subtasks stay, as tasks of their own.
     deleteTask(pendingDeleteParent.task.id)
-    showSuccessToast(
-      `${pendingDeleteParent.task.name} removed — its subtasks are now standalone tasks in this goal.`,
-    )
     setPendingDeleteParent(null)
   }
 
@@ -430,14 +389,14 @@ export function GoalCard({
               </h3>
               {(goal.status !== 'active' || hasWorkingTask) && (
                 <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9px] uppercase ${STATUS_STYLES[goal.status]}`}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-mono text-tiny uppercase ${STATUS_STYLES[goal.status]}`}
                 >
                   <StatusIcon size={10} /> {STATUS_LABEL[goal.status]}
                 </span>
               )}
               {matchCount !== null && tasksReady && (
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${matchCount > 0 ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-tiny font-bold ${matchCount > 0 ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
                 >
                   {matchCount} matching
                 </span>
@@ -449,13 +408,13 @@ export function GoalCard({
               </p>
             )}
             {!expanded && development?.enabled && goal.repository && (
-              <p className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold text-muted">
+              <p className="mt-1 flex items-center gap-1.5 text-tiny font-semibold text-muted">
                 <GitBranch size={11} />
                 {goal.repository.fullName}
               </p>
             )}
             {!expanded && goal.targetDate && (
-              <p className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold text-muted">
+              <p className="mt-1 flex items-center gap-1.5 text-tiny font-semibold text-muted">
                 <CalendarDays size={11} />
                 Target{' '}
                 {new Date(goal.targetDate).toLocaleDateString(undefined, {
@@ -588,10 +547,6 @@ export function GoalCard({
                   onAddSubtask={openAddSubtask}
                   onDeleteParent={handleDeleteParent}
                   onMoveTo={handleMoveTo}
-                  getBlockedBy={task =>
-                    blockingTasksFor(task.id).map(t => t.name)
-                  }
-                  onManageDependencies={task => setDependencyTask(task)}
                 />
               </TaskBlockerActionsContext.Provider>
             )}
@@ -709,22 +664,10 @@ export function GoalCard({
           onClose={() => setPendingDeleteParent(null)}
         />
       )}
-      {dependencyTask && (
-        <DependencyPicker
-          task={dependencyTask}
-          allTasks={tasks}
-          dependencies={dependencies}
-          onAdd={blockingTaskId =>
-            addDependency(blockingTaskId, dependencyTask.id)
-          }
-          onRemove={removeDependency}
-          onClose={() => setDependencyTask(null)}
-        />
-      )}
       {pendingDeleteGoal && (
         <ConfirmModal
           title="Delete this archived goal?"
-          message={`"${goal.name}" and all of its tasks will be permanently deleted. This can't be undone.`}
+          message={`"${goal.name}" and all of its tasks will be deleted. You can bring them back for 30 days, in Settings.`}
           confirmLabel="Delete goal"
           onConfirm={confirmDeleteGoal}
           onClose={() => setPendingDeleteGoal(false)}

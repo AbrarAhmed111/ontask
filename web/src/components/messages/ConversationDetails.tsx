@@ -149,7 +149,7 @@ function PersonRow({
         name={nameOf(person)}
         className="shrink-0 rounded-full"
       >
-        <PersonFace person={person} className="block h-7 w-7 text-[10px]" />
+        <PersonFace person={person} className="block h-7 w-7 text-tiny" />
       </PersonButton>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold text-ink">
@@ -158,7 +158,7 @@ function PersonRow({
           </PersonButton>
           {isMe && <span className="ml-1 font-normal text-muted">(you)</span>}
         </span>
-        <span className="block truncate text-[10px] text-muted">
+        <span className="block truncate text-tiny text-muted">
           {[
             person.kind === 'client' && !isClient && 'Client',
             person.isAdmin && 'Administrator',
@@ -365,7 +365,7 @@ export function ConversationDetails({
                 <button
                   type="button"
                   onClick={() => onOpenMessage(message)}
-                  className="text-[10px] text-muted hover:text-ink hover:underline"
+                  className="text-tiny text-muted hover:text-ink hover:underline"
                 >
                   {message.authorName}
                 </button>
@@ -405,7 +405,7 @@ export function ConversationDetails({
                   <button
                     type="button"
                     onClick={() => onOpenMessage(message)}
-                    className="text-[10px] text-muted hover:text-ink hover:underline"
+                    className="text-tiny text-muted hover:text-ink hover:underline"
                   >
                     {message.authorName}
                   </button>

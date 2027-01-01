@@ -28,6 +28,9 @@ import { assignRule, canDeleteTask, canEditTask } from '@/lib/access'
 import { tourAnchor } from '@/lib/tourAnchors'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { DependencyPicker } from '@/components/goals/DependencyPicker'
+import { useTaskLinks } from '@/hooks/useTaskLinks'
 import { AssigneePicker } from '@/components/workspaces/AssigneePicker'
 import { useTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import {
@@ -91,8 +94,7 @@ export function WorkspaceTaskCard({
   moveOptions,
   onMoveTo,
   drag,
-  blockedBy,
-  onManageDependencies,
+  blockedBy: knownBlockedBy,
   asSheet,
 }: {
   // See TaskCardShell.
@@ -115,26 +117,27 @@ export function WorkspaceTaskCard({
   moveOptions?: TaskMoveOption[]
   onMoveTo?: (parentId: string | null) => void
   drag?: TaskDragProps
-  // Only meaningful for a goal task (see GoalCard/DependencyPicker)
-  // — flat tasks never have dependencies, so both stay undefined there.
+  // The names of the tasks this one waits for, from a caller that has them.
   blockedBy?: string[]
-  onManageDependencies?: () => void
 }) {
   const [notesOpen, setNotesOpen] = useState(false)
   const [blockerDialog, setBlockerDialog] = useState<BlockerDialogKind | null>(
     null,
   )
+  const [pickingDependencies, setPickingDependencies] = useState(false)
+  const [finishingEarly, setFinishingEarly] = useState(false)
+  const { waitingFor } = useTaskLinks(task.workspaceId, user?.id)
+  const blockedBy = knownBlockedBy ?? waitingFor(task.id).map(one => one.name)
   const noteCount = useTaskNoteCount(task.id)
   const planning = useTaskPlanning()
   // Set when this task is a Development Task (its code is tracked on GitHub).
   const code = useTaskDevelopment(task.id)
   const completed = task.status === 'completed' || task.status === 'skipped'
   // Two different things read as "blocked" and stay separate: waiting on an
-  // incomplete Goal dependency (derived, `blockedBy`) and having a blocker
+  // unfinished task (derived, `blockedBy`) and having a blocker
   // raised on the task (a stored status, with a reason and people who can
   // clear it).
-  const dependencyBlocked =
-    Boolean(blockedBy && blockedBy.length > 0) && !completed
+  const dependencyBlocked = blockedBy.length > 0 && !completed
   const hasBlocker = task.status === 'blocked'
   const assignee = members.find(member => member.userId === task.assignedTo)
   const collaborators = (task.collaborators ?? []).filter(
@@ -352,17 +355,15 @@ export function WorkspaceTaskCard({
               <CirclePlus size={13} /> Subtask
             </button>
           )}
-          {onManageDependencies && canEdit && (
+          {canEdit && (
             <button
               type="button"
-              onClick={onManageDependencies}
+              onClick={() => setPickingDependencies(true)}
               className={TASK_CHIP_CLASS}
             >
               <Link2 size={13} />
               Dependencies
-              {blockedBy && blockedBy.length > 0
-                ? ` (${blockedBy.length})`
-                : ''}
+              {blockedBy.length > 0 ? ` (${blockedBy.length})` : ''}
             </button>
           )}
           {canBlock && (
@@ -398,7 +399,9 @@ export function WorkspaceTaskCard({
           {!completed && !ownCompleted && canTimer && (
             <button
               type="button"
-              onClick={onFinish}
+              onClick={() =>
+                dependencyBlocked ? setFinishingEarly(true) : onFinish()
+              }
               disabled={hasBlocker}
               title={
                 hasBlocker
@@ -419,7 +422,7 @@ export function WorkspaceTaskCard({
                 hasBlocker
                   ? 'Blocked — resolve the blocker to continue'
                   : dependencyBlocked
-                    ? 'Blocked by an incomplete dependency'
+                    ? 'Waiting for another task to finish'
                     : undefined
               }
             >
@@ -465,7 +468,7 @@ export function WorkspaceTaskCard({
                 userId={member?.userId}
                 name={memberName(collaborator.userId)}
                 title={`${memberName(collaborator.userId)}: ${statusText(collaborator.participationStatus)}`}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 text-[10px] font-semibold text-ink"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 text-tiny font-semibold text-ink"
               >
                 <Avatar
                   person={member ?? { fullName: 'Member' }}
@@ -490,7 +493,7 @@ export function WorkspaceTaskCard({
 
       {dependencyBlocked && (
         <p className="rounded-lg border border-coral/20 bg-coral/5 px-3 py-2 text-[11px] font-semibold text-coral">
-          Blocked by: {blockedBy!.join(', ')}
+          Waiting for: {blockedBy.join(', ')}
         </p>
       )}
 
@@ -503,6 +506,26 @@ export function WorkspaceTaskCard({
           canEdit={canEditThis}
           onResolve={() => setBlockerDialog('resolve')}
           onEdit={() => setBlockerDialog('edit')}
+        />
+      )}
+
+      {pickingDependencies && (
+        <DependencyPicker
+          task={task}
+          userId={user?.id}
+          onClose={() => setPickingDependencies(false)}
+        />
+      )}
+      {finishingEarly && (
+        <ConfirmModal
+          title="Finish it before the tasks it waits for?"
+          message={`"${task.name}" still waits for ${blockedBy.join(', ')}. You can finish it anyway; tasks waiting for this one can then start.`}
+          confirmLabel="Finish anyway"
+          onConfirm={() => {
+            setFinishingEarly(false)
+            onFinish()
+          }}
+          onClose={() => setFinishingEarly(false)}
         />
       )}
 

@@ -126,8 +126,10 @@ describe('classifyUploadError', () => {
       classifyUploadError({
         message: 'The object exceeded the maximum allowed size',
       }),
-    ).toBe('Too large')
-    expect(classifyUploadError({ status: 413, message: '' })).toBe('Too large')
+    ).toBe('Too large (over 50 MB)')
+    expect(classifyUploadError({ status: 413, message: '' })).toBe(
+      'Too large (over 50 MB)',
+    )
   })
   it('uses a generic message otherwise', () => {
     expect(classifyUploadError({ message: 'network down' })).toBe(

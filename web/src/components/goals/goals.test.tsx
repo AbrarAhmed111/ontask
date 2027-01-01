@@ -137,7 +137,6 @@ describe('WorkspaceGoalsSection', () => {
         updateGoal={() => {}}
         setGoalStatus={() => {}}
         deleteGoal={() => {}}
-        onWorkingTasksChange={() => {}}
         onAddGoal={() => {}}
       />,
     )
@@ -171,7 +170,6 @@ describe('WorkspaceGoalsSection', () => {
         updateGoal={() => {}}
         setGoalStatus={() => {}}
         deleteGoal={() => {}}
-        onWorkingTasksChange={() => {}}
         onAddGoal={() => {}}
       />,
     )
@@ -204,7 +202,6 @@ describe('GoalCard', () => {
         updateGoal={() => {}}
         setGoalStatus={() => {}}
         deleteGoal={() => {}}
-        onWorkingTasksChange={() => {}}
       />,
     )
 
@@ -233,7 +230,6 @@ describe('GoalCard', () => {
         updateGoal={() => {}}
         setGoalStatus={() => {}}
         deleteGoal={() => {}}
-        onWorkingTasksChange={() => {}}
       />,
     )
 
@@ -262,7 +258,6 @@ describe('GoalCard', () => {
         updateGoal={() => {}}
         setGoalStatus={() => {}}
         deleteGoal={() => {}}
-        onWorkingTasksChange={() => {}}
       />,
     )
 

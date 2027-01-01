@@ -25,7 +25,7 @@ export function MemberPresenceAvatar({
   online,
   session,
   activeTask,
-  className = 'h-8 w-8 text-[10px]',
+  className = 'h-8 w-8 text-tiny',
   now = Date.now(),
 }: {
   member: WorkspaceMember

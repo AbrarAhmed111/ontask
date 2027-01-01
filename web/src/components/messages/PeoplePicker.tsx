@@ -49,7 +49,7 @@ export function PeoplePicker({
         {groups.map(group => (
           <section key={group.label} aria-label={group.label}>
             {(groups.length > 1 || group.label === 'Clients') && (
-              <h3 className="px-2 pb-1 pt-1.5 text-[10px] font-semibold text-muted">
+              <h3 className="px-2 pb-1 pt-1.5 text-tiny font-semibold text-muted">
                 {group.label}
               </h3>
             )}
@@ -73,14 +73,14 @@ export function PeoplePicker({
                       />
                       <PersonFace
                         person={person}
-                        className="h-7 w-7 text-[10px]"
+                        className="h-7 w-7 text-tiny"
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold text-ink">
                           {nameOf(person)}
                         </span>
                         {person.projects.length > 0 && (
-                          <span className="block truncate text-[10px] text-muted">
+                          <span className="block truncate text-tiny text-muted">
                             {person.projects.join(', ')}
                           </span>
                         )}

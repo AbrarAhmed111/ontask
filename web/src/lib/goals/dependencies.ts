@@ -3,7 +3,7 @@ import { TaskDependency, WorkspaceTask } from '@/types/workspace'
 export type TaskDependencyRow = {
   id: string
   workspace_id: string
-  goal_id: string
+  goal_id: string | null
   blocking_task_id: string
   blocked_task_id: string
   created_by: string
@@ -22,6 +22,12 @@ export function rowToDependency(row: TaskDependencyRow): TaskDependency {
   }
 }
 
+// What a link needs to know of the task at its other end.
+export type LinkedTask = Pick<
+  WorkspaceTask,
+  'id' | 'name' | 'status' | 'goalId'
+>
+
 const DONE_STATUSES = new Set(['completed', 'skipped'])
 
 // A task is ready once every task that blocks it is completed or skipped.
@@ -30,7 +36,7 @@ const DONE_STATUSES = new Set(['completed', 'skipped'])
 export function isTaskReady(
   taskId: string,
   dependencies: TaskDependency[],
-  tasksById: Map<string, WorkspaceTask>,
+  tasksById: Map<string, LinkedTask>,
 ): boolean {
   return dependencies
     .filter(dep => dep.blockedTaskId === taskId)
@@ -45,12 +51,12 @@ export function isTaskReady(
 export function blockingTasksFor(
   taskId: string,
   dependencies: TaskDependency[],
-  tasksById: Map<string, WorkspaceTask>,
-): WorkspaceTask[] {
+  tasksById: Map<string, LinkedTask>,
+): LinkedTask[] {
   return dependencies
     .filter(dep => dep.blockedTaskId === taskId)
     .map(dep => tasksById.get(dep.blockingTaskId))
-    .filter((task): task is WorkspaceTask => {
+    .filter((task): task is LinkedTask => {
       if (!task) return false
       return !DONE_STATUSES.has(task.status)
     })

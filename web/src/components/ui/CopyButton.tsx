@@ -37,7 +37,7 @@ export function CopyButton({
       type="button"
       onClick={() => void copy()}
       aria-label={copied ? 'Copied' : `${label}: ${value}`}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-[10px] font-bold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-tiny font-bold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] ${className}`}
     >
       {copied ? <Check size={11} /> : <Copy size={11} />}
       {copied ? 'Copied' : label}

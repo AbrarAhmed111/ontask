@@ -143,13 +143,13 @@ export function IdeaCard({
                       >
                         <Avatar
                           person={person}
-                          className="h-6 w-6 border-2 border-panel text-[9px]"
+                          className="h-6 w-6 border-2 border-panel text-tiny"
                         />
                       </PersonButton>
                     )
                   })}
                   {credited.length > FACES && (
-                    <span className="grid h-6 place-items-center pl-3 text-[10px] font-semibold">
+                    <span className="grid h-6 place-items-center pl-3 text-tiny font-semibold">
                       +{credited.length - FACES}
                     </span>
                   )}

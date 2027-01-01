@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Link2, MessageSquare } from 'lucide-react'
 import { PersonButton } from '@/components/profile/ProfileContext'
 import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
+import { DependencyPicker } from '@/components/goals/DependencyPicker'
+import { useTaskLinks } from '@/hooks/useTaskLinks'
 import { Avatar } from '@/components/ui/Avatar'
 import { WorkspaceTaskCard } from '@/components/workspaces/WorkspaceTaskCard'
 import { ParentTaskShell } from '@/components/tasks/ParentTaskShell'
@@ -69,8 +71,6 @@ export function WorkspaceParentTaskCard({
   onDeleteParent,
   moveOptions,
   onMoveTo,
-  getBlockedBy,
-  onManageDependencies,
   drag,
 }: {
   parent: WorkspaceTask
@@ -92,8 +92,6 @@ export function WorkspaceParentTaskCard({
   onDeleteParent: () => void
   moveOptions: TaskMoveOption[]
   onMoveTo: (taskId: string, parentId: string | null) => void
-  getBlockedBy?: (task: WorkspaceTask) => string[]
-  onManageDependencies?: (task: WorkspaceTask) => void
   drag?: TaskDragProps
 }) {
   const [notesOpen, setNotesOpen] = useState(false)
@@ -108,7 +106,9 @@ export function WorkspaceParentTaskCard({
         .map(m => [m.userId, m] as const),
     ).values(),
   )
-  const parentBlockedBy = getBlockedBy?.(parent) ?? []
+  const [pickingDependencies, setPickingDependencies] = useState(false)
+  const { waitingFor } = useTaskLinks(parent.workspaceId, user?.id)
+  const parentBlockedBy = waitingFor(parent.id).map(task => task.name)
 
   return (
     <ParentTaskShell
@@ -134,16 +134,16 @@ export function WorkspaceParentTaskCard({
           {parentBlockedBy.length > 0 && (
             <span
               title={`Blocked by: ${parentBlockedBy.join(', ')}`}
-              className="shrink-0 whitespace-nowrap rounded-full bg-coral/10 px-2.5 py-1 font-mono text-[9px] uppercase text-coral"
+              className="shrink-0 whitespace-nowrap rounded-full bg-coral/10 px-2.5 py-1 font-mono text-tiny uppercase text-coral"
             >
               Blocked
             </span>
           )}
-          {onManageDependencies && canEditTask(parent, user?.id, can) && (
+          {canEditTask(parent, user?.id, can) && (
             <button
               type="button"
-              onClick={() => onManageDependencies(parent)}
-              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
+              onClick={() => setPickingDependencies(true)}
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-tiny font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
             >
               <Link2 size={12} /> Dependencies
             </button>
@@ -151,7 +151,7 @@ export function WorkspaceParentTaskCard({
           <button
             type="button"
             onClick={() => setNotesOpen(open => !open)}
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-tiny font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
           >
             <MessageSquare size={12} /> Notes
             {noteCount > 0 && (
@@ -162,6 +162,13 @@ export function WorkspaceParentTaskCard({
               </span>
             )}
           </button>
+          {pickingDependencies && (
+            <DependencyPicker
+              task={parent}
+              userId={user?.id}
+              onClose={() => setPickingDependencies(false)}
+            />
+          )}
         </>
       }
       panel={
@@ -200,10 +207,6 @@ export function WorkspaceParentTaskCard({
           onReassign={userId => onReassign(task.id, userId)}
           moveOptions={moveOptions}
           onMoveTo={parentId => onMoveTo(task.id, parentId)}
-          blockedBy={getBlockedBy?.(task)}
-          onManageDependencies={
-            onManageDependencies ? () => onManageDependencies(task) : undefined
-          }
         />
       ))}
     </ParentTaskShell>

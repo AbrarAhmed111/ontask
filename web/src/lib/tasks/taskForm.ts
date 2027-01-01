@@ -11,6 +11,7 @@ type Plan = Required<
     WorkspaceTask,
     | 'priority'
     | 'dueOn'
+    | 'startOn'
     | 'dueTime'
     | 'reminderOffsets'
     | 'recurrence'
@@ -21,6 +22,7 @@ type Plan = Required<
 const NO_PLAN: Plan = {
   priority: null,
   dueOn: null,
+  startOn: null,
   dueTime: null,
   reminderOffsets: [],
   recurrence: 'none',
@@ -61,6 +63,7 @@ export function taskToForm(task: WorkspaceTask): TaskFormValues {
     ideaId: task.ideaId ?? '',
     priority: task.priority ?? '',
     dueOn: task.dueOn ?? '',
+    startOn: task.startOn ?? '',
     dueTime: task.dueTime ?? '',
     reminderOffsets: task.reminderOffsets ?? [],
     recurrence: task.recurrence ?? 'none',
@@ -78,10 +81,12 @@ export function plannedMinutesOf(form: TaskFormValues): number | null {
 export function planOf(form: TaskFormValues): Plan {
   const dueOn = form.dueOn || null
   const dueTime = (dueOn && form.dueTime) || null
+  const startOn = form.startOn || null
   const allowed = reminderOffsetsFor(dueTime !== null)
   return {
     priority: form.priority || null,
     dueOn,
+    startOn: startOn && dueOn && startOn > dueOn ? dueOn : startOn,
     dueTime,
     reminderOffsets: dueOn
       ? allowed.filter(offset => form.reminderOffsets?.includes(offset))

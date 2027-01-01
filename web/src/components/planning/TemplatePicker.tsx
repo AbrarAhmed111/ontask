@@ -176,7 +176,7 @@ function TemplateRow({
           {template.name}
         </span>
         {template.kind === 'goal' && (
-          <span className="block text-[10px] text-muted">
+          <span className="block text-tiny text-muted">
             {taskCountText(template.taskCount)}
           </span>
         )}

@@ -29,6 +29,8 @@ import { TypingLine } from '@/components/messages/TypingLine'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { useConversationPeople } from '@/hooks/useConversationPeople'
 import type { Outcome } from '@/hooks/useProjects'
+import { useOpenPage } from '@/hooks/useOpenPage'
+import { draftFromText, keepTaskDraft } from '@/lib/tasks/draft'
 import { useTyping } from '@/hooks/useTyping'
 import { feedKey } from '@/lib/messages/messageStore'
 import {
@@ -78,7 +80,8 @@ export function ConversationView({
   autoFocus?: boolean
 }) {
   const chat = useChatHere()
-  const { me, store, actions, saved, people: known, inboxPath } = chat
+  const { me, store, actions, saved, people: known, inboxPath, isClient } = chat
+  const openPage = useOpenPage()
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [forwarding, setForwarding] = useState<Message | null>(null)
   const [isOver, setIsOver] = useState(false)
@@ -129,6 +132,12 @@ export function ConversationView({
         : undefined,
       openThread: key === id ? message => onThread(message.id) : undefined,
       forward: setForwarding,
+      makeTask: isClient
+        ? undefined
+        : message => {
+            keepTaskDraft(draftFromText(message.body))
+            openPage(`${inboxPath.replace(/\/messages$/, '')}/tasks?new`)
+          },
       pin: mayPin
         ? message => void actions.pin(message, !message.pinnedAt).then(tell)
         : undefined,
@@ -173,6 +182,8 @@ export function ConversationView({
       mayPin,
       onThread,
       inboxPath,
+      isClient,
+      openPage,
       nameOfId,
     ],
   )
@@ -353,7 +364,7 @@ export function ConversationView({
             </button>
             <div className="min-w-0 flex-1">
               <h3 className="text-xs font-bold text-ink">Thread</h3>
-              <p className="truncate text-[10px] text-muted">{title}</p>
+              <p className="truncate text-tiny text-muted">{title}</p>
             </div>
             <button
               type="button"

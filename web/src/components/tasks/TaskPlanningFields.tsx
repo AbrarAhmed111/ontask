@@ -121,6 +121,17 @@ export function TaskPlanningFields({
         </div>
       )}
 
+      <label className="block text-xs font-semibold text-muted">
+        Start date <span className="font-normal text-muted/80">(optional)</span>
+        <input
+          type="date"
+          value={values.startOn ?? ''}
+          max={dueOn || undefined}
+          onChange={event => onChange({ startOn: event.target.value })}
+          className={FIELD_CLASS}
+        />
+      </label>
+
       {dueOn && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">

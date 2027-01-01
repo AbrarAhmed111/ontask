@@ -28,7 +28,7 @@ export function PermissionList({
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-ink">
                   {label}
                   {note && (
-                    <span className="rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-[10px] font-bold text-[var(--ws-accent,#375b4b)]">
+                    <span className="rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-tiny font-bold text-[var(--ws-accent,#375b4b)]">
                       {note}
                     </span>
                   )}

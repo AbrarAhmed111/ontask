@@ -85,7 +85,7 @@ export function FoundMessages({
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 text-[10px] text-muted">
+                <span className="shrink-0 text-tiny text-muted">
                   {listTime(message.createdAt)}
                 </span>
               </span>

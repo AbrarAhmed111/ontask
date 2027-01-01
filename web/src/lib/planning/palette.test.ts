@@ -37,7 +37,7 @@ describe('goToEntries', () => {
   it('offers the few always at hand while nothing is typed', () => {
     expect(lines(goToEntries(' ', all, 'Acme'))).toEqual([
       'Today',
-      'My Work',
+      'All my tasks',
       'Add a task',
       'Switch workspace',
     ])
@@ -49,7 +49,7 @@ describe('goToEntries', () => {
     )
     expect(lines(goToEntries('', []))).toEqual([
       'Today',
-      'My Work',
+      'All my tasks',
       'Add a task',
     ])
   })
@@ -93,7 +93,7 @@ describe('goToEntries', () => {
       'Tasks @ Acme',
       'Tasks @ Personal Workspace',
       'Tasks @ Zebra',
-      'Add a task',
+      'All my tasks',
     ])
   })
 

@@ -203,6 +203,7 @@
   @media (max-width: 639.98px) {
     :root {
       --toast-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+      --text-tiny: 12px;
       --text-xs: 0.875rem;
       --leading-xs: 1.25rem;
       --text-sm: 1rem;

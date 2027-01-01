@@ -208,7 +208,7 @@ export function MemberAvailabilityModal({
               className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-[var(--ws-accent,#375b4b)]"
             />
             {timezoneHint && (
-              <span className="mt-1 block text-[10px] text-muted">
+              <span className="mt-1 block text-tiny text-muted">
                 {timezoneHint}
               </span>
             )}
@@ -311,7 +311,7 @@ function DayPicker({
             key={day.value}
             type="button"
             onClick={() => onToggle(day.value)}
-            className={`h-8 rounded-lg border text-[10px] font-semibold transition ${
+            className={`h-8 rounded-lg border text-tiny font-semibold transition ${
               selected
                 ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
                 : 'border-line bg-paper text-muted hover:text-ink'

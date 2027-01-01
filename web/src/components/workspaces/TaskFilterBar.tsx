@@ -76,7 +76,7 @@ function Popover({
         {icon}
         <span className="max-w-[10rem] truncate">{label}</span>
         {badge ? (
-          <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] px-1 text-[9px] font-bold text-on-accent">
+          <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--ws-accent,#375b4b)] px-1 text-tiny font-bold text-on-accent">
             {badge}
           </span>
         ) : null}

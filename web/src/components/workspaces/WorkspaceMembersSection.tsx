@@ -255,14 +255,14 @@ export function WorkspaceMembersSection({
                           )}
                         </p>
                         <span
-                          className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${isAdminRole(member.role) ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
+                          className={`rounded-full px-2.5 py-1 font-mono text-tiny uppercase ${isAdminRole(member.role) ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
                         >
                           {ROLE_LABELS[member.role]}
                         </span>
                         {exceptions > 0 && (
                           <span
                             title={exceptionsInWords(member)}
-                            className="text-[10px] font-semibold text-muted"
+                            className="text-tiny font-semibold text-muted"
                           >
                             {exceptions === 1
                               ? '1 exception'
@@ -394,12 +394,12 @@ export function WorkspaceMembersSection({
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {invitation.role === 'admin' && (
-                      <span className="text-[10px] font-semibold text-muted">
+                      <span className="text-tiny font-semibold text-muted">
                         as Admin
                       </span>
                     )}
                     <span
-                      className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${INVITATION_STATUS_STYLE[invitation.status]}`}
+                      className={`rounded-full px-2.5 py-1 font-mono text-tiny uppercase ${INVITATION_STATUS_STYLE[invitation.status]}`}
                     >
                       {invitation.status}
                     </span>
@@ -463,12 +463,12 @@ function AvailabilityItem({
 }) {
   return (
     <div className="min-w-0 rounded-lg bg-paper/70 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase text-muted">
+      <div className="flex items-center gap-1.5 text-tiny font-semibold uppercase text-muted">
         {icon}
         {label}
       </div>
       <p className="mt-1 truncate font-semibold text-ink">{value}</p>
-      {detail && <p className="mt-0.5 truncate text-[10px]">{detail}</p>}
+      {detail && <p className="mt-0.5 truncate text-tiny">{detail}</p>}
     </div>
   )
 }

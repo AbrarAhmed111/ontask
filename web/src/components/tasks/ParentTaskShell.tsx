@@ -72,7 +72,7 @@ export function ParentTaskShell<T extends { status: string }>({
           <h3 className="truncate text-sm font-bold tracking-tight text-ink">
             {title}
           </h3>
-          <p className="mt-1 text-[10px] text-muted">
+          <p className="mt-1 text-tiny text-muted">
             {completed} completed
             {skipped > 0 ? ` · ${skipped} skipped` : ''} · {remaining} remaining
             · {Math.round(focusedSeconds / 60)}m focused
@@ -82,7 +82,7 @@ export function ParentTaskShell<T extends { status: string }>({
         <button
           type="button"
           onClick={onAddSubtask}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:text-coral"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-tiny font-semibold text-[var(--ws-accent,#375b4b)] transition hover:text-coral"
         >
           <CirclePlus size={13} /> Add subtask
         </button>

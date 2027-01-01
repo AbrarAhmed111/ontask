@@ -56,7 +56,7 @@ export function BlockedNowPanel({
                   {task.name}
                 </p>
                 {goalName && (
-                  <p className="truncate text-[10px] text-muted">
+                  <p className="truncate text-tiny text-muted">
                     Goal: {goalName}
                   </p>
                 )}
@@ -64,7 +64,7 @@ export function BlockedNowPanel({
                   {blocker.reason}
                 </p>
                 {waitingOn.length > 0 && (
-                  <p className="mt-0.5 truncate text-[10px] font-semibold text-muted">
+                  <p className="mt-0.5 truncate text-tiny font-semibold text-muted">
                     Waiting on {waitingOn.join(', ')}
                   </p>
                 )}

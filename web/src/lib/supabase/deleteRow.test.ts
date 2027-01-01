@@ -12,7 +12,7 @@ vi.mock('@/lib/supabase/client', async () => {
     createClient: () => ({
       from: (table: string) => ({
         ...fake.client.from(table),
-        delete: () => ({ eq: () => ({ select: async () => deleted }) }),
+        delete: () => ({ in: () => ({ select: async () => deleted }) }),
       }),
     }),
   }

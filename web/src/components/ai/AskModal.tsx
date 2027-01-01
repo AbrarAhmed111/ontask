@@ -211,7 +211,7 @@ export function AskModal({
             <ArrowUp size={15} />
           </button>
         </div>
-        <p className="mt-1.5 text-[10px] text-muted">
+        <p className="mt-1.5 text-tiny text-muted">
           Written by AI. Check what matters before you act on it.
         </p>
       </form>

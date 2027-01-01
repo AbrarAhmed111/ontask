@@ -9,7 +9,12 @@ async function load() {
 function stubBrowser({
   saved = null,
   storageBlocked = false,
-}: { saved?: string | null; storageBlocked?: boolean } = {}) {
+  width = 800,
+}: {
+  saved?: string | null
+  storageBlocked?: boolean
+  width?: number
+} = {}) {
   const values = new Map<string, string>()
   if (saved !== null) values.set('ontask-sidebar-v1', saved)
   const storageListeners = new Set<(event: { key: string | null }) => void>()
@@ -17,6 +22,7 @@ function stubBrowser({
     if (storageBlocked) throw new Error('storage is blocked')
   }
   vi.stubGlobal('window', {
+    innerWidth: width,
     localStorage: {
       getItem: (key: string) => {
         guard()
@@ -47,7 +53,14 @@ afterEach(() => {
 })
 
 describe('the sidebar mode', () => {
-  it('starts collapsed, also for a saved value this version does not know', async () => {
+  it('starts with names where there is room for them, and as icons where not', async () => {
+    stubBrowser({ width: 1440 })
+    expect((await load()).getSidebarMode()).toBe('expanded')
+    stubBrowser({ width: 800 })
+    expect((await load()).getSidebarMode()).toBe('collapsed')
+  })
+
+  it('starts the same for a saved value this version does not know', async () => {
     stubBrowser()
     expect((await load()).getSidebarMode()).toBe('collapsed')
     stubBrowser({ saved: 'floating' })

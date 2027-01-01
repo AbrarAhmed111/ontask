@@ -114,11 +114,11 @@ function ProjectCard({
                 key={person.userId}
                 person={person}
                 title={person.fullName || person.email || undefined}
-                className="h-6 w-6 border-2 border-panel text-[9px]"
+                className="h-6 w-6 border-2 border-panel text-tiny"
               />
             ))}
             {people.length > FACES && (
-              <span className="grid h-6 place-items-center pl-3 text-[10px] font-semibold text-muted">
+              <span className="grid h-6 place-items-center pl-3 text-tiny font-semibold text-muted">
                 +{people.length - FACES}
               </span>
             )}

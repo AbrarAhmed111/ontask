@@ -128,7 +128,7 @@ export function NotificationBell({
           }
         />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 max-sm:right-0.5 max-sm:top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 font-mono text-[9px] font-bold text-on-accent">
+          <span className="absolute -right-1 -top-1 max-sm:right-0.5 max-sm:top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 font-mono text-tiny font-bold text-on-accent">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}

@@ -31,7 +31,7 @@ function Person({ member }: { member: WorkspaceMember }) {
       name={name}
       className="inline-flex max-w-full items-center gap-1.5 font-semibold"
     >
-      <Avatar person={member} className="h-5 w-5 shrink-0 text-[9px]" />
+      <Avatar person={member} className="h-5 w-5 shrink-0 text-tiny" />
       <span className="truncate">{name}</span>
     </PersonButton>
   )

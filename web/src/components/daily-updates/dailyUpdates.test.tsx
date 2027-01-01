@@ -535,10 +535,10 @@ describe('navigation', () => {
 
   it('adds Daily Updates beside Overview in a shared workspace', () => {
     const html = shell(false)
-    expect(html).toContain('title="Daily Updates"')
-    expect(html).toContain('title="Overview"')
+    expect(html).toContain('Daily Updates')
+    expect(html).toContain('Overview')
     // Daily Reports keep their own place on the overview; nothing was renamed
-    expect(html).not.toContain('title="Daily Reports"')
+    expect(html).not.toContain('Daily Reports')
   })
 
   it('has no Daily Updates in a personal workspace', () => {

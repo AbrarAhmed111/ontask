@@ -29,7 +29,7 @@ import type {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+      <p className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
         {label}
       </p>
       <div className="mt-1 text-xs font-semibold text-ink">{children}</div>
@@ -112,7 +112,7 @@ export function DevelopmentTaskDetail({
                   />
                   <span className="truncate">{goal.name}</span>
                   {goal.repository && (
-                    <span className="ml-1 truncate text-[10px] font-normal text-muted">
+                    <span className="ml-1 truncate text-tiny font-normal text-muted">
                       · {goal.repository.fullName}
                     </span>
                   )}

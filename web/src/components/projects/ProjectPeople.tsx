@@ -198,7 +198,7 @@ export function ProjectPeople({
                     {personName(member)}
                   </PersonButton>
                   {person.isLead && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-[10px] font-bold text-[var(--ws-accent,#375b4b)]">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-tiny font-bold text-[var(--ws-accent,#375b4b)]">
                       <Crown size={10} aria-hidden /> Lead
                     </span>
                   )}

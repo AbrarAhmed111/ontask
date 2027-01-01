@@ -2,6 +2,9 @@
 // React and Supabase so the rules (per-file isolation, what the user is told)
 // are unit-testable; the hook (hooks/useWorkspaceResources) does the I/O.
 
+// As in storage.buckets (20270107120000_close_access_gaps.sql).
+export const MAX_FILE_BYTES = 50 * 1024 * 1024
+
 export type UploadStatus = 'uploading' | 'done' | 'error'
 
 export type UploadItem = {
@@ -102,7 +105,7 @@ export function classifyUploadError(error: unknown): string {
     status?: number
   }
   if (status === 413 || /exceed|too large|maximum allowed size/i.test(message))
-    return 'Too large'
+    return 'Too large (over 50 MB)'
   return 'Upload failed'
 }
 

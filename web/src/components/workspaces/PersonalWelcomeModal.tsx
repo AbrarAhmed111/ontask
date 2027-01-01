@@ -33,7 +33,7 @@ export function PersonalWelcomeModal({ onClose }: { onClose: () => void }) {
       <p className="text-xs leading-5 text-muted">
         Your private space to plan, work, and track your progress.
       </p>
-      <p className="mb-3 mt-5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+      <p className="mb-3 mt-5 text-tiny font-semibold uppercase tracking-[0.14em] text-muted">
         You can
       </p>
       <ul className="space-y-2.5">

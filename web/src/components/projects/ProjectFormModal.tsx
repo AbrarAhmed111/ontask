@@ -118,8 +118,8 @@ export function ProjectFormModal({
         </div>
         <PreferenceToggle
           icon={Lock}
-          title="Private"
-          description="Only its people, the Owner and Admins see the project. Its Goals and tasks stay visible to the whole workspace."
+          title="Hide this project"
+          description="Only its people, the Owner and Admins see the project page, its updates and files. Its Goals and tasks are not hidden: everybody in the workspace still sees them."
           checked={isPrivate}
           onChange={setIsPrivate}
         />

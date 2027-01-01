@@ -87,7 +87,7 @@ export function NotificationPreferencesView({
           </p>
 
           <section>
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+            <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
               Delivery
             </h3>
             <div className="mt-2 grid gap-2 lg:grid-cols-2">
@@ -145,7 +145,7 @@ export function NotificationPreferencesView({
 
           {NOTIFICATION_PREFERENCE_GROUPS.map(group => (
             <section key={group.title}>
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+              <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
                 {group.title}
               </h3>
               <div className="mt-2 grid gap-2 lg:grid-cols-2">

@@ -233,6 +233,8 @@ export type WorkspaceTask = {
   // When it is due, on the WORKSPACE's clock: a day ("2026-12-28") and an
   // optional time ("15:00"). Without a time it is due by the end of that day.
   dueOn?: string | null
+  // When work on it is meant to start, never after it is due.
+  startOn?: string | null
   dueTime?: string | null
   // Minutes before the due moment, one reminder each (lib/tasks/planning.ts).
   reminderOffsets?: number[]
@@ -483,7 +485,7 @@ export type Idea = {
 export type TaskDependency = {
   id: string
   workspaceId: string
-  goalId: string
+  goalId: string | null
   blockingTaskId: string
   blockedTaskId: string
   createdBy: string
@@ -516,6 +518,8 @@ export type TaskNote = {
   taskId: string
   authorId: string
   content: string
+  // Ids of who is named in it.
+  mentions?: string[]
   createdAt: string
   updatedAt: string
 }
@@ -581,6 +585,8 @@ export type NotificationType =
   | 'reopened'
   | 'task_unblocked'
   | 'note_added'
+  // Named in a task's note.
+  | 'note_mention'
   | 'goal_completed'
   | 'invitation_accepted'
   | 'invitation_rejected'
@@ -596,6 +602,9 @@ export type NotificationType =
   | 'project_update'
   | 'project_comment'
   | 'project_client_joined'
+  // A client is asked to agree to something; the one who asked is answered.
+  | 'approval_requested'
+  | 'approval_answered'
   // Written in a conversation this person is in; one per conversation until read.
   | 'message_received'
   // Named in one, answered, or put in a group.

@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { deleteRow } from '@/lib/supabase/deleteRow'
+import { showDeletedToast } from '@/lib/trash'
 import { accessErrorMessage } from '@/lib/access'
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
@@ -319,7 +320,8 @@ export function useWorkspaceGoals(workspaceId: string, user: AuthUser | null) {
     const removed = goals.find(goal => goal.id === id)
     setGoals(current => current.filter(goal => goal.id !== id))
     void deleteRow('goals', id, "Couldn't delete the goal.").then(
-      ({ problem }) => {
+      ({ deleted, problem }) => {
+        if (deleted) showDeletedToast('Goal deleted.', id)
         if (!problem) return
         setError(problem)
         if (removed) setGoals(current => [...current, removed])

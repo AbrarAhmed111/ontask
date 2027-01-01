@@ -101,6 +101,7 @@ export function WorkspaceSettingsSection({
   google,
   notifications,
   labels,
+  trash,
   leaveOrDelete,
   teamAccess,
   guidance,
@@ -149,6 +150,8 @@ export function WorkspaceSettingsSection({
   notifications?: ReactNode
   // The workspace's task labels, shown under its details.
   labels?: ReactNode
+  // What was deleted lately.
+  trash?: ReactNode
   // Leaving or deleting the workspace, last on the same tab.
   leaveOrDelete?: ReactNode
   // What Members may do, and handing the workspace over; shared workspaces
@@ -313,6 +316,9 @@ export function WorkspaceSettingsSection({
       {selectedTab === 'workspace-settings' && labels && (
         <div className="mt-6">{labels}</div>
       )}
+      {selectedTab === 'workspace-settings' && trash && (
+        <div className="mt-6">{trash}</div>
+      )}
       {selectedTab === 'workspace-settings' && leaveOrDelete}
 
       {selectedTab === 'team-settings' && teamAccess}
@@ -332,7 +338,7 @@ export function WorkspaceSettingsSection({
               disabled={!ready || !canManage || dailyReports.saving}
               onChange={dailyReports.onChange}
             />
-            <p className="text-[10px] leading-4 text-muted">
+            <p className="text-tiny leading-4 text-muted">
               {!canManage
                 ? 'The Owner or an Admin can change this.'
                 : workspace.dailyReportsEnabled
@@ -369,7 +375,7 @@ export function WorkspaceSettingsSection({
                 disabled={!ready || !canManage || ai.saving}
                 onChange={aiEnabled => ai.onChange({ aiEnabled })}
               />
-              <p className="text-[10px] leading-4 text-muted">
+              <p className="text-tiny leading-4 text-muted">
                 {!canManage
                   ? 'The Owner or an Admin can change this.'
                   : workspace.aiEnabled
@@ -394,7 +400,7 @@ export function WorkspaceSettingsSection({
                 disabled={!ready || !canManage || modules.saving}
                 onChange={modules.onDevelopmentChange}
               />
-              <p className="text-[10px] leading-4 text-muted">
+              <p className="text-tiny leading-4 text-muted">
                 {!canManage
                   ? 'The Owner or an Admin can change this.'
                   : workspace.developmentEnabled
@@ -471,7 +477,7 @@ export function WorkspaceSettingsSection({
                   )}
                 </>
               )}
-              <p className="text-[10px] leading-4 text-muted">
+              <p className="text-tiny leading-4 text-muted">
                 {!canManage
                   ? 'The Owner or an Admin can change this.'
                   : workspace.eventsEnabled
@@ -526,7 +532,7 @@ export function WorkspaceSettingsSection({
               disabled={!preferences.ready}
               onChange={preferences.onSoundEnabledChange}
             />
-            <p className="text-[10px] text-muted">
+            <p className="text-tiny text-muted">
               Preferences are saved on this device.
             </p>
           </div>

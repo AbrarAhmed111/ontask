@@ -15,6 +15,9 @@ let privateFor: string | undefined
 vi.mock('@/hooks/useTaskPresence', () => ({
   useTaskPresence: () => ({ viewers: [], pulseTyping }),
 }))
+vi.mock('@/hooks/useTaskFiles', () => ({
+  useTaskFiles: () => ({ files: [], uploading: 0, problem: null }),
+}))
 vi.mock('@/hooks/useTaskNotes', () => ({
   useTaskNotes: () => ({ notes: [], ready: true, addNote: addTeamNote }),
 }))
@@ -48,14 +51,18 @@ function open(isPersonal = false) {
 const box = (root: ReturnType<typeof open>, placeholder: string) =>
   root.findByProps({ placeholder, 'aria-label': 'New note' })
 const type = (field: ReturnType<typeof box>, value: string) =>
-  act(() => field.props.onChange({ target: { value } }))
+  act(() =>
+    field.props.onChange({ target: { value, selectionStart: value.length } }),
+  )
 // Sends the box a field belongs to.
 const send = (field: ReturnType<typeof box>) =>
   act(async () => {
-    await field.parent!.props.onSubmit({ preventDefault: () => {} })
+    let form = field.parent!
+    while (form.type !== 'form') form = form.parent!
+    await form.props.onSubmit({ preventDefault: () => {} })
   })
 
-const TEAM = 'Add a note for the team…'
+const TEAM = 'Add a note for the team. @ names somebody.'
 const MINE = 'Add a note only you can see…'
 
 describe('TaskNotesPanel', () => {
@@ -77,7 +84,7 @@ describe('TaskNotesPanel', () => {
     type(box(root, MINE), 'Ask for a raise')
     expect(box(root, TEAM).props.value).toBe('')
     await send(box(root, MINE))
-    expect(addPrivateNote).toHaveBeenCalledWith('Ask for a raise')
+    expect(addPrivateNote).toHaveBeenCalledWith('Ask for a raise', [])
     expect(addTeamNote).not.toHaveBeenCalled()
   })
 

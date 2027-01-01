@@ -90,6 +90,7 @@ const isTask = isShape<WorkspaceTask>({
   // Absent in lists cached before task planning.
   dueOn: { kind: 'string', optional: true, nullable: true },
   dueTime: { kind: 'string', optional: true, nullable: true },
+  startOn: { kind: 'string', optional: true, nullable: true },
   reminderOffsets: { kind: 'array', optional: true },
   recurrence: {
     kind: ['none', 'daily', 'weekdays', 'weekly', 'monthly'],

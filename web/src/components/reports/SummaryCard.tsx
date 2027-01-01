@@ -58,7 +58,7 @@ function FirstFew({ items }: { items: ReactNode[] }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <h4 className="mb-2 text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
+      <h4 className="mb-2 text-tiny font-bold uppercase tracking-[0.1em] text-muted">
         {title}
       </h4>
       {children}
@@ -124,7 +124,7 @@ export function SummaryCard({
           {view?.source === 'ai' && (
             <span
               title="Written by AI from the figures of this workspace"
-              className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700"
+              className="rounded-full bg-violet-100 px-2 py-0.5 text-tiny font-bold text-violet-700"
             >
               AI
             </span>

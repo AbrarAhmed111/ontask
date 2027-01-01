@@ -15,6 +15,7 @@ import { useOpenPage } from '@/hooks/useOpenPage'
 import { WorkspacePageShell } from '@/components/layout/WorkspacePageShell'
 import { ClientChat, ClientInboxLink } from '@/components/messages/ClientChat'
 import { HealthBadge, StatusBadge } from '@/components/projects/ProjectBadges'
+import { ProjectApprovals } from '@/components/projects/ProjectApprovals'
 import { FileList } from '@/components/projects/ProjectFiles'
 import { ProjectPosts } from '@/components/projects/ProjectPosts'
 import { GoalLine, ProgressLine } from '@/components/projects/ProjectProgress'
@@ -250,6 +251,7 @@ function SharedProject({
         className={`mt-6 grid items-start gap-6 ${aside ? 'lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : ''}`}
       >
         <div className="space-y-6">
+          <ProjectApprovals projectId={projectId} userId={user.id} isClient />
           <SettingsCard icon={Target} title="Goals">
             {project.goals.length === 0 ? (
               <p className="px-5 py-8 text-center text-[11px] text-muted">

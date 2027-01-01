@@ -27,7 +27,7 @@ const Count = ({ count }: { count: number }) =>
     <span
       // Anew for every message, so that it moves once.
       key={count}
-      className="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-on-accent motion-safe:animate-[badgePop_260ms_ease-out]"
+      className="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-coral px-1 text-tiny font-bold text-on-accent motion-safe:animate-[badgePop_260ms_ease-out]"
     >
       {count > 99 ? '99+' : count}
       <span className="sr-only"> unread</span>
@@ -84,7 +84,7 @@ export function ChatWindow({
         >
           <ConversationFace
             conversation={conversation}
-            className="h-6 w-6 text-[9px]"
+            className="h-6 w-6 text-tiny"
           />
           <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
             {title}
@@ -148,9 +148,7 @@ export function ChatWindow({
             <span className="block truncate text-xs font-bold text-ink">
               {title}
             </span>
-            <span className="block truncate text-[10px] text-muted">
-              {line}
-            </span>
+            <span className="block truncate text-tiny text-muted">{line}</span>
           </span>
         </button>
         <button

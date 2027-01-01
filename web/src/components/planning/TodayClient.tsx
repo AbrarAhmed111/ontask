@@ -22,6 +22,8 @@ import {
 } from '@/components/planning/TimeBlockDialog'
 import { useMyTasks } from '@/components/planning/useMyTasks'
 import { ReconnectGoogle } from '@/components/events/GoogleMeetings'
+import { DailyTodo } from '@/components/daily-todo/DailyTodo'
+import { DayTabs } from '@/components/planning/DayTabs'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TaskPlanningProvider } from '@/components/workspaces/TaskPlanningContext'
@@ -53,7 +55,7 @@ import { showErrorToast, showSuccessToast } from '@/lib/toast'
 const EVENT_LENGTH = 30
 
 // What to do today, from every workspace the person belongs to. Like My Work,
-// it lives in the Personal Workspace.
+// it lives in the Personal Workspace, and holds the Daily Todo as well.
 export function TodayClient() {
   const { isPersonal } = useWorkspaceDetail()
   return isPersonal ? <Today /> : null
@@ -259,6 +261,7 @@ function Today() {
           </h2>
           <p className="text-xs font-semibold text-muted">{fullDay(today)}</p>
         </div>
+        <DayTabs current="today" />
         {mine.available && (
           <div className="flex gap-2">
             <Button
@@ -282,6 +285,11 @@ function Today() {
             </Button>
           </div>
         )}
+      </div>
+      <div className="mb-8 empty:hidden">
+        <DailyTodo
+          onCreateTask={(name, onSaved) => mine.openAdd({ name }, onSaved)}
+        />
       </div>
       {!mine.available ? (
         <MyTasksUnavailable />

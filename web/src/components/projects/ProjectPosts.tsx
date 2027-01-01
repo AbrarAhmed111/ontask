@@ -232,7 +232,7 @@ export function ProjectPosts({
                   >
                     <Avatar
                       person={author ?? { fullName: item.authorName }}
-                      className="h-7 w-7 text-[10px]"
+                      className="h-7 w-7 text-tiny"
                     />
                   </PersonButton>
                   <div className="min-w-0 flex-1">
@@ -245,7 +245,7 @@ export function ProjectPosts({
                         {author ? personName(author) : item.authorName}
                       </PersonButton>
                       {item.byClient && (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-muted">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-tiny font-bold text-muted">
                           Client
                         </span>
                       )}
@@ -259,7 +259,7 @@ export function ProjectPosts({
                         <HealthBadge health={item.health} />
                       )}
                       {item.internal && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted">
+                        <span className="inline-flex items-center gap-1 text-tiny font-semibold text-muted">
                           <Lock size={10} aria-hidden /> Only the team
                         </span>
                       )}

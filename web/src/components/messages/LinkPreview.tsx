@@ -56,7 +56,7 @@ export function LinkPreview({ message }: { message: Message }) {
       rel="noopener noreferrer"
       className="mt-1.5 block max-w-sm rounded-xl border border-line border-l-[3px] border-l-[var(--ws-accent,#375b4b)] bg-surface px-3 py-2 transition hover:bg-slate-50"
     >
-      <span className="block truncate text-[10px] text-muted">
+      <span className="block truncate text-tiny text-muted">
         {preview.site}
       </span>
       <span className="block truncate text-xs font-semibold text-ink">

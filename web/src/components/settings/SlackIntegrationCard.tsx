@@ -339,7 +339,7 @@ export function SlackIntegrationCard({
               Add to Slack
             </button>
           ) : (
-            <p className="text-[10px] text-muted">
+            <p className="text-tiny text-muted">
               The Owner or an Admin can connect Slack.
             </p>
           )}
@@ -417,7 +417,7 @@ export function SlackIntegrationCard({
                     Destination Channel
                   </span>
                   {loadingChannels && (
-                    <span className="flex items-center gap-1 text-[10px] text-muted">
+                    <span className="flex items-center gap-1 text-tiny text-muted">
                       <Loader2 size={11} className="animate-spin" /> Fetching...
                     </span>
                   )}
@@ -450,7 +450,7 @@ export function SlackIntegrationCard({
                   </div>
                 </div>
                 {status.channel_name && !selectedChannelId && (
-                  <p className="text-[10px] text-muted">
+                  <p className="text-tiny text-muted">
                     Currently posting to{' '}
                     <span className="font-semibold text-ink">
                       #{status.channel_name}

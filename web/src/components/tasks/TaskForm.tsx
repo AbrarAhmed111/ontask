@@ -39,7 +39,7 @@ function AssignmentField({ assignment }: { assignment: Assignment }) {
           <button
             type="button"
             onClick={() => assignment.onChange([])}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-bold text-muted transition hover:bg-slate-100 hover:text-coral"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-tiny font-bold text-muted transition hover:bg-slate-100 hover:text-coral"
           >
             <X size={11} /> Clear
           </button>
@@ -55,7 +55,7 @@ function AssignmentField({ assignment }: { assignment: Assignment }) {
                 {selectedMembers.slice(0, 3).map(member => (
                   <span
                     key={member.userId}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] py-1 pl-1 pr-2 text-[10px] font-bold text-[var(--ws-accent,#375b4b)]"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] py-1 pl-1 pr-2 text-tiny font-bold text-[var(--ws-accent,#375b4b)]"
                   >
                     <Avatar person={member} className="h-5 w-5 text-[8px]" />
                     <span className="max-w-[8rem] truncate">
@@ -64,7 +64,7 @@ function AssignmentField({ assignment }: { assignment: Assignment }) {
                   </span>
                 ))}
                 {selectedMembers.length > 3 && (
-                  <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-muted">
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-tiny font-bold text-muted">
                     +{selectedMembers.length - 3}
                   </span>
                 )}
@@ -99,14 +99,14 @@ function AssignmentField({ assignment }: { assignment: Assignment }) {
               >
                 <Avatar
                   person={member}
-                  className="h-7 w-7 shrink-0 text-[10px]"
+                  className="h-7 w-7 shrink-0 text-tiny"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-bold">
                     {memberName(member)}
                   </span>
                   {(member.jobTitle || (member.email && member.fullName)) && (
-                    <span className="block truncate text-[10px] font-medium text-muted">
+                    <span className="block truncate text-tiny font-medium text-muted">
                       {member.jobTitle || member.email}
                     </span>
                   )}

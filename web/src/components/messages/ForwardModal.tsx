@@ -128,7 +128,7 @@ export function ForwardModal({
             >
               <ConversationFace
                 conversation={conversation}
-                className="h-7 w-7 text-[10px]"
+                className="h-7 w-7 text-tiny"
               />
               <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
                 {title}
@@ -152,7 +152,7 @@ export function ForwardModal({
             key={person.userId}
             className="flex items-center gap-2.5 px-1 py-1.5"
           >
-            <PersonFace person={person} className="h-7 w-7 text-[10px]" />
+            <PersonFace person={person} className="h-7 w-7 text-tiny" />
             <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
               {nameOf(person)}
               {person.kind === 'client' && (

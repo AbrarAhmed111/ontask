@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   FolderKanban,
   MessageSquare,
+  MessagesSquare,
   Pencil,
   Trash2,
 } from 'lucide-react'
@@ -15,6 +16,7 @@ import {
   PrivateBadge,
   StatusBadge,
 } from '@/components/projects/ProjectBadges'
+import { ProjectApprovals } from '@/components/projects/ProjectApprovals'
 import { ProjectClients } from '@/components/projects/ProjectClients'
 import { ProjectFiles } from '@/components/projects/ProjectFiles'
 import { ProjectFormModal } from '@/components/projects/ProjectFormModal'
@@ -38,6 +40,8 @@ import {
 import { useProjects } from '@/hooks/useProjects'
 import { useWorkspaceGoals } from '@/hooks/useWorkspaceGoals'
 import { useWorkspaceResources } from '@/hooks/useWorkspaceResources'
+import { accessErrorMessage } from '@/lib/access'
+import { createClient } from '@/lib/supabase/client'
 import { formatDay, workspaceToday } from '@/lib/dailyUpdates'
 import {
   STATUS_LABELS,
@@ -51,6 +55,7 @@ import {
 import { isPastDue } from '@/lib/tasks/planning'
 import { formatHM } from '@/lib/time'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
+import { showDeletedToast } from '@/lib/trash'
 import { workspacePath } from '@/lib/workspaces'
 import type { ProjectStatus } from '@/types/workspace'
 
@@ -81,6 +86,7 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
   const clients = useProjectClients(projectId, user)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [openingChat, setOpeningChat] = useState(false)
 
   const project = list.projects.find(item => item.id === projectId)
   const progress = useMemo(
@@ -150,6 +156,21 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
     role,
     can,
   })
+  const onIt = on.some(member => member.userId === user.id)
+  // Made the first time somebody opens it.
+  const openConversation = async () => {
+    setOpeningChat(true)
+    const { data, error } = await createClient().rpc(
+      'open_project_conversation',
+      { p_project_id: projectId },
+    )
+    setOpeningChat(false)
+    if (error || typeof data !== 'string')
+      showErrorToast(
+        accessErrorMessage(error, "Couldn't open the conversation."),
+      )
+    else openPage(`${base}/messages?c=${data}`)
+  }
   const sum = sumProgress(progress)
   const deadline = describeDeadline(project, today)
   const gone = timeGone(project, today)
@@ -191,8 +212,17 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
               </p>
             )}
           </div>
-          {(rights.manage || rights.remove) && (
-            <div className="flex items-center gap-2">
+          {(rights.manage || rights.remove || onIt) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {(rights.manage || onIt) && (
+                <Button
+                  variant="secondary"
+                  disabled={openingChat}
+                  onClick={() => void openConversation()}
+                >
+                  <MessagesSquare size={13} /> Conversation
+                </Button>
+              )}
               {rights.manage && (
                 <>
                   <SelectMenu
@@ -275,6 +305,13 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
             canManageGoals={can('manage_goals')}
             today={today}
           />
+          <ProjectApprovals
+            projectId={projectId}
+            userId={user.id}
+            mayAsk={rights.manage || onIt}
+            mayTakeBackAny={rights.manage}
+            hasClients={clients.clients.length > 0}
+          />
           <SettingsCard icon={MessageSquare} title="Updates">
             <div className="p-5">
               <ProjectPosts
@@ -347,13 +384,13 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
       {deleting && (
         <ConfirmModal
           title="Delete this project?"
-          message="Its updates and comments are deleted and its clients lose access. Its Goals, tasks and files stay in the workspace. This can't be undone."
+          message="Its updates and comments are deleted and its clients lose access. Its Goals, tasks and files stay in the workspace. You can bring it back for 30 days, in Settings."
           confirmLabel="Delete project"
           onConfirm={() => {
             setDeleting(false)
             void list.remove(projectId).then(result => {
               if (result.success) {
-                showSuccessToast('Project deleted.')
+                showDeletedToast('Project deleted.', projectId)
                 openPage(`${base}/projects`)
               } else showErrorToast(result.error)
             })

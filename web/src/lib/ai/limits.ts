@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-export type AiUse = 'ask' | 'suggest' | 'draft'
+export type AiUse = 'ask' | 'suggest' | 'draft' | 'report' | 'live'
 
 // Counts one use of the AI for the caller (take_ai_use): null when it may go
 // ahead, or the answer that says why not. `supabase` carries the caller's

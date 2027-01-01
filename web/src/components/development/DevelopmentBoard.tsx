@@ -83,7 +83,7 @@ function TaskRow({
         )}
       </div>
       {goal && (
-        <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted">
+        <p className="mt-0.5 flex items-center gap-1 text-tiny text-muted">
           <Target
             size={10}
             className="shrink-0 text-[var(--ws-accent,#375b4b)]"
@@ -94,7 +94,7 @@ function TaskRow({
       {reason && (
         <p
           role="alert"
-          className="mt-1 flex items-start gap-1 text-[10px] font-semibold leading-4 text-coral"
+          className="mt-1 flex items-start gap-1 text-tiny font-semibold leading-4 text-coral"
         >
           <AlertTriangle
             size={11}
@@ -105,7 +105,7 @@ function TaskRow({
         </p>
       )}
       <div className="mt-1.5 flex items-center gap-2">
-        <span className="flex min-w-0 items-center gap-1 font-mono text-[10px] text-muted">
+        <span className="flex min-w-0 items-center gap-1 font-mono text-tiny text-muted">
           {development.prNumber !== null ? (
             <>
               <GitPullRequest
@@ -212,12 +212,12 @@ export function DevelopmentBoard({
               <h3 className="mb-2.5 flex items-center gap-2 px-1 text-[11px] font-bold text-ink">
                 <StageDot stage={stage} />
                 {STAGE_LABELS[stage]}
-                <span className="ml-auto font-mono text-[10px] text-muted">
+                <span className="ml-auto font-mono text-tiny text-muted">
                   {list.length}
                 </span>
               </h3>
               {list.length === 0 ? (
-                <p className="px-1 py-3 text-center text-[10px] text-muted">
+                <p className="px-1 py-3 text-center text-tiny text-muted">
                   Nothing here
                 </p>
               ) : (

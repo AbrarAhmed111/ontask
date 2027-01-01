@@ -17,7 +17,7 @@ export function MemberStatusLine({
   session,
   activeTask,
   email = null,
-  className = 'mt-0.5 text-[10px]',
+  className = 'mt-0.5 text-tiny',
 }: {
   online: boolean
   session?: WorkSession

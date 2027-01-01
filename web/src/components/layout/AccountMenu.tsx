@@ -37,7 +37,7 @@ export function AccountMenu({
               {user.fullName || 'Your account'}
             </p>
             {user.email && (
-              <p className="truncate text-[10px] text-muted">{user.email}</p>
+              <p className="truncate text-tiny text-muted">{user.email}</p>
             )}
           </div>
           <button

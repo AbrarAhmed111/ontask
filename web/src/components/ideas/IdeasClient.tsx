@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useUrlChoice } from '@/hooks/useUrlChoice'
 import { useWorkspaceIdeas } from '@/hooks/useWorkspaceIdeas'
+import { showDeletedToast } from '@/lib/trash'
 import type { Idea } from '@/types/workspace'
 
 type Shown = 'active' | 'archived'
@@ -163,14 +164,14 @@ export function IdeasClient() {
         />
       )}
 
-      {/* Deleting can't be undone (archiving can), so it is confirmed. */}
       {dialog?.kind === 'delete' && chosen && (
         <ConfirmModal
           title="Delete this idea?"
           message={`"${chosen.title}" will be deleted for everyone in the workspace. Tasks and Goals that reference it stay, without the link.${chosen.archivedAt ? '' : ' To keep it out of the way instead, archive it.'}`}
           confirmLabel="Delete idea"
           onConfirm={async () => {
-            await deleteIdea(chosen.id)
+            if (await deleteIdea(chosen.id))
+              showDeletedToast('Idea deleted.', chosen.id)
             close()
           }}
           onClose={close}

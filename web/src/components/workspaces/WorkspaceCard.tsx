@@ -85,7 +85,7 @@ export function WorkspaceCard({
             </p>
           </div>
           <div className="mt-6 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">
+            <span className="inline-flex items-center gap-1.5 text-tiny font-semibold uppercase tracking-[0.1em] text-muted">
               <Users size={13} />
               {memberCount} {memberCount === 1 ? 'member' : 'members'}
             </span>

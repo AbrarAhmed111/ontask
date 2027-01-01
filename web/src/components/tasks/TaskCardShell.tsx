@@ -9,7 +9,7 @@ import { RichTextView } from '@/components/tasks/RichText'
 
 // Small pill button for a task card's secondary actions.
 export const TASK_CHIP_CLASS =
-  'inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1.5 text-[10px] font-semibold text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)]'
+  'inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1.5 text-tiny font-semibold text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)]'
 
 export type TaskDragProps = {
   onDragStart: (event: DragEvent<HTMLElement>) => void
@@ -123,7 +123,7 @@ export function TaskCardShell({
 
   const pill = (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[9px] uppercase ${blocked ? 'bg-coral/10 text-coral' : PILL_TONE[tone]}`}
+      className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-tiny uppercase ${blocked ? 'bg-coral/10 text-coral' : PILL_TONE[tone]}`}
     >
       {statusLabel}
     </span>
@@ -142,7 +142,7 @@ export function TaskCardShell({
     <div>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <span className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted">
+          <span className="text-tiny font-semibold uppercase tracking-[0.15em] text-muted">
             {focusLabel}
           </span>
           <strong className="mt-1.5 block text-2xl font-bold tracking-tight text-ink">
@@ -238,7 +238,7 @@ export function TaskCardShell({
           </button>
         )}
         <div
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border font-mono text-[10px] ${BADGE_TONE[tone]}`}
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border font-mono text-tiny ${BADGE_TONE[tone]}`}
         >
           {done ? (
             <Check size={15} />

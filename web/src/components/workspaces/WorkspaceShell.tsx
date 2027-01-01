@@ -35,6 +35,7 @@ import type { CachedWorkspaceIdentity } from '@/lib/redux/workspaceCacheSlice'
 import type { AuthUser } from '@/hooks/useAuth'
 import {
   WorkspaceSection,
+  listedSection,
   sectionLabel,
   sectionsOf,
 } from '@/lib/workspaceSections'
@@ -58,7 +59,7 @@ const COMPACT_PREVIEW_COUNT = 3
 // The "WORKSPACES" link back to the hub. A grid icon + an uppercase label (not
 // a bare "Back") so it reads as "take me to my workspace hub".
 const BACK_LINK_CLASS =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)] sm:px-3'
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-2.5 text-tiny font-bold uppercase tracking-[0.12em] text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)] sm:px-3'
 
 function WorkSessionControl({
   session,
@@ -129,7 +130,7 @@ function WorkSessionControl({
         <p className="px-2 py-1 text-[11px] font-bold text-ink">
           {onBreakState ? 'On Break' : 'Working'} · {label}
         </p>
-        <p className="px-2 pb-2 text-[10px] text-muted">
+        <p className="px-2 pb-2 text-tiny text-muted">
           Started{' '}
           {new Date(session.startedAt).toLocaleTimeString('en-US', {
             hour: 'numeric',
@@ -141,7 +142,7 @@ function WorkSessionControl({
             type="button"
             disabled={busy}
             onClick={() => void run(onBreakState ? onResume : onBreak)}
-            className="flex flex-1 items-center justify-center gap-1 rounded-md bg-slate-100 px-2 py-1.5 text-[10px] font-bold text-ink transition hover:bg-slate-200 disabled:opacity-60"
+            className="flex flex-1 items-center justify-center gap-1 rounded-md bg-slate-100 px-2 py-1.5 text-tiny font-bold text-ink transition hover:bg-slate-200 disabled:opacity-60"
           >
             {onBreakState ? <Play size={12} /> : <Pause size={12} />}
             {onBreakState ? 'Resume' : 'Break'}
@@ -150,7 +151,7 @@ function WorkSessionControl({
             type="button"
             disabled={busy}
             onClick={() => void run(onEnd)}
-            className="flex flex-1 items-center justify-center gap-1 rounded-md bg-coral/10 px-2 py-1.5 text-[10px] font-bold text-coral transition hover:bg-coral/15 disabled:opacity-60"
+            className="flex flex-1 items-center justify-center gap-1 rounded-md bg-coral/10 px-2 py-1.5 text-tiny font-bold text-coral transition hover:bg-coral/15 disabled:opacity-60"
           >
             <CircleStop size={12} />
             End
@@ -166,7 +167,7 @@ function MemberAvatar({
   online,
   session,
   activeTask,
-  className = 'h-8 w-8 text-[10px]',
+  className = 'h-8 w-8 text-tiny',
 }: {
   member: WorkspaceMember
   online: boolean
@@ -211,7 +212,7 @@ function MemberChip({
         online={online}
         session={session}
         activeTask={activeTask}
-        className="h-7 w-7 text-[10px]"
+        className="h-7 w-7 text-tiny"
       />
       <span
         title={member.fullName || member.email || 'Member'}
@@ -304,7 +305,7 @@ export function WorkspaceShell({
   }, [])
 
   const navigating = pendingSection !== null && pendingSection !== section
-  const highlighted = navigating ? pendingSection : section
+  const highlighted = listedSection(navigating ? pendingSection : section)
   const displayName = workspace?.name ?? paintIdentity?.name
   const displayTimezone = workspace?.timezone ?? paintIdentity?.timezone
   const showHeaderSkeleton = !isPersonal && !ready && !paintIdentity
@@ -371,7 +372,7 @@ export function WorkspaceShell({
                 </>
               ) : (
                 <>
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-coral">
+                  <p className="flex items-center gap-1.5 text-tiny font-semibold uppercase tracking-[0.16em] text-coral">
                     {isPersonal ? (
                       <>
                         <Lock size={11} className="shrink-0" /> Private &bull;
@@ -448,7 +449,7 @@ export function WorkspaceShell({
                       onClick={() => onSectionChange('members')}
                       aria-label="View all members"
                       title={`${compactOverflow} more ${compactOverflow === 1 ? 'member' : 'members'}`}
-                      className="-ml-2 grid h-8 w-8 place-items-center rounded-full border-2 border-paper bg-slate-200 font-mono text-[10px] font-bold text-muted"
+                      className="-ml-2 grid h-8 w-8 place-items-center rounded-full border-2 border-paper bg-slate-200 font-mono text-tiny font-bold text-muted"
                     >
                       &hellip;
                     </button>
@@ -509,7 +510,7 @@ export function WorkspaceShell({
                     onClick={toggle}
                     className="flex items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 transition hover:border-[var(--ws-accent,#375b4b)] max-sm:h-11 max-sm:w-11 max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:p-0"
                   >
-                    <Avatar person={user} className="h-7 w-7 text-[10px]" />
+                    <Avatar person={user} className="h-7 w-7 text-tiny" />
                     <span className="hidden max-w-[100px] truncate text-xs font-semibold text-ink md:inline">
                       {(user.fullName || user.email || 'Account').split(' ')[0]}
                     </span>
@@ -542,12 +543,12 @@ export function WorkspaceShell({
         />
 
         <div
-          // Room below for the round button of the messages, so that it never
-          // covers the last thing on a page.
+          // Room below and, where there is enough, beside the round button of the
+          // messages, so that it never covers a button of the page.
           className={`min-w-0 flex-1 px-4 sm:px-8 sm:pt-8 lg:px-10 ${
             section === 'messages'
               ? 'max-sm:p-0 sm:pb-8'
-              : `max-sm:pt-3 ${PHONE_ROOM_BELOW} ${isPersonal ? 'sm:pb-8' : 'sm:pb-24'}`
+              : `max-sm:pt-3 ${PHONE_ROOM_BELOW} ${isPersonal ? 'sm:pb-8' : 'sm:pb-24 lg:pr-20'}`
           }`}
         >
           <div className="mx-auto w-full max-w-[1600px]">

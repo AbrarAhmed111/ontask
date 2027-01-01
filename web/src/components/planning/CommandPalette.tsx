@@ -13,13 +13,17 @@ import {
   ArrowLeftRight,
   CalendarClock,
   CirclePlus,
+  FileText,
   FolderKanban,
   LayoutGrid,
   Lightbulb,
   ListTodo,
+  MessageSquare,
   Search,
   Sparkles,
+  StickyNote,
   Target,
+  UserRound,
   X,
 } from 'lucide-react'
 import { useOpenPage } from '@/hooks/useOpenPage'
@@ -32,6 +36,7 @@ import {
   PaletteWorkspace,
   askEntries,
   chooseEntries,
+  contentEntry,
   foundEntry,
   goToEntries,
 } from '@/lib/planning/palette'
@@ -48,6 +53,10 @@ const ICONS = {
   add: CirclePlus,
   switch: ArrowLeftRight,
   ask: Sparkles,
+  person: UserRound,
+  file: FileText,
+  note: StickyNote,
+  message: MessageSquare,
 }
 // Said by a screen reader before the name; the others speak for themselves.
 const KIND_NAMES: Partial<Record<PaletteEntry['kind'], string>> = {
@@ -58,6 +67,10 @@ const KIND_NAMES: Partial<Record<PaletteEntry['kind'], string>> = {
   project: 'Project',
   page: 'Page',
   workspace: 'Workspace',
+  person: 'Person',
+  file: 'File',
+  note: 'Note',
+  message: 'Message',
 }
 const STEP_PROMPTS: Record<PaletteStep, string> = {
   add: 'Add a task to which workspace?',
@@ -155,7 +168,7 @@ function Palette({
   const [query, setQuery] = useState('')
   const [step, setStep] = useState<PaletteStep | null>(null)
   const [activeKey, setActiveKey] = useState<string | null>(null)
-  const { workspaces, rows, searching, failed } = usePaletteSearch(
+  const { workspaces, rows, content, searching, failed } = usePaletteSearch(
     userId,
     step ? '' : query,
   )
@@ -176,6 +189,10 @@ function Palette({
           {
             label: query.trim() ? 'Found' : 'Recent',
             entries: rows.map(foundEntry),
+          },
+          {
+            label: 'People, files, notes and messages',
+            entries: content.map(contentEntry),
           },
           {
             label: 'Ask',
@@ -285,7 +302,7 @@ function Palette({
           <div key={group.label} role="group" aria-label={group.label}>
             <p
               aria-hidden
-              className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted"
+              className="px-3 pb-1 pt-2 text-tiny font-bold uppercase tracking-[0.12em] text-muted"
             >
               {group.label}
             </p>
@@ -305,7 +322,7 @@ function Palette({
       </div>
       {!step && failed ? (
         <p role="alert" className="px-5 pb-4 pt-2 text-xs text-coral">
-          Couldn&rsquo;t search your tasks. Check your connection and try again.
+          Couldn&rsquo;t search everything. Check your connection and try again.
         </p>
       ) : (
         <p
@@ -313,7 +330,7 @@ function Palette({
           className={nothing ? 'px-5 py-6 text-xs text-muted' : 'sr-only'}
         >
           {nothing
-            ? `Nothing is called “${query.trim()}”.`
+            ? `Nothing found for “${query.trim()}”.`
             : `${found} ${found === 1 ? 'result' : 'results'}`}
         </p>
       )}

@@ -74,7 +74,7 @@ export function ClientInboxLink() {
     >
       <MessagesSquare size={14} /> Messages
       {waiting > 0 && (
-        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-on-accent">
+        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-tiny font-bold text-on-accent">
           {waiting}
           <span className="sr-only"> unread</span>
         </span>

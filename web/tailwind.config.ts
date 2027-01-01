@@ -26,6 +26,8 @@ export default {
       },
       // Larger on a phone: globals.css sets the variables there.
       fontSize: {
+        // The smallest text there is. Nothing meant to be read goes below it.
+        tiny: 'var(--text-tiny, 11px)',
         xs: ['var(--text-xs, 0.75rem)', 'var(--leading-xs, 1rem)'],
         sm: ['var(--text-sm, 0.875rem)', 'var(--leading-sm, 1.25rem)'],
       },

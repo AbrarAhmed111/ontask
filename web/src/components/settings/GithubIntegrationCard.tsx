@@ -127,7 +127,7 @@ export function GithubIntegrationOffCard({
             </button>
           )
         ) : (
-          <p className="text-[10px] leading-4 text-muted">
+          <p className="text-tiny leading-4 text-muted">
             The Owner or an Admin can turn Development on.
           </p>
         )}
@@ -286,7 +286,7 @@ function AccountSection({
                     )}
                   </span>
                   {repo.status !== 'connected' && (
-                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-tiny font-semibold text-amber-700">
                       No access
                     </span>
                   )}
@@ -418,7 +418,7 @@ function AccountSection({
                   </button>
                 )}
                 {totalRepositories > repositories.length && (
-                  <p className="w-full text-[10px] text-muted">
+                  <p className="w-full text-tiny text-muted">
                     Showing the first {repositories.length} of{' '}
                     {totalRepositories} repositories.
                   </p>
@@ -598,7 +598,7 @@ export function GithubIntegrationCard({
               GitHub
             </a>
           ) : (
-            <p className="text-[10px] text-muted">
+            <p className="text-tiny text-muted">
               The Owner or an Admin can connect GitHub.
             </p>
           )}

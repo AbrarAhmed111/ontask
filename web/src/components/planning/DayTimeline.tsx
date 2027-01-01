@@ -313,7 +313,7 @@ export function DayTimeline({
             style={{ top: hour * HOUR_PX }}
           >
             <span
-              className={`w-14 shrink-0 pr-2 text-right text-[10px] font-semibold tabular-nums text-muted ${
+              className={`w-14 shrink-0 pr-2 text-right text-tiny font-semibold tabular-nums text-muted ${
                 hour === 0 ? 'hidden' : '-translate-y-1/2'
               }`}
             >
@@ -392,7 +392,7 @@ function EventBox({
       <span className="min-w-0">
         <span className="block truncate font-bold">{title}</span>
         {span.end - span.start >= 2 * STEP && (
-          <span className="block truncate text-[10px] text-muted">
+          <span className="block truncate text-tiny text-muted">
             {clock(span.start)}
             {note && `, ${note}`}
           </span>
@@ -491,7 +491,7 @@ function Block({
       >
         <span className="block truncate font-bold">{name}</span>
         {roomy && (
-          <span className="block truncate text-[10px] text-muted">
+          <span className="block truncate text-tiny text-muted">
             {spanText(span)}
           </span>
         )}

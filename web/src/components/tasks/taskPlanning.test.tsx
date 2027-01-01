@@ -128,7 +128,8 @@ describe('TaskPlanningFields', () => {
     return { root: renderer.root, onChange }
   }
   const dateInput = (root: ReactTestInstance) =>
-    root.find(n => n.type === 'input' && n.props.type === 'date')
+    // The start date comes after it.
+    root.findAll(n => n.type === 'input' && n.props.type === 'date')[0]
   const pick = (root: ReactTestInstance, value: string) =>
     act(() => dateInput(root).props.onChange({ target: { value } }))
 

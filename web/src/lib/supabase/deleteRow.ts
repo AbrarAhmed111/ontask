@@ -1,19 +1,19 @@
 import { createClient } from '@/lib/supabase/client'
 import { ACCESS_LOST, accessErrorMessage } from '@/lib/access'
 
-// Deletes one row and says what came of it. Row-level security does not answer
+// Deletes one row, or some together, and says what came of it. Row-level security does not answer
 // a delete it refuses with an error: the row is simply still there. One that
 // somebody else deleted a moment ago is neither deleted here nor a problem.
 export async function deleteRow(
   table: string,
-  id: string,
+  ids: string | string[],
   failed: string,
 ): Promise<{ deleted: boolean; problem: string | null }> {
   const supabase = createClient()
   const { data, error } = await supabase
     .from(table)
     .delete()
-    .eq('id', id)
+    .in('id', [ids].flat())
     .select('id')
   if (error)
     return { deleted: false, problem: accessErrorMessage(error, failed) }
@@ -21,7 +21,6 @@ export async function deleteRow(
   const { data: still } = await supabase
     .from(table)
     .select('id')
-    .eq('id', id)
-    .maybeSingle()
-  return { deleted: false, problem: still ? ACCESS_LOST : null }
+    .in('id', [ids].flat())
+  return { deleted: false, problem: still?.length ? ACCESS_LOST : null }
 }

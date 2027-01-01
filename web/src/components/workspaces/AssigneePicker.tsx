@@ -8,7 +8,7 @@ import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import type { MayAssign } from '@/lib/access'
 import { WorkspaceMember } from '@/types/workspace'
 
-const AVATAR_CLASS = 'h-[22px] w-[22px] shrink-0 text-[9px]'
+const AVATAR_CLASS = 'h-[22px] w-[22px] shrink-0 text-tiny'
 
 function AssigneeAvatar({ member }: { member?: WorkspaceMember }) {
   if (!member) {
@@ -265,7 +265,7 @@ export function AssigneePicker({
                     {member.fullName || member.email || 'Member'}
                   </span>
                   {member.jobTitle && (
-                    <span className="block truncate text-[10px] font-medium text-muted">
+                    <span className="block truncate text-tiny font-medium text-muted">
                       {member.jobTitle}
                     </span>
                   )}

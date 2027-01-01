@@ -56,7 +56,7 @@ export function IdeaTypeIcon({ type }: { type: IdeaType }) {
 export function IdeaStatusBadge({ status }: { status: IdeaStatus }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[10px] font-bold ${STATUS_STYLE[status] ?? STATUS_STYLE.open}`}
+      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-tiny font-bold ${STATUS_STYLE[status] ?? STATUS_STYLE.open}`}
     >
       {IDEA_STATUS_LABELS[status] ?? IDEA_STATUS_LABELS.open}
     </span>

@@ -256,12 +256,12 @@ describe('TaskTree', () => {
     parentTaskId,
   })
 
-  // TaskTree is a hook-free component, so calling it directly runs its
-  // render-props exactly as React would, and lets us inspect what it hands them.
   const build = (tasks: T[], onReorder = vi.fn()) => {
     const renderTask = vi.fn<Props['renderTask']>(() => null)
     const renderParent = vi.fn<Props['renderParent']>(() => null)
-    TaskTree({ tasks, onReorder, renderTask, renderParent })
+    renderToStaticMarkup(
+      <TaskTree {...{ tasks, onReorder, renderTask, renderParent }} />,
+    )
     return { renderTask, renderParent, onReorder }
   }
 
@@ -301,18 +301,38 @@ describe('TaskTree', () => {
   it('takes totals and move targets from the whole list when filtered', () => {
     const all = [task('a'), task('b'), task('c', 'b'), task('d', 'b')]
     const renderParent = vi.fn<Props['renderParent']>(() => null)
-    TaskTree({
-      tasks: [all[1], all[2]],
-      allTasks: all,
-      renderTask: () => null,
-      renderParent,
-    })
+    renderToStaticMarkup(
+      <TaskTree
+        tasks={[all[1], all[2]]}
+        allTasks={all}
+        renderTask={() => null}
+        renderParent={renderParent}
+      />,
+    )
     const [, subtasks, moveOptions, ctx] = renderParent.mock.calls[0]
     expect(subtasks.map(t => t.id)).toEqual(['c'])
     expect(ctx.allSubtasks.map(t => t.id)).toEqual(['c', 'd'])
     expect(moveOptions.map(o => o.id)).toEqual(['a'])
     // No onReorder: nothing to drag.
     expect(ctx.drag).toBeUndefined()
+  })
+
+  it('puts a long list on the page a part at a time', () => {
+    const tasks = Array.from({ length: 120 }, (_, i) => task(`t${i}`))
+    const tree = create(
+      <TaskTree
+        tasks={tasks}
+        renderTask={t => <i>{t.id}</i>}
+        renderParent={() => null}
+      />,
+    )
+    const shown = () => tree.root.findAllByType('i').length
+    expect(shown()).toBe(50)
+    act(() => tree.root.findByType('button').props.onClick())
+    expect(shown()).toBe(100)
+    act(() => tree.root.findByType('button').props.onClick())
+    expect(shown()).toBe(120)
+    expect(tree.root.findAllByType('button')).toHaveLength(0)
   })
 
   it('reorders by dropping a dragged root card onto another', () => {

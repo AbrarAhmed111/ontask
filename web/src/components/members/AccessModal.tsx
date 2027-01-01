@@ -101,7 +101,7 @@ export function AccessModal({
           </p>
         ) : (
           <section>
-            <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+            <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
               What {firstName} can do
             </h3>
             <PermissionList

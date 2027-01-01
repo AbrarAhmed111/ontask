@@ -30,12 +30,36 @@ export type FoundRow = {
   workspace_accent: string
 }
 
+// Something in the text of the work rather than its title (search_my_content).
+export type ContentRow = {
+  kind: 'person' | 'file' | 'note' | 'message'
+  id: string
+  title: string
+  detail: string | null
+  // The conversation of a message, the task of a note or file.
+  target_id: string | null
+  project_id: string | null
+} & Pick<
+  FoundRow,
+  | 'workspace_id'
+  | 'workspace_name'
+  | 'workspace_slug'
+  | 'workspace_type'
+  | 'workspace_accent'
+>
+
 // An action that first asks which workspace.
 export type PaletteStep = 'add' | 'switch'
 
 export type PaletteEntry = {
   key: string
-  kind: FoundRow['kind'] | 'page' | 'workspace' | 'ask' | PaletteStep
+  kind:
+    | FoundRow['kind']
+    | ContentRow['kind']
+    | 'page'
+    | 'workspace'
+    | 'ask'
+    | PaletteStep
   label: string
   // Where it is; empty when there is nothing to say.
   detail: string
@@ -95,7 +119,7 @@ const workspaceEntry = (
 
 const MINE: { section: 'today' | 'my-work'; label: string }[] = [
   { section: 'today', label: 'Today' },
-  { section: 'my-work', label: 'My Work' },
+  { section: 'my-work', label: 'All my tasks' },
 ]
 
 // Pages, workspaces and actions. With nothing typed, the few always at hand.
@@ -247,6 +271,37 @@ export function foundEntry(row: FoundRow): PaletteEntry {
     detail: [
       OVER[`${row.kind}-${row.status}`],
       row.kind === 'task' ? row.goal_name : null,
+      nameOf({ type: row.workspace_type, name: row.workspace_name }),
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    accent: row.workspace_accent,
+    href: hrefs[row.kind],
+  }
+}
+
+export function contentEntry(row: ContentRow): PaletteEntry {
+  const base = workspacePath({
+    slug:
+      row.workspace_type === 'personal'
+        ? PERSONAL_WORKSPACE_SLUG
+        : row.workspace_slug,
+  })
+  const task = row.target_id && `${base}/tasks?task=${row.target_id}`
+  const hrefs: Record<ContentRow['kind'], string> = {
+    person: `${base}/members`,
+    note: task || base,
+    message: `${base}/messages?c=${row.target_id}&m=${row.id}`,
+    file:
+      task ||
+      (row.project_id ? `${base}/projects/${row.project_id}` : `${base}?files`),
+  }
+  return {
+    key: `${row.kind}-${row.workspace_id}-${row.id}`,
+    kind: row.kind,
+    label: row.title,
+    detail: [
+      row.detail,
       nameOf({ type: row.workspace_type, name: row.workspace_name }),
     ]
       .filter(Boolean)

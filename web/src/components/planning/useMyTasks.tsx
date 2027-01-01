@@ -58,7 +58,10 @@ export function useMyTasks(): {
   toggleTimer: (task: WorkspaceTask, to: 'start' | 'pause') => void
   finish: (item: MyTask) => void
   move: (item: MyTask, column: BoardColumn) => void
-  openAdd: (prefill?: Partial<TaskFormValues>) => void
+  openAdd: (
+    prefill?: Partial<TaskFormValues>,
+    onSaved?: (taskId: string) => void,
+  ) => void
   openEdit: (item: MyTask) => void
   dialogs: ReactNode
 } {
@@ -172,9 +175,9 @@ export function useMyTasks(): {
       to === 'start' ? work.startTask(task.id) : work.pauseTask(task),
     finish: item => move(item, 'done'),
     move,
-    openAdd: prefill => {
+    openAdd: (prefill, onSaved) => {
       setEdited(null)
-      editor.openAdd(prefill)
+      editor.openAdd(prefill, onSaved)
     },
     openEdit: item => {
       setEdited(item)

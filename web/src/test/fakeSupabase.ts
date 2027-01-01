@@ -1,4 +1,6 @@
 import { vi } from 'vitest'
+import { forgetTaskFeeds } from '@/lib/tasks/taskFeed'
+import { forgetTaskLinks } from '@/lib/tasks/taskLinks'
 
 // A stand-in for the Supabase browser client, just capable enough to run the
 // data hooks for real: tables of rows you can select from (eq / is / in filters, a
@@ -216,6 +218,8 @@ export function createFakeSupabase() {
       writes.length = 0
       failingWrites.clear()
       rpcHandlers.clear()
+      forgetTaskFeeds()
+      forgetTaskLinks()
     },
   }
 }

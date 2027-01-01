@@ -101,7 +101,7 @@ export function InviteMemberModal({
             className="mt-2 w-full resize-none rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
           />
         </label>
-        <p className="text-[10px] leading-4 text-muted">
+        <p className="text-tiny leading-4 text-muted">
           They&apos;ll get an email invitation, and also see it in-app next time
           they sign in to OnTask.
         </p>

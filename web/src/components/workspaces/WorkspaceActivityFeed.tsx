@@ -226,7 +226,7 @@ export function WorkspaceActivityFeed({
                 sentence
               )}
             </p>
-            <span className="shrink-0 text-[10px] text-muted">
+            <span className="shrink-0 text-tiny text-muted">
               {timeAgo(event.createdAt)}
             </span>
           </div>

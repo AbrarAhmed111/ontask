@@ -38,7 +38,7 @@ export function TaskPlanMeta({
       <PriorityBadge priority={task.priority} />
       {due && (
         <span
-          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${DUE_CLASSES[due.tone]}`}
+          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-tiny font-bold ${DUE_CLASSES[due.tone]}`}
         >
           <CalendarClock size={10} aria-hidden />
           <span className="sr-only">Due: </span>
@@ -54,7 +54,7 @@ export function TaskPlanMeta({
       {own.map(label => (
         <span
           key={label.id}
-          className={`max-w-[12rem] truncate rounded-full px-2 py-0.5 text-[10px] font-bold ${labelChipClass(label.color)}`}
+          className={`max-w-[12rem] truncate rounded-full px-2 py-0.5 text-tiny font-bold ${labelChipClass(label.color)}`}
         >
           {label.name}
         </span>

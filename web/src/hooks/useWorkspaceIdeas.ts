@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { readAll } from '@/lib/supabase/readAll'
 import { deleteRow } from '@/lib/supabase/deleteRow'
 import { useWorkspaceSnapshot } from '@/hooks/useWorkspaceSnapshot'
 import { useFetchStatus } from '@/hooks/useFetchStatus'
@@ -41,25 +42,29 @@ export function useWorkspaceIdeas(workspaceId: string, user: AuthUser | null) {
   const fetchIdeas = useCallback(async () => {
     if (!userId || !workspaceId) return
     const supabase = createClient()
-    const { data, error: fetchError } = await supabase
-      .from('ideas')
-      .select(
-        `
+    const { data, error: fetchError } = await readAll<any>((from, to) =>
+      supabase
+        .from('ideas')
+        .select(
+          `
         *,
         idea_credits ( user_id ),
         workspace_tasks ( id ),
         goals ( id )
       `,
-      )
-      .eq('workspace_id', workspaceId)
-      .order('created_at', { ascending: false })
+        )
+        .eq('workspace_id', workspaceId)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    )
 
     if (fetchError) {
       markFailed()
       return
     }
 
-    const mapped: Idea[] = ((data as any[]) ?? []).map(row => ({
+    const mapped: Idea[] = data.map(row => ({
       id: row.id,
       workspaceId: row.workspace_id,
       title: row.title,
