@@ -111,7 +111,9 @@ function unlock() {
 export function primeEventSound() {
   if (primed || typeof window === 'undefined') return
   primed = true
-  const events = ['pointerdown', 'keydown', 'touchstart'] as const
+  // Not when a finger comes down: that does not allow sound yet, and making the
+  // context can stop the page so long that a hold is taken for a tap.
+  const events = ['click', 'keydown'] as const
   const handler = () => {
     unlock()
     if (context?.state === 'running')
