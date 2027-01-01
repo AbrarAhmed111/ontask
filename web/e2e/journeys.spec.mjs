@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test'
+import { PASSWORD, PEOPLE } from './settings.mjs'
+
+const TEAM = '/workspaces/brightside'
+
+// A person with a browser of their own. Any error a page throws, and anything
+// the site's security rules refuse, fails the test.
+async function open(browser, who, problems) {
+  const context = await browser.newContext()
+  await context.addInitScript(() => {
+    localStorage.setItem('ontask-cookies-v1', 'necessary')
+    localStorage.setItem('ontask-push-asked-v1', 'true')
+  })
+  const page = await context.newPage()
+  page.on('pageerror', error => problems.push(`${who}: ${error.message}`))
+  page.on('console', message => {
+    if (/Content Security Policy/i.test(message.text()))
+      problems.push(`${who}: ${message.text()}`)
+  })
+  await page.goto('/')
+  const email = page.locator('input[type=email]')
+  await expect(async () => {
+    if (!(await email.isVisible()))
+      await page.getByRole('button', { name: 'Sign in' }).first().click()
+    await expect(email).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await email.fill(PEOPLE[who].email)
+  await page.locator('input[type=password]').fill(PASSWORD)
+  await page.locator('input[type=password]').press('Enter')
+  await page.waitForURL('**/workspaces**')
+  return page
+}
+
+let problems
+test.beforeEach(() => {
+  problems = []
+})
+test.afterEach(() => {
+  expect(problems).toEqual([])
+})
+
+const row = (page, name) => page.getByRole('button', { name, exact: true })
+
+test('a task is added, seen by the team, deleted and brought back', async ({
+  browser,
+}) => {
+  const maya = await open(browser, 'maya', problems)
+  const daniel = await open(browser, 'daniel', problems)
+  await daniel.goto(`${TEAM}/tasks?view=list`)
+  await maya.goto(`${TEAM}/tasks?new`)
+  const form = maya.getByRole('dialog')
+  await form.getByRole('textbox').first().fill('Order the cups')
+  await form.locator('button[type=submit]').click()
+  await expect(form).toBeHidden()
+
+  await expect(row(daniel, 'Order the cups')).toBeVisible()
+
+  await maya.goto(`${TEAM}/tasks?view=list`)
+  await maya.getByLabel('Choose Order the cups').check()
+  await maya.getByRole('button', { name: 'Delete' }).click()
+  await maya.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(row(daniel, 'Order the cups')).toBeHidden()
+  await maya.getByRole('button', { name: 'Undo' }).click()
+  await expect(row(daniel, 'Order the cups')).toBeVisible()
+})
+
+test('a client answers an approval and the team sees it', async ({
+  browser,
+}) => {
+  const maya = await open(browser, 'maya', problems)
+  const grace = await open(browser, 'grace', problems)
+  await maya.goto(`${TEAM}/projects`)
+  await maya
+    .getByRole('link', { name: /Coffee app/ })
+    .first()
+    .click()
+  await maya.getByRole('button', { name: 'Ask', exact: true }).click()
+  const form = maya.getByRole('dialog')
+  await form.getByRole('textbox').first().fill('The menu design')
+  await form.locator('button[type=submit]').click()
+
+  await grace.goto(`/projects/${maya.url().split('/projects/')[1]}`)
+  await expect(grace.getByText('The menu design')).toBeVisible()
+  await grace.getByRole('button', { name: 'Approve', exact: true }).click()
+  await expect(maya.getByText('Answered by Grace Kim')).toBeVisible()
+
+  // A client has no way into the workspace itself.
+  await grace.goto(`${TEAM}/tasks`)
+  await expect(grace.getByText('Order the cups')).toHaveCount(0)
+})
+
+test('a message reaches the other person and becomes a task', async ({
+  browser,
+}) => {
+  const maya = await open(browser, 'maya', problems)
+  const daniel = await open(browser, 'daniel', problems)
+  for (const page of [maya, daniel]) {
+    await page.goto(`${TEAM}/messages`)
+    await page.getByText('General').first().click()
+  }
+  await maya.locator('textarea').last().fill('Call the printer today')
+  await maya.locator('textarea').last().press('Enter')
+  const message = daniel
+    .getByRole('listitem')
+    .filter({ hasText: 'Call the printer today' })
+    .last()
+  await expect(message).toBeVisible()
+  await message.hover()
+  await message.getByRole('button', { name: 'More' }).click()
+  await daniel.getByRole('menuitem', { name: 'Make a task' }).click()
+  await expect(
+    daniel.getByRole('dialog').getByRole('textbox').first(),
+  ).toHaveValue('Call the printer today')
+})
