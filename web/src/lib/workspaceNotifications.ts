@@ -258,6 +258,31 @@ export function isInScope(
   )
 }
 
+// The card on the workspaces page that leads to a notification: 'personal', or
+// the id of a shared workspace or of a project shared with a client.
+export const PERSONAL_PLACE = 'personal'
+
+// The ids of these notifications by the card that leads to them.
+export function notificationsByPlace(
+  rows: NotificationRow[],
+): Record<string, string[]> {
+  const places: Record<string, string[]> = {}
+  for (const notification of rowsToNotifications(rows)) {
+    const { workspaceSlug, entityType, entityId, metadata } = notification
+    const place =
+      notification.workspaceType === 'personal'
+        ? PERSONAL_PLACE
+        : workspaceSlug
+          ? notification.workspaceId
+          : // A client, who is in no workspace.
+            entityType === 'project'
+            ? entityId
+            : (metadata?.projectId as string)
+    if (place) (places[place] ??= []).push(notification.id)
+  }
+  return places
+}
+
 export type NotificationGroup = {
   workspaceId: string
   name: string

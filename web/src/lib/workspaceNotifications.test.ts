@@ -5,6 +5,7 @@ import {
   isInScope,
   notificationHref,
   notificationScopeFor,
+  notificationsByPlace,
   rowToNotification,
   rowsToNotifications,
 } from '@/lib/workspaceNotifications'
@@ -333,6 +334,49 @@ describe('notificationHref', () => {
     expect(notificationHref(mention)).toBe(
       '/workspaces/team-alpha/daily-updates',
     )
+  })
+})
+
+describe('notificationsByPlace', () => {
+  it('puts each under the card that leads to it', () => {
+    const places = notificationsByPlace([
+      row({ id: 'a' }),
+      row({ id: 'b' }),
+      row({
+        id: 'c',
+        workspace_id: 'ws-me',
+        workspaces: {
+          slug: 'me-1',
+          type: 'personal',
+          name: 'Me',
+          accent: 'forest',
+        },
+      }),
+    ])
+    expect(places).toEqual({ 'ws-alpha': ['a', 'b'], personal: ['c'] })
+  })
+
+  it('puts what a client gets under their project', () => {
+    const places = notificationsByPlace([
+      row({
+        id: 'a',
+        entity_type: 'project',
+        entity_id: 'project-1',
+        workspaces: null,
+      }),
+      row({
+        id: 'b',
+        entity_type: 'conversation',
+        entity_id: 'conversation-1',
+        metadata: { projectId: 'project-1' },
+        workspaces: null,
+      }),
+    ])
+    expect(places).toEqual({ 'project-1': ['a', 'b'] })
+  })
+
+  it('leaves out what the bell would not show either', () => {
+    expect(notificationsByPlace([row({ workspaces: null })])).toEqual({})
   })
 })
 

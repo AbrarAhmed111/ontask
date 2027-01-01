@@ -50,6 +50,9 @@ Workspace, and together in Shared Workspaces.
 Personal Workspace, and their shared workspaces — "which workspace do I want to
 work in?".
 
+Each card says how many notifications are unread behind it. On a phone, hold a
+card to go straight to one of its pages or to mark them all as read.
+
 **Where sign-in lands you**
 
 - First login with no pending invitation → the Personal Workspace, with a

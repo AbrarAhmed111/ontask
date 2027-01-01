@@ -17,8 +17,10 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaces } from '@/hooks/useWorkspaces'
 import { useClientProjects } from '@/hooks/useClientProjects'
 import { useMyInvitations } from '@/hooks/useMyInvitations'
+import { useUnreadByPlace } from '@/hooks/useUnreadByPlace'
 import { clientSignout } from '@/lib/auth/signout'
 import { showSuccessToast } from '@/lib/toast'
+import { PERSONAL_PLACE } from '@/lib/workspaceNotifications'
 import type { AuthUser } from '@/hooks/useAuth'
 import { WorkspaceInvitation } from '@/types/workspace'
 
@@ -63,6 +65,7 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
     respond,
   } = useMyInvitations(user)
   const { projects: sharedProjects } = useClientProjects(user)
+  const { unreadOf, markRead } = useUnreadByPlace(user)
   const openPage = useOpenPage()
   const [creating, setCreating] = useState(false)
   const [rejecting, setRejecting] = useState<WorkspaceInvitation | null>(null)
@@ -286,7 +289,10 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
       )}
 
       <section aria-label="Personal Workspace" className="mb-10">
-        <PersonalWorkspaceCard />
+        <PersonalWorkspaceCard
+          unread={unreadOf(PERSONAL_PLACE)}
+          onMarkRead={() => void markRead(PERSONAL_PLACE)}
+        />
       </section>
 
       {sharedProjects.length > 0 && (
@@ -299,7 +305,12 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {sharedProjects.map(project => (
-              <ClientProjectCard key={project.id} project={project} />
+              <ClientProjectCard
+                key={project.id}
+                project={project}
+                unread={unreadOf(project.id)}
+                onMarkRead={() => void markRead(project.id)}
+              />
             ))}
           </div>
         </section>
@@ -358,6 +369,8 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
                 key={workspace.id}
                 workspace={workspace}
                 memberCount={memberCounts[workspace.id] ?? 1}
+                unread={unreadOf(workspace.id)}
+                onMarkRead={() => void markRead(workspace.id)}
               />
             ))}
           </div>
