@@ -160,3 +160,56 @@ test('a photo of oneself is added and shown to the team', async ({
   ).toBeVisible()
   await expect(photo(daniel)).toHaveCount(0)
 })
+
+test('the pages of a workspace open without asking the server', async ({
+  browser,
+}) => {
+  const maya = await open(browser, 'maya', problems)
+  await maya.goto(TEAM)
+  const page = name =>
+    maya.getByRole('heading', { name, exact: true, level: 1 })
+  const menu = name =>
+    maya.locator('aside').getByRole('button', { name, exact: true })
+  await expect(page('Overview')).toBeVisible()
+  // The files of the pages are loaded ahead.
+  await maya.waitForLoadState('networkidle')
+  const asked = []
+  maya.on('request', request => {
+    if (/[?&]_rsc=/.test(request.url()) || request.isNavigationRequest())
+      asked.push(request.url())
+  })
+
+  for (const [name, path] of [
+    ['Tasks', '/tasks'],
+    ['Members', '/members'],
+    ['Settings', '/settings'],
+    ['Projects', '/projects'],
+  ]) {
+    await menu(name).click()
+    await expect(page(name)).toBeVisible()
+    expect(new URL(maya.url()).pathname).toBe(TEAM + path)
+  }
+  await maya
+    .getByRole('link', { name: /Coffee app/ })
+    .first()
+    .click()
+  await expect(page('Coffee app')).toBeVisible()
+
+  await maya.goBack()
+  await expect(page('Projects')).toBeVisible()
+  await maya.goBack()
+  await expect(page('Settings')).toBeVisible()
+  await maya.goForward()
+  await menu('Overview').click()
+  await expect(page('Overview')).toBeVisible()
+  expect(asked).toEqual([])
+
+  // The address is a real one.
+  await menu('Tasks').click()
+  await maya.reload()
+  await expect(page('Tasks')).toBeVisible()
+  await menu('Ideas').click()
+  await expect(page('Ideas')).toBeVisible()
+  await maya.goBack()
+  await expect(page('Tasks')).toBeVisible()
+})
