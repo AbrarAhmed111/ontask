@@ -51,7 +51,7 @@ const BARE_CLASSES =
   'flex max-h-[min(34rem,calc(100vh-2rem))] max-w-xl flex-col overflow-hidden supports-[height:100dvh]:max-h-[min(34rem,calc(100dvh-2rem))]'
 
 const SIDE_CLASSES =
-  'flex max-w-md flex-col overflow-hidden sm:h-full sm:rounded-r-none sm:border-y-0 sm:border-r-0 sm:motion-safe:animate-[panelIn_200ms_ease-out]'
+  'flex flex-col overflow-hidden sm:h-full sm:rounded-r-none sm:border-y-0 sm:border-r-0 sm:motion-safe:animate-[panelIn_200ms_ease-out]'
 
 // On a phone every dialog but a bare one is a sheet: at the bottom, as wide as
 // the screen, and above the keyboard.
@@ -67,6 +67,10 @@ const openModals: symbol[] = []
 
 type ModalProps = {
   title: string
+  // Shown in place of the title, which still names the dialog: a title that can
+  // be changed where it stands.
+  heading?: ReactNode
+  // Where the thing in the dialog belongs, in small text above the title.
   eyebrow?: string
   children: ReactNode
   onClose: () => void
@@ -75,7 +79,7 @@ type ModalProps = {
   // Only the children, near the top of the screen: no title row and no padding.
   // `title` still names the dialog for a screen reader.
   bare?: boolean
-  // A panel along the right side, as tall as the screen.
+  // A panel along the right side, as tall as the screen; `size="lg"` is wider.
   side?: boolean
   // Fills the left half on screens wide enough for two halves.
   aside?: ReactNode
@@ -111,6 +115,7 @@ export function Modal(props: ModalProps) {
 
 function ModalDialog({
   title,
+  heading,
   eyebrow,
   children,
   onClose,
@@ -250,17 +255,16 @@ function ModalDialog({
           {...drag}
           className="mb-6 flex shrink-0 items-start justify-between gap-4 max-sm:mb-4 max-sm:touch-none"
         >
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             {eyebrow && (
-              <p className="mb-2 text-tiny font-semibold uppercase tracking-[0.18em] text-coral">
-                {eyebrow}
-              </p>
+              <p className="mb-1 truncate text-xs text-muted">{eyebrow}</p>
             )}
             <h2
               id={titleId}
-              className={`font-bold tracking-tight text-ink ${aside ? 'text-2xl' : 'text-xl'}`}
+              aria-label={heading ? title : undefined}
+              className={`break-words font-bold tracking-tight text-ink ${aside ? 'text-2xl' : 'text-xl'}`}
             >
-              {title}
+              {heading ?? title}
             </h2>
           </div>
           <button
@@ -297,7 +301,7 @@ function ModalDialog({
         aria-label={bare ? title : undefined}
         aria-labelledby={bare ? undefined : titleId}
         tabIndex={-1}
-        className={`w-full rounded-2xl border border-line bg-panel shadow-2xl outline-none animate-[modalIn_220ms_ease-out] ${bare ? BARE_CLASSES : aside ? `${ASIDE_CLASSES} ${SHEET_CLASSES}` : side ? `p-6 ${SIDE_CLASSES} ${SHEET_CLASSES} ${SHEET_PADDING}` : `p-6 ${SIZE_CLASSES[size]} ${fill ? FILL_CLASSES : DIALOG_CLASSES} ${SHEET_CLASSES} ${SHEET_PADDING}`}`}
+        className={`w-full rounded-2xl border border-line bg-panel shadow-2xl outline-none animate-[modalIn_220ms_ease-out] ${bare ? BARE_CLASSES : aside ? `${ASIDE_CLASSES} ${SHEET_CLASSES}` : side ? `p-6 ${SIDE_CLASSES} ${size === 'lg' ? 'max-w-xl' : 'max-w-md'} ${SHEET_CLASSES} ${SHEET_PADDING}` : `p-6 ${SIZE_CLASSES[size]} ${fill ? FILL_CLASSES : DIALOG_CLASSES} ${SHEET_CLASSES} ${SHEET_PADDING}`}`}
       >
         {bare ? (
           children

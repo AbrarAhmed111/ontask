@@ -33,7 +33,7 @@ export function PreferenceToggle({
         <span className="flex items-center gap-2 text-xs font-semibold text-ink">
           <Icon size={14} className="text-[var(--ws-accent,#375b4b)]" /> {title}
         </span>
-        <span className="mt-1 block text-[11px] leading-5 text-muted">
+        <span className="mt-1 block text-detail leading-5 text-muted">
           {description}
         </span>
       </span>

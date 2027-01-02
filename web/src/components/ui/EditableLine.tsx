@@ -12,7 +12,7 @@ export function EditableLine({
   placeholder,
   maxLength,
   isRequired = false,
-  className = 'mt-0.5 text-[11px] text-muted',
+  className = 'mt-0.5 text-detail text-muted',
   onSave,
 }: {
   value: string
@@ -67,7 +67,7 @@ export function EditableLine({
         <button
           type="submit"
           disabled={saving || (isRequired && !draft.trim())}
-          className="inline-flex items-center gap-1 rounded-lg bg-[var(--ws-accent,#375b4b)] px-2.5 py-1.5 text-[11px] font-bold text-on-accent disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-lg bg-[var(--ws-accent,#375b4b)] px-2.5 py-1.5 text-detail font-bold text-on-accent disabled:opacity-50"
         >
           {saving && <Loader2 size={11} className="animate-spin" />} Save
         </button>
@@ -75,7 +75,7 @@ export function EditableLine({
           type="button"
           disabled={saving}
           onClick={() => setDraft(null)}
-          className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-muted hover:text-ink"
+          className="rounded-lg px-2 py-1.5 text-detail font-semibold text-muted hover:text-ink"
         >
           Cancel
         </button>

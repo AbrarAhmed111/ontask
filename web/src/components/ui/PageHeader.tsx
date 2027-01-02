@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react'
+
+// The top of a page: its title, and the buttons that act on the whole page.
+// Every page uses this one, so a title never changes size or place between
+// them.
+export function PageHeader({
+  title,
+  description,
+  tabs,
+  children,
+}: {
+  title: string
+  // One line under the title.
+  description?: ReactNode
+  // Views of the page, beside its title.
+  tabs?: ReactNode
+  // Buttons, at the far end.
+  children?: ReactNode
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="phone-title text-xl font-bold tracking-tight text-ink">
+            {title}
+          </h1>
+          {description && (
+            <div className="mt-0.5 text-xs text-muted">{description}</div>
+          )}
+        </div>
+        {tabs}
+      </div>
+      {children && (
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          {children}
+        </div>
+      )}
+    </div>
+  )
+}

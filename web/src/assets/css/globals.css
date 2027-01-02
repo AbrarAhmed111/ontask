@@ -198,21 +198,25 @@
     --toast-bottom: 76px;
   }
 
+  /* The landing page has sizes made for it. */
+  [data-own-type-sizes] {
+    --text-xs: 0.75rem;
+    --leading-xs: 1rem;
+  }
+
   /* Phones, below Tailwind's `sm`. See docs/superpowers/specs/
      2026-12-26-phone-app-design.md. */
   @media (max-width: 639.98px) {
     :root {
       --toast-bottom: calc(6.5rem + env(safe-area-inset-bottom));
       --text-tiny: 12px;
+      --text-detail: 13px;
       --text-xs: 0.875rem;
       --leading-xs: 1.25rem;
       --text-sm: 1rem;
       --leading-sm: 1.375rem;
     }
-    /* The landing page has sizes made for it. */
     [data-own-type-sizes] {
-      --text-xs: 0.75rem;
-      --leading-xs: 1rem;
       --text-sm: 0.875rem;
       --leading-sm: 1.25rem;
       --text-8: 8px;

@@ -33,11 +33,7 @@ export function ConfirmModal({
     }
   }
   return (
-    <Modal
-      eyebrow="Please confirm"
-      title={title}
-      onClose={busy ? () => {} : onClose}
-    >
+    <Modal title={title} onClose={busy ? () => {} : onClose}>
       <div className="flex items-start gap-3 rounded-xl border border-coral/20 bg-coral/5 p-3">
         <AlertTriangle size={18} className="mt-0.5 shrink-0 text-coral" />
         <p className="text-xs leading-5 text-muted">{message}</p>

@@ -226,7 +226,7 @@ function TouchRow({
       {side === 'start' && start && (
         <div
           aria-hidden
-          className={`absolute inset-0 flex items-center gap-2 pl-5 text-[13px] font-bold ${
+          className={`absolute inset-0 flex items-center gap-2 pl-5 text-sm font-bold ${
             isReady ? TONES[start.tone ?? 'accent'] : TONES.plain
           }`}
         >

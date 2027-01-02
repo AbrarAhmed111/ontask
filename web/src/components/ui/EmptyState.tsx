@@ -33,7 +33,7 @@ export function EmptyState({
       )}
       {children &&
         (title ? (
-          <p className="mx-auto mt-1 max-w-xs text-[11px] leading-5 text-muted">
+          <p className="mx-auto mt-1 max-w-xs text-detail leading-5 text-muted">
             {children}
           </p>
         ) : (

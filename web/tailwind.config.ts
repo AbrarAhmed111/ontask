@@ -26,9 +26,11 @@ export default {
       },
       // Larger on a phone: globals.css sets the variables there.
       fontSize: {
-        // The smallest text there is. Nothing meant to be read goes below it.
+        // The smallest text there is, for badges. Nothing goes below it.
         tiny: 'var(--text-tiny, 11px)',
-        xs: ['var(--text-xs, 0.75rem)', 'var(--leading-xs, 1rem)'],
+        // Notes beside something: a date, a count, who did it.
+        detail: 'var(--text-detail, 12px)',
+        xs: ['var(--text-xs, 0.8125rem)', 'var(--leading-xs, 1.125rem)'],
         sm: ['var(--text-sm, 0.875rem)', 'var(--leading-sm, 1.25rem)'],
       },
       fontFamily: {
