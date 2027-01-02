@@ -278,6 +278,13 @@ export function askFactsText(
     parts.filter(Boolean).join(', ')
   const block = (title: string, lines: string[]) =>
     lines.length > 0 ? ['', title, ...lines.map(text => `- ${text}`)] : []
+  // Said from both sides: read from the tasks alone, a model gives somebody the
+  // work of others.
+  const tasksOf = (id: string, open: boolean) =>
+    facts.tasks
+      .filter(t => t.open === open && t.people.includes(id))
+      .map(t => refs.shortOf('task', t.id))
+      .join(' ')
   const activity = new Map((report?.members ?? []).map(m => [m.userId, m]))
   const { totals } = facts
 
@@ -303,6 +310,8 @@ export function askFactsText(
               count(p.open, 'open task'),
               `${p.late} late`,
               `${p.due_in_7_days} due in the next 7 days`,
+              tasksOf(p.id, true) && `open: ${tasksOf(p.id, true)}`,
+              tasksOf(p.id, false) && `finished: ${tasksOf(p.id, false)}`,
               did &&
                 `in the last 7 days ${formatHM(did.focusSeconds)} on tasks and ${did.tasksCompleted} finished`,
             ])}`

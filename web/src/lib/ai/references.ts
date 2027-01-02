@@ -4,7 +4,8 @@
 // model cannot misspell a title, invent one or make up a link, and it never
 // gets the list of people's names.
 
-export type NamedKind = 'task' | 'goal' | 'project' | 'person'
+// A place is a page or a tab of the settings (lib/ai/places.ts).
+export type NamedKind = 'task' | 'goal' | 'project' | 'person' | 'place'
 export type Named = { kind: NamedKind; id: string; name: string }
 
 const LETTERS: Record<NamedKind, string> = {
@@ -12,9 +13,10 @@ const LETTERS: Record<NamedKind, string> = {
   goal: 'g',
   project: 'p',
   person: 'm',
+  place: 'a',
 }
 const SHORT = /\[\[([^\]]*)\]\]/g
-const LASTING = /\[\[(task|goal|project|person):([^\]\s]+)\]\]/g
+const LASTING = /\[\[(task|goal|project|person|place):([^\]\s]+)\]\]/g
 
 const keyOf = (kind: NamedKind, id: string) => `${kind}:${id}`
 
@@ -41,6 +43,7 @@ export function createReferences() {
     shortOf: (kind: NamedKind, id: string) =>
       entries.get(keyOf(kind, id))?.short,
     shorts: () => [...byShort.keys()],
+    named: (short: string): Named | undefined => byShort.get(short),
     names: (): Named[] => [...byShort.values()],
     // What the model wrote, for keeping. The service lets no unknown one
     // through; should there be one, it goes.
@@ -115,7 +118,7 @@ export const withTitles = (text: string, names: Named[]) =>
     .map(piece =>
       typeof piece === 'string'
         ? piece
-        : piece.kind === 'person'
+        : piece.kind === 'person' || piece.kind === 'place'
           ? piece.name
           : `“${piece.name}”`,
     )

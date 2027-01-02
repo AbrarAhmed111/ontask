@@ -36,3 +36,26 @@ export async function callAiService<T>(
     return null
   }
 }
+
+// The same for an answer that comes in pieces. Gives the service's own answer,
+// whatever its status, so that the caller can tell "not there" from "no".
+export async function openAiStream(
+  path: string,
+  body: unknown,
+  signal: AbortSignal,
+): Promise<Response | null> {
+  const serviceUrl = process.env.ONTASK_LLM_SERVICE_URL
+  if (!serviceUrl) return null
+  try {
+    return await fetch(`${serviceUrl.replace(/\/+$/, '')}${path}`, {
+      method: 'POST',
+      headers: aiServiceHeaders(),
+      body: JSON.stringify(body),
+      signal,
+      cache: 'no-store',
+    })
+  } catch (error) {
+    if (!signal.aborted) console.error(`[ai] ${path} failed:`, error)
+    return null
+  }
+}

@@ -12,14 +12,19 @@ const mocks = vi.hoisted(() => ({
   facts: null as unknown,
   rpc: vi.fn(),
   callAi: vi.fn(),
+  open: vi.fn(),
 }))
-vi.mock('@/lib/ai/service', () => ({ callAiService: mocks.callAi }))
+vi.mock('@/lib/ai/service', () => ({
+  callAiService: mocks.callAi,
+  openAiStream: mocks.open,
+}))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'me' } } }) },
     from: () => ({
       select: () => ({
-        eq: async () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: { events_enabled: false } }),
           data: [
             {
               user_id: 'me',
@@ -95,14 +100,27 @@ const ask = (body: Record<string, unknown> = {}) =>
     }),
   )
 
+const service = (events: unknown[], status = 200) =>
+  new Response(events.map(event => JSON.stringify(event)).join('\n'), {
+    status,
+  })
+const eventsOf = async (response: Response) =>
+  (await response.text())
+    .trim()
+    .split('\n')
+    .map(line => JSON.parse(line))
+
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.use = { data: 'ok', error: null }
   mocks.facts = facts
-  mocks.callAi.mockResolvedValue({
-    source: 'ai',
-    answer: '[[m2]] has [[t1]].',
-  })
+  mocks.open.mockImplementation(async () =>
+    service([
+      { type: 'text', text: '[[m2]] has:' },
+      { type: 'text', text: '- [[t1]] first' },
+      { type: 'end', complete: true, follow_ups: ['And then?'], action: null },
+    ]),
+  )
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -118,22 +136,75 @@ describe('POST /api/ask', () => {
 
   it('sends no names and answers with links', async () => {
     const response = await ask()
-    const [path, sent] = mocks.callAi.mock.calls[0]
-    expect(path).toBe('/api/ask')
+    const [path, sent] = mocks.open.mock.calls[0]
+    expect(path).toBe('/api/ask/stream')
     expect(sent).toMatchObject({
       question: 'What about [[m2]] and the login?',
       asker: 'm1',
-      refs: ['m1', 'm2', 't1'],
       personal: false,
+      today: '2026-12-26',
+      hard: false,
     })
+    expect(sent.refs).toEqual(expect.arrayContaining(['m1', 'm2', 't1', 'a1']))
+    expect(sent.guide).toMatch(/Leave this workspace: \[\[a\d+\]\]/)
+    // Events are off here.
+    expect(sent.guide).not.toContain('New event')
     expect(JSON.stringify(sent)).not.toMatch(/Sara|Alice/)
-    expect(await response.json()).toEqual({
-      answer: '[[person:sara]] has [[task:a]].',
-      names: [
-        { kind: 'person', id: 'sara', name: 'Sara' },
-        { kind: 'task', id: 'a', name: 'Fix login' },
-      ],
+    expect(await eventsOf(response)).toEqual([
+      {
+        type: 'text',
+        text: '[[person:sara]] has:',
+        names: [{ kind: 'person', id: 'sara', name: 'Sara' }],
+        tasks: [],
+      },
+      {
+        type: 'text',
+        text: '- [[task:a]] first',
+        names: [{ kind: 'task', id: 'a', name: 'Fix login' }],
+        tasks: [
+          expect.objectContaining({ id: 'a', open: true, people: ['sara'] }),
+        ],
+      },
+      {
+        type: 'end',
+        followUps: ['And then?'],
+        proposal: null,
+        complete: true,
+      },
+    ])
+  })
+
+  it('hands on a proposal with real tasks, and says when there is none', async () => {
+    const end = (action: unknown, rest = {}) =>
+      service([
+        { type: 'text', text: 'Ready?' },
+        { type: 'end', complete: true, follow_ups: [], action, ...rest },
+      ])
+    mocks.open.mockResolvedValueOnce(end({ kind: 'finish', task: 't1' }))
+    expect((await eventsOf(await ask()))[1].proposal).toMatchObject({
+      kind: 'finish',
+      task: { id: 'a', title: 'Fix login' },
     })
+    mocks.open.mockResolvedValueOnce(end(null, { action_failed: true }))
+    const [, sorry, last] = await eventsOf(await ask())
+    expect(sorry.text).toContain('could not prepare')
+    expect(last.proposal).toBeNull()
+  })
+
+  it('keeps what there is when it breaks off', async () => {
+    mocks.open.mockResolvedValueOnce(service([{ type: 'text', text: 'One.' }]))
+    expect((await eventsOf(await ask()))[1]).toMatchObject({
+      type: 'end',
+      complete: false,
+    })
+  })
+
+  it('still works with the service of the release before', async () => {
+    mocks.open.mockResolvedValueOnce(new Response('{}', { status: 404 }))
+    mocks.callAi.mockResolvedValue({ source: 'ai', answer: 'A.\n\n- [[t1]]' })
+    const events = await eventsOf(await ask())
+    expect(mocks.callAi.mock.calls[0][0]).toBe('/api/ask')
+    expect(events.map(e => e.type)).toEqual(['text', 'text', 'end'])
   })
 
   it('takes the conversation along, and what the last question was about', async () => {
@@ -146,7 +217,7 @@ describe('POST /api/ask', () => {
       ],
       names: [{ kind: 'task', id: 'old', name: 'Pay' }],
     })
-    expect(mocks.callAi.mock.calls[0][1].history).toEqual([
+    expect(mocks.open.mock.calls[0][1].history).toEqual([
       { role: 'person', text: 'Is the invoice late?' },
       { role: 'assistant', text: '[[t1]] and "Pay" are.' },
     ])
@@ -166,12 +237,20 @@ describe('POST /api/ask', () => {
     const response = await ask()
     expect(response.status).toBe(status)
     expect((await response.json()).error).toMatch(/\.$/)
-    expect(mocks.callAi).not.toHaveBeenCalled()
+    expect(mocks.open).not.toHaveBeenCalled()
   })
 
   it('says so when there is no answer', async () => {
-    mocks.callAi.mockResolvedValue(null)
-    expect((await ask()).status).toBe(502)
+    for (const none of [
+      null,
+      service([{ type: 'none' }]),
+      new Response('{}', { status: 500 }),
+    ]) {
+      mocks.open.mockResolvedValueOnce(none)
+      expect(await eventsOf(await ask())).toEqual([
+        { type: 'error', error: expect.stringMatching(/\.$/) },
+      ])
+    }
     expect((await ask({ question: ' ' })).status).toBe(400)
     expect((await ask({ question: 'a'.repeat(501) })).status).toBe(400)
   })

@@ -179,7 +179,7 @@ describe('askFactsText', () => {
 
   it('says everything in words a reader can repeat', () => {
     expect(text.split('\n').filter(line => line.startsWith('- '))).toEqual([
-      '- m1: owner, "Designer", 1 open task, 1 late, 0 due in the next 7 days',
+      '- m1: owner, "Designer", 1 open task, 1 late, 0 due in the next 7 days, open: t1',
       '- p1 "Website": active, at risk, 2 days late (was due Thu Dec 24), for the client "Bloom", led by m1, with m1, last update: "Going well"',
       '- g1 "Launch": active, 3 of 8 tasks done, due in 15 days (Sun Jan 10), part of p1',
       `- t1 "Pay 'the' invoice": blocked, high priority, 40% done, late since today at 2:00 PM, on it: m1, a former member, for g1, 1h 2m worked, note: "Ask the bank"`,

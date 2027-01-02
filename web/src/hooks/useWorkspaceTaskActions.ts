@@ -22,7 +22,7 @@ import { useTaskBlockerActions } from '@/hooks/useTaskBlockerActions'
 // 42501 for someone who isn't on the task, 55000 for a task in the wrong state
 // (blocked, or already finished in another tab). Anything else is a fault and
 // stays the generic fallback.
-function timerErrorMessage(
+export function timerErrorMessage(
   error: { code?: string; message?: string },
   fallback: string,
 ) {

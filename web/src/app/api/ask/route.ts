@@ -9,20 +9,32 @@ import {
   namePeople,
   wordsToFind,
 } from '@/lib/ai/ask'
+import {
+  AskEvent,
+  COULD_NOT,
+  ServiceEvent,
+  answerTask,
+  isHard,
+  readLines,
+  readProposal,
+} from '@/lib/ai/answer'
+import { guideText } from '@/lib/ai/appGuide'
 import { NOT_AVAILABLE, refuseAiUse } from '@/lib/ai/limits'
 import { Named, namesUsed } from '@/lib/ai/references'
-import { callAiService } from '@/lib/ai/service'
+import { callAiService, openAiStream } from '@/lib/ai/service'
 import { parseWorkspaceReport } from '@/lib/reports/report'
 import { createClient } from '@/lib/supabase/server'
 
 // Ask OnTask: one question about a workspace, answered from what the asker may
 // see there. Everything is read with their own session, and nothing is stored:
 // the conversation lives in the browser and comes along with the next question.
+// The answer comes line by line (AskEvent in lib/ai/answer.ts). What it proposes
+// to do is only shown: saving it is up to the person, with their own session.
 export const maxDuration = 60
 
 const TIMEOUT_MS = 45_000
 const MAX_TURN_LENGTH = 4000
-const NAMED = ['task', 'goal', 'project', 'person']
+const NAMED = ['task', 'goal', 'project', 'person', 'place']
 
 const isTurn = (value: unknown): value is Turn => {
   const turn = value as Turn | null
@@ -71,6 +83,7 @@ export async function POST(request: Request) {
     refused,
     { data: rows },
     activity,
+    { data: workspace },
   ] = await Promise.all([
     supabase.auth.getUser(),
     refuseAiUse(supabase, workspaceId, 'ask'),
@@ -84,6 +97,11 @@ export async function POST(request: Request) {
       p_end: now.toISOString(),
       p_timezone: 'UTC',
     }),
+    supabase
+      .from('workspaces')
+      .select('events_enabled')
+      .eq('id', workspaceId)
+      .maybeSingle(),
   ])
   if (!user)
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
@@ -122,23 +140,125 @@ export async function POST(request: Request) {
     user.id,
   )
   const reference = (id: string) => `[[${refs.shortOf('person', id)}]]`
-  const answer = await callAiService<{ source: 'ai' | 'none'; answer: string }>(
-    '/api/ask',
+  const guide = guideText(
     {
-      facts: text,
-      refs: refs.shorts(),
-      question: namePeople(asked, facts.people, reference).text,
-      asker: refs.shortOf('person', user.id) ?? null,
-      personal: !facts.shared,
-      history: askHistory(history, names, facts.people, refs),
+      role: facts.people.find(p => p.id === user.id)?.role ?? 'member',
+      isPersonal: !facts.shared,
+      hasEvents: !facts.shared || workspace?.events_enabled !== false,
     },
-    TIMEOUT_MS,
+    refs,
   )
-  if (answer?.source !== 'ai')
-    return NextResponse.json({ error: NOT_AVAILABLE }, { status: 502 })
-  const lasting = refs.toLasting(answer.answer)
-  return NextResponse.json({
-    answer: lasting,
-    names: namesUsed([lasting], refs.names()),
-  })
+  const sent = {
+    facts: text,
+    refs: refs.shorts(),
+    question: namePeople(asked, facts.people, reference).text,
+    asker: refs.shortOf('person', user.id) ?? null,
+    personal: !facts.shared,
+    history: askHistory(history, names, facts.people, refs),
+    guide,
+    today: facts.now.slice(0, 10),
+    hard: isHard(asked),
+  }
+
+  // Stops with the person who asked: Stop, or a closed page.
+  const stop = new AbortController()
+  const signal = AbortSignal.any([
+    stop.signal,
+    request.signal,
+    AbortSignal.timeout(TIMEOUT_MS),
+  ])
+  const service = await openAiStream('/api/ask/stream', sent, signal)
+  const tasks = new Map(facts.tasks.map(task => [task.id, task]))
+  const line = (short: string): AskEvent => {
+    const lasting = refs.toLasting(short)
+    const used = namesUsed([lasting], refs.names())
+    return {
+      type: 'text',
+      text: lasting,
+      names: used,
+      tasks: used.flatMap(({ kind, id }) => {
+        const task = kind === 'task' ? tasks.get(id) : undefined
+        return task ? [answerTask(task)] : []
+      }),
+    }
+  }
+
+  async function* answer(): AsyncGenerator<AskEvent> {
+    if (service?.status === 404) {
+      // The service of the release before this one: the whole answer at once.
+      const whole = await callAiService<{
+        source: 'ai' | 'none'
+        answer: string
+      }>('/api/ask', sent, TIMEOUT_MS)
+      if (whole?.source === 'ai') {
+        for (const part of whole.answer.split('\n').filter(l => l.trim()))
+          yield line(part)
+        yield { type: 'end', followUps: [], proposal: null, complete: true }
+      } else yield { type: 'error', error: NOT_AVAILABLE }
+      return
+    }
+    if (!service?.ok || !service.body) {
+      if (service) console.error(`[ask] the service answered ${service.status}`)
+      yield { type: 'error', error: NOT_AVAILABLE }
+      return
+    }
+    let said = false
+    for await (const event of readLines<ServiceEvent>(service.body)) {
+      if (event.type === 'text') {
+        said = true
+        yield line(event.text)
+      } else if (event.type === 'end') {
+        const read = event.action
+          ? readProposal(event.action, facts!, refs, user!.id)
+          : event.action_failed
+            ? { refused: COULD_NOT }
+            : null
+        if (read && 'refused' in read) yield line(read.refused)
+        yield {
+          type: 'end',
+          followUps: event.follow_ups ?? [],
+          proposal: read && 'proposal' in read ? read.proposal : null,
+          complete: event.complete !== false,
+        }
+        return
+      } else break
+    }
+    // It broke off. What is there stays.
+    yield said
+      ? { type: 'end', followUps: [], proposal: null, complete: false }
+      : { type: 'error', error: NOT_AVAILABLE }
+  }
+
+  const events = answer()
+  const encoder = new TextEncoder()
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await events.next()
+          if (done) controller.close()
+          else controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`))
+        } catch (error) {
+          if (!signal.aborted) console.error('[ask] the answer broke:', error)
+          const lost: AskEvent = { type: 'error', error: NOT_AVAILABLE }
+          try {
+            controller.enqueue(encoder.encode(`${JSON.stringify(lost)}\n`))
+            controller.close()
+          } catch {
+            // Nobody is there any more.
+          }
+        }
+      },
+      cancel() {
+        stop.abort()
+      },
+    }),
+    {
+      headers: {
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'Cache-Control': 'no-store, no-transform',
+        'X-Accel-Buffering': 'no',
+      },
+    },
+  )
 }
