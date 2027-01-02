@@ -112,3 +112,51 @@ test('a message reaches the other person and becomes a task', async ({
     daniel.getByRole('dialog').getByRole('textbox').first(),
   ).toHaveValue('Call the printer today')
 })
+
+test('the C key opens the form for a new task, but not while typing', async ({
+  browser,
+}) => {
+  const maya = await open(browser, 'maya', problems)
+  await maya.goto(`${TEAM}/projects`)
+  await expect(maya.getByRole('heading', { name: 'Projects' })).toBeVisible()
+  await maya.keyboard.press('c')
+  const form = maya.getByRole('dialog')
+  await expect(form).toBeVisible()
+  await form.getByRole('textbox').first().fill('')
+  await form.getByRole('textbox').first().pressSequentially('coffee')
+  await expect(form.getByRole('textbox').first()).toHaveValue('coffee')
+  await form.getByRole('button', { name: 'More options' }).click()
+  await expect(form.getByText('Planned time')).toBeVisible()
+})
+
+test('a photo of oneself is added and shown to the team', async ({
+  browser,
+}) => {
+  const maya = await open(browser, 'maya', problems)
+  const daniel = await open(browser, 'daniel', problems)
+  await maya.goto(`${TEAM}/members`)
+  await maya
+    .getByRole('button', { name: /Maya Chen/ })
+    .first()
+    .click()
+  const panel = maya.getByRole('dialog')
+  await panel
+    .getByLabel('Your photo', { exact: true })
+    .setInputFiles('public/icons/apple-touch-icon.png')
+  await expect(maya.getByText('Photo saved.')).toBeVisible()
+  const photo = page => page.locator('img[src*="/avatars/"]').first()
+  await daniel.goto(`${TEAM}/members`)
+  await expect(photo(daniel)).toBeVisible()
+  await expect
+    .poll(() => photo(daniel).evaluate(img => img.naturalWidth))
+    .toBe(256)
+
+  await panel.getByRole('button', { name: 'Change your photo' }).click()
+  await maya.getByRole('button', { name: 'Remove photo' }).click()
+  await expect(maya.getByText('Photo removed.')).toBeVisible()
+  await daniel.reload()
+  await expect(
+    daniel.getByRole('heading', { name: 'Members', exact: true }),
+  ).toBeVisible()
+  await expect(photo(daniel)).toHaveCount(0)
+})

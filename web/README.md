@@ -227,10 +227,13 @@ includes:
 - Flat workspace tasks, each with a planned duration, an assignee, and an
   optional progress label, reordered by dragging. Nesting is reserved for
   [Goals](#goals-and-dependencies).
-- An overview that leads with live counts (members, working, queued, completed
-  today), a **Working now** panel showing who is on what, and a **Blocked**
-  panel, then the task queue and completed tasks — followed by Goals, Resources,
-  the Daily Report, and Activity.
+- An overview that leads with live counts (to do, in progress, blocked, done
+  today), your own tasks, what needs attention and who is **working now**. Below
+  them are the tasks outside Goals (closed until you open them), Goals,
+  Resources and the Daily Report, one line each until opened.
+- A task is one line in a list; clicking its name opens it in a panel at the
+  side, where its name, people, dates and description are changed in place, next
+  to its dependencies, notes and activity.
 - Shared timers sync in real time via Supabase Realtime — teammates see a task
   move between queued, working, paused, blocked, completed, and skipped as it
   happens.
@@ -264,8 +267,10 @@ includes:
   activity, chat, projects, reports) opens their profile: email, role, job
   title, live status, local time, working hours and open tasks, with a button to
   message them. **My profile** in the account menu is the same panel for
-  yourself, where you change your name, job title and hours. Only people who
-  share the workspace can open one; clients can't.
+  yourself, where you change your name, photo, job title and hours. A photo is
+  cut to a small square in the browser and kept in the public `avatars` storage
+  bucket (`supabase/migrations/20270112120000_profile_photos.sql`). Only people
+  who share the workspace can open a profile; clients can't.
 - **Handing over** (Settings → Team access, Owner only) — choose a person and
   type the workspace's name. They become the Owner and you become an Admin; only
   the new Owner can undo it. The Owner can leave after handing over.
@@ -343,7 +348,8 @@ plan. It is set in the add/edit form and shown on the task's card.
 - **Ctrl+K** (Command+K on a Mac), or the search button, finds tasks, Goals,
   events, ideas and pages by name in all your workspaces, and people, files and
   the text of notes and messages. It also adds a task to the workspace you pick
-  and switches workspace.
+  and switches workspace. `/` opens it too, and **C** opens the form for a new
+  task.
 
 Dragging also works by touch and by keyboard.
 
@@ -546,9 +552,9 @@ small card says what it is and what to do there.
 
 - **Personal Workspace tour** — daily tasks, goals, resources and settings.
   Opens once as part of initial user onboarding, after the one-time welcome.
-- **Shared Workspace tour** — members, who is working now, tasks, task notes,
-  goals, resources and activity. It does not open automatically when you join or
-  visit a shared workspace; use **Settings → Help & guidance** to replay it.
+- **Shared Workspace tour** — members, who is working now, tasks, goals,
+  resources and activity. It does not open automatically when you join or visit
+  a shared workspace; use **Settings → Help & guidance** to replay it.
 - Every tour has Back, Next, Skip and Close, a progress indicator, Escape to
   skip and Left/Right to step. Skipping or finishing is remembered, so a tour
   never comes back on its own; **Settings → Help & guidance** replays it.

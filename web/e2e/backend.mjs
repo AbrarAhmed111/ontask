@@ -502,6 +502,29 @@ async function storage(req, res, url, body, bytes, who, send) {
     })
     return res.end(blob.bytes)
   }
+  if (rest.startsWith('list/')) {
+    const { rows } = await as(who, tx =>
+      tx.query(
+        'select name from storage.objects where bucket_id = $1 and starts_with(name, $2)',
+        [rest.slice(5), `${body.prefix}/`],
+      ),
+    )
+    return send(
+      200,
+      rows.map(({ name }) => ({ name: name.slice(body.prefix.length + 1) })),
+    )
+  }
+  if (rest.startsWith('public/')) {
+    const [bucket, ...n] = rest.slice(7).split('/')
+    const blob = blobs.get(n.join('/'))
+    const { rows } = await db.query(
+      'select 1 from storage.buckets where id = $1 and public',
+      [bucket],
+    )
+    if (!blob || !rows.length) return send(400, { message: 'not found' })
+    res.writeHead(200, { 'content-type': blob.type })
+    return res.end(blob.bytes)
+  }
   if (req.method === 'DELETE') {
     const { rows } = await as(who, tx =>
       tx.query(
