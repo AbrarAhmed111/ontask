@@ -17,6 +17,7 @@ import { EditableLine } from '@/components/ui/EditableLine'
 import { Modal } from '@/components/ui/Modal'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { MemberAvailabilityModal } from '@/components/workspaces/MemberAvailabilityModal'
+import { MyPhoto } from '@/components/profile/MyPhoto'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useMemberTasks } from '@/hooks/useMemberTasks'
@@ -57,6 +58,7 @@ export function MemberProfile({
     activeTasksByUserId,
     updateJobTitle,
     updateMyName,
+    updateMyPhoto,
     updateMemberAvailability,
   } = useWorkspaceDetail()
   const openPage = useOpenPage()
@@ -127,13 +129,28 @@ export function MemberProfile({
     <>
       <Modal side title={isMe ? 'My profile' : 'Profile'} onClose={onClose}>
         <div className="flex items-start gap-4">
-          <MemberPresenceAvatar
-            member={member}
-            online={online}
-            session={session}
-            activeTask={activeTask}
-            className="h-[72px] w-[72px] text-2xl"
-          />
+          {isMe ? (
+            <MyPhoto
+              hasPhoto={Boolean(member.avatarUrl)}
+              onSave={updateMyPhoto}
+            >
+              <MemberPresenceAvatar
+                member={member}
+                online={online}
+                session={session}
+                activeTask={activeTask}
+                className="h-[72px] w-[72px] text-2xl"
+              />
+            </MyPhoto>
+          ) : (
+            <MemberPresenceAvatar
+              member={member}
+              online={online}
+              session={session}
+              activeTask={activeTask}
+              className="h-[72px] w-[72px] text-2xl"
+            />
+          )}
           <div className="min-w-0 flex-1">
             <EditableLine
               value={member.fullName ?? ''}
@@ -152,7 +169,7 @@ export function MemberProfile({
             <JobTitle
               member={member}
               isMe={isMe}
-              className="mt-0.5 text-[13px] text-muted"
+              className="mt-0.5 text-sm text-muted"
               onSave={
                 hasTeamAccess && mayChange
                   ? title =>
@@ -166,7 +183,7 @@ export function MemberProfile({
                 online={online}
                 session={session}
                 activeTask={activeTask}
-                className="min-w-0 text-[11px]"
+                className="min-w-0 text-detail"
               />
             </div>
           </div>
@@ -202,7 +219,7 @@ export function MemberProfile({
                   isMe ? 'Change your hours' : `Change the hours of ${name}`
                 }
                 onClick={() => setEditingHours(true)}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink max-sm:min-h-11"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-detail font-semibold text-muted transition hover:bg-slate-100 hover:text-ink max-sm:min-h-11"
               >
                 <Pencil size={11} aria-hidden /> Change
               </button>
@@ -219,7 +236,7 @@ export function MemberProfile({
                 <dd className="min-w-0 text-right font-semibold text-ink">
                   {value}
                   {detail && (
-                    <span className="block text-[11px] font-normal text-muted">
+                    <span className="block text-detail font-normal text-muted">
                       {detail}
                     </span>
                   )}
@@ -310,12 +327,12 @@ function OpenTasks({
                         {task.name}
                       </span>
                       {goalName && (
-                        <span className="block truncate text-[11px] text-muted">
+                        <span className="block truncate text-detail text-muted">
                           {goalName}
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-right text-[11px] text-muted">
+                    <span className="shrink-0 text-right text-detail text-muted">
                       {STATE_LABELS[part]}
                       {due && (
                         <span
@@ -334,7 +351,7 @@ function OpenTasks({
             <button
               type="button"
               onClick={() => setAll(true)}
-              className="mt-2 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline max-sm:min-h-11"
+              className="mt-2 text-detail font-semibold text-[var(--ws-accent,#375b4b)] hover:underline max-sm:min-h-11"
             >
               Show all {tasks.length}
             </button>

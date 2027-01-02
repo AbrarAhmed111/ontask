@@ -68,5 +68,9 @@ export async function POST(request: Request) {
       .remove(paths.slice(i, i + FILES_AT_ONCE))
     if (storageError) console.error('Files left behind:', storageError)
   }
+  const photos = service.storage.from('avatars')
+  const { data: mine } = await photos.list(user.id)
+  if (mine?.length)
+    await photos.remove(mine.map(({ name }) => `${user.id}/${name}`))
   return NextResponse.json({ success: true })
 }

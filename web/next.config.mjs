@@ -11,7 +11,8 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://accounts.google.com https://apis.google.com`,
   "style-src 'self' 'unsafe-inline' https://accounts.google.com",
   // Pictures of link previews and of people come from anywhere.
-  "img-src 'self' data: blob: https:",
+  // Supabase's own address is only needed where it is not https, as on a laptop.
+  `img-src 'self' data: blob: https: ${supabase}`,
   "font-src 'self' data:",
   `media-src 'self' blob: ${supabase}`,
   `connect-src 'self' ${supabase} ${live} https://accounts.google.com https://apis.google.com${isDev ? ' ws:' : ''}`,

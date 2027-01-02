@@ -82,6 +82,7 @@ function mount(
     workSessionsByUserId: new Map(),
     activeTasksByUserId: new Map(),
     updateMyName,
+    updateMyPhoto: vi.fn(),
     updateJobTitle: vi.fn(),
     updateMemberAvailability: vi.fn(),
   } as unknown as WorkspaceDetailContextValue
@@ -190,7 +191,9 @@ describe('what can be changed', () => {
     expect(page.has('Change your hours')).toBe(true)
     expect(page.has('Message')).toBe(false)
     await page.press('Change your name')
-    const field = page.root.findByType('input')
+    const field = page.root.find(
+      node => node.type === 'input' && node.props.type !== 'file',
+    )
     act(() => field.props.onChange({ target: { value: '  ' } }))
     const submit = () =>
       act(

@@ -24,7 +24,7 @@ export const ProfileSection = ({
 
 export const RoleBadge = ({ role }: { role: WorkspaceRole }) => (
   <span
-    className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-tiny uppercase ${isAdminRole(role) ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
+    className={`shrink-0 rounded-full px-2.5 py-1 text-detail font-semibold capitalize ${isAdminRole(role) ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
   >
     {ROLE_LABELS[role]}
   </span>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import { MyPhoto } from '@/components/profile/MyPhoto'
 import { MyData } from '@/components/profile/MyData'
 import {
   EmailRow,
@@ -15,6 +16,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Skeleton } from '@/components/ui/Skeleton'
 import type { AuthUser } from '@/hooks/useAuth'
 import { MY_NAME_MAX, saveMyName } from '@/lib/auth/myName'
+import { saveMyPhoto } from '@/lib/auth/myPhoto'
 import { createClient } from '@/lib/supabase/client'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { workspacePath } from '@/lib/workspaces'
@@ -62,7 +64,15 @@ export function AccountProfile({
   return (
     <Modal side title="My profile" onClose={onClose}>
       <div className="flex items-center gap-4">
-        <Avatar person={user} className="h-[72px] w-[72px] shrink-0 text-2xl" />
+        <MyPhoto
+          hasPhoto={Boolean(user.avatarUrl)}
+          onSave={file => saveMyPhoto(user.id, file)}
+        >
+          <Avatar
+            person={user}
+            className="h-[72px] w-[72px] shrink-0 text-2xl"
+          />
+        </MyPhoto>
         <div className="min-w-0 flex-1">
           <EditableLine
             value={user.fullName ?? ''}
@@ -110,7 +120,7 @@ export function AccountProfile({
                     <span className="block truncate text-xs font-semibold text-ink">
                       {name}
                     </span>
-                    <span className="block truncate text-[11px] text-muted">
+                    <span className="block truncate text-detail text-muted">
                       {me?.job_title || 'No job title'}
                     </span>
                   </span>

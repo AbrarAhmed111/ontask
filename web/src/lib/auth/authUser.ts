@@ -19,6 +19,9 @@ export function toAuthUser(user: User | null): AuthUser | null {
       (metadata.full_name as string | undefined) ||
       (metadata.name as string | undefined) ||
       null,
-    avatarUrl: (metadata.avatar_url as string | undefined) || null,
+    avatarUrl:
+      // Their own photo (lib/auth/myPhoto.ts), or '' once they took it away.
+      ((metadata.photo_url ?? metadata.avatar_url) as string | undefined) ||
+      null,
   }
 }
