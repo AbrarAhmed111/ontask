@@ -16,6 +16,7 @@ import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {} }),
   usePathname: () => '/workspaces/design-team',
+  useSelectedLayoutSegments: () => [],
 }))
 
 const user = {

@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { CalendarClock, Video } from 'lucide-react'
 import { HOLD_MS } from '@/components/planning/dragAndDrop'
 import {

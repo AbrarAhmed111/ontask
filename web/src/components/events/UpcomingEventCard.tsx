@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { CalendarClock, Radio } from 'lucide-react'
 import { JoinCall } from '@/components/events/EventParts'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'

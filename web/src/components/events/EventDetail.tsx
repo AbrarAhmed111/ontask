@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { ClipboardList, Star } from 'lucide-react'
 import { PersonButton } from '@/components/profile/ProfileContext'
 import { Button } from '@/components/ui/Button'

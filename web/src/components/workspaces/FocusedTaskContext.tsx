@@ -1,7 +1,8 @@
 'use client'
 
 import { createContext, useContext, useEffect } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 
 // A task the page was asked to bring into view — by a notification's link
 // (`/workspaces/<slug>?task=<id>`). `at` makes every request a new value, so
@@ -44,14 +45,13 @@ export function TaskFocusFromUrl({
 }) {
   const params = useSearchParams()
   const pathname = usePathname()
-  const router = useRouter()
   const taskId = params.get('task')
 
   useEffect(() => {
     if (!taskId) return
     onFocus({ id: taskId, at: Date.now() })
-    router.replace(pathname, { scroll: false })
-  }, [taskId, onFocus, pathname, router])
+    replaceAddress(pathname)
+  }, [taskId, onFocus, pathname])
 
   return null
 }

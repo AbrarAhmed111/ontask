@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { placeHref } from '@/lib/ai/places'
 import { Named, splitReferences } from '@/lib/ai/references'
 

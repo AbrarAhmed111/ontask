@@ -1,7 +1,7 @@
 'use client'
 
 import { ComponentProps, ReactNode, Ref } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { Check, Link2, ListTree, Pause, Pencil, Play } from 'lucide-react'
 import { NO_DRAG } from '@/components/planning/dragAndDrop'
 import { TaskTouchRow } from '@/components/planning/TaskTouchRow'

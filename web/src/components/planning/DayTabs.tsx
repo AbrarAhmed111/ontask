@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { SEGMENTS_CLASS, segmentClass } from '@/components/ui/SegmentedControl'
 import { PERSONAL_WORKSPACE_PATH } from '@/lib/workspaces'
 

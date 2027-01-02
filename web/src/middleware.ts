@@ -24,6 +24,6 @@ export const config = {
      * - what the installed app loads by itself, without anybody's session
      * - film/ (the landing page's film)
      */
-    '/((?!_next/static|_next/image|favicon.ico|public|sw.js|offline.html|manifest.webmanifest|icons/|film/).*)',
+    '/((?!_next/static|_next/image|favicon.ico|public|sw.js|offline.html|version$|manifest.webmanifest|icons/|film/).*)',
   ],
 }

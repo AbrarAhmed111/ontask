@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import { useOpenPage } from '@/hooks/useOpenPage'
 import {
   WorkspaceSettingsSection,
@@ -47,7 +48,6 @@ function tabFromSearchParams(searchParams: {
 }
 
 export function WorkspaceSettingsClient() {
-  const router = useRouter()
   const openPage = useOpenPage()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -84,11 +84,9 @@ export function WorkspaceSettingsClient() {
       next.delete('google')
       const preserved = next.toString()
       const query = preserved ? `${preserved}&${tab}` : tab
-      router.replace(query ? `${pathname}?${query}` : pathname, {
-        scroll: false,
-      })
+      replaceAddress(query ? `${pathname}?${query}` : pathname)
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   )
 
   useEffect(() => {

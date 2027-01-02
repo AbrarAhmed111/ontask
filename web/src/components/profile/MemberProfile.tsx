@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { MessageSquare, Pencil } from 'lucide-react'
 import { useOpenPage } from '@/hooks/useOpenPage'
 import { JobTitle } from '@/components/members/JobTitle'

@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import {
   CalendarDays,
   ChartGantt,
@@ -255,7 +256,6 @@ function TasksPage() {
 
   const loaded = ready && board.ready
   // `?new` (Ctrl+K's "Add a task") opens the form, once.
-  const router = useRouter()
   const pathname = usePathname()
   const wantsNew = useSearchParams().has('new')
   const openAdd = useRef(editor.openAdd)
@@ -265,8 +265,8 @@ function TasksPage() {
   useEffect(() => {
     if (!wantsNew || !loaded) return
     openAdd.current(takeTaskDraft())
-    router.replace(pathname, { scroll: false })
-  }, [wantsNew, loaded, router, pathname])
+    replaceAddress(pathname)
+  }, [wantsNew, loaded, pathname])
 
   return (
     <TaskBlockerActionsContext.Provider value={board.blockerActions}>

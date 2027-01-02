@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import {
   DragDropProvider,
   DragOverlay,

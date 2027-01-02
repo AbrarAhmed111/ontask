@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { ArrowUpRight, ChevronRight, Pencil } from 'lucide-react'
 import { PeopleOnTask } from '@/components/planning/PeopleOnTask'
 import { RichTextView } from '@/components/tasks/RichText'

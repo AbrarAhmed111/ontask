@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { ArrowRight, CircleSlash } from 'lucide-react'
 import {
   TASK_UNAVAILABLE_LABEL,

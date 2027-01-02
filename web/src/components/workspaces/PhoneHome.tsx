@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode, useEffect } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { usePathname } from 'next/navigation'
 import { ChevronRight, Pause } from 'lucide-react'
 import { TaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'

@@ -1,7 +1,8 @@
 'use client'
 
 import { ReactNode, Suspense, useCallback, useEffect, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import {
   Check,
   ExternalLink,
@@ -75,7 +76,6 @@ function InstallationChoiceFromUrl({
 }) {
   const params = useSearchParams()
   const pathname = usePathname()
-  const router = useRouter()
   const token = params?.get('github_choose') ?? null
 
   useEffect(() => {
@@ -85,8 +85,8 @@ function InstallationChoiceFromUrl({
     const next = new URLSearchParams(params?.toString())
     next.delete('github_choose')
     const query = next.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-  }, [token, onChoice, params, pathname, router])
+    replaceAddress(query ? `${pathname}?${query}` : pathname)
+  }, [token, onChoice, params, pathname])
 
   return null
 }

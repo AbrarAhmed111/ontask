@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import {
   BarChart3,
   CheckCircle2,
@@ -462,7 +463,6 @@ export function ReportsClient() {
     user,
   } = useWorkspaceDetail()
   const timeZone = useTimezone()
-  const router = useRouter()
   const pathname = usePathname()
   const week = useSearchParams().get('week')
   const askPanel = useAskPanel()
@@ -500,8 +500,8 @@ export function ReportsClient() {
       setPeriod('week')
       setRange(reportRange('week', day, timeZone))
     }
-    router.replace(pathname, { scroll: false })
-  }, [week, timeZone, router, pathname])
+    replaceAddress(pathname)
+  }, [week, timeZone, pathname])
 
   const choosePeriod = (next: ReportPeriod) => {
     setPeriod(next)

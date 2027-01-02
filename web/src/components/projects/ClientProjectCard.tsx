@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { FolderKanban } from 'lucide-react'
 import { MessagesIcon } from '@/components/messages/MessagesIcon'
 import { HealthBadge, StatusBadge } from '@/components/projects/ProjectBadges'

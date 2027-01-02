@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import { CirclePlus, LayoutDashboard } from 'lucide-react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { DailyTodo } from '@/components/daily-todo/DailyTodo'
 import { useTaskEditor } from '@/components/planning/useTaskEditor'
@@ -272,7 +273,6 @@ export function WorkspaceOverviewClient() {
 
   // A search result for a file, and the first steps, open their window by link.
   const params = useSearchParams()
-  const router = useRouter()
   const pathname = usePathname()
   const wantsFiles = params.has('files')
   const wantsGoal = params.has('new-goal')
@@ -280,8 +280,8 @@ export function WorkspaceOverviewClient() {
     if (!wantsFiles && !wantsGoal) return
     if (wantsFiles) setResourcesModalOpen(true)
     if (wantsGoal && can('manage_goals')) setGoalModalOpen(true)
-    router.replace(pathname, { scroll: false })
-  }, [wantsFiles, wantsGoal, can, router, pathname])
+    replaceAddress(pathname)
+  }, [wantsFiles, wantsGoal, can, pathname])
 
   return (
     <DevelopmentDataProvider>

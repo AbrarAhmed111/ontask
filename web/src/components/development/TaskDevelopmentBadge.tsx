@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import { ReactNode, useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import {
   AlertTriangle,
   Code2,
@@ -209,7 +209,6 @@ export function TaskDevelopmentBadge({
 }) {
   const [open, setOpen] = useState<'hover' | 'pinned' | null>(null)
   const closeTimer = useRef<number | null>(null)
-  const router = useRouter()
   const stage = developmentStage(task, development, connection)
 
   const cancelClose = () => {
@@ -235,7 +234,7 @@ export function TaskDevelopmentBadge({
     setOpen(null)
     const url = new URL(window.location.href)
     url.searchParams.set('devtask', task.id)
-    router.replace(`${url.pathname}${url.search}`, { scroll: false })
+    replaceAddress(`${url.pathname}${url.search}`)
   }
 
   const panelClass = 'w-72'

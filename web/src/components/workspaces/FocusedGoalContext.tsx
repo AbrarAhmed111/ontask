@@ -1,7 +1,8 @@
 'use client'
 
 import { createContext, useContext, useEffect } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 
 // A goal the page was asked to bring into view — by a Slack message's "Open
 // Goal" button (`/workspaces/<slug>?goal=<id>`). Same shape and same lifetime
@@ -42,14 +43,13 @@ export function GoalFocusFromUrl({
 }) {
   const params = useSearchParams()
   const pathname = usePathname()
-  const router = useRouter()
   const goalId = params.get('goal')
 
   useEffect(() => {
     if (!goalId) return
     onFocus({ id: goalId, at: Date.now() })
-    router.replace(pathname, { scroll: false })
-  }, [goalId, onFocus, pathname, router])
+    replaceAddress(pathname)
+  }, [goalId, onFocus, pathname])
 
   return null
 }

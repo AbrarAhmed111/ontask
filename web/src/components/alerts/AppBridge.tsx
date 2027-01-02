@@ -7,6 +7,7 @@ import { syncPush } from '@/lib/alerts/device'
 import { watchInstallPrompt } from '@/lib/alerts/install'
 import { watchKeyboard } from '@/lib/keyboard'
 import { navigationStarted } from '@/lib/navigation/pending'
+import { openWithin } from '@/lib/navigation/withinWorkspace'
 import { createClient } from '@/lib/supabase/client'
 
 // Next's development files keep their names when they change, so a kept copy
@@ -53,7 +54,7 @@ export function AppBridge() {
       if (message?.type !== 'open' || !message.path?.startsWith('/')) return
       if (message.id) void markRead(message.id)
       navigationStarted(message.path)
-      router.push(message.path)
+      if (!openWithin(message.path)) router.push(message.path)
     }
     navigator.serviceWorker.addEventListener('message', open)
     return () => navigator.serviceWorker.removeEventListener('message', open)

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import { CalendarClock, CirclePlus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -60,7 +61,6 @@ type Dialog =
 // The Events page: a plain list, soonest first, grouped by day -- not a
 // calendar. `?event=<id>` opens one (notifications and the Overview link here).
 export function EventsClient() {
-  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const {
@@ -123,15 +123,15 @@ export function EventsClient() {
     const next = new URLSearchParams(searchParams.toString())
     next.delete('new')
     const query = next.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-  }, [wantsNew, ready, workspace, searchParams, router, pathname])
+    replaceAddress(query ? `${pathname}?${query}` : pathname)
+  }, [wantsNew, ready, workspace, searchParams, pathname])
 
   const openEvent = (id: string | null) => {
     const next = new URLSearchParams(searchParams.toString())
     if (id) next.set('event', id)
     else next.delete('event')
     const query = next.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    replaceAddress(query ? `${pathname}?${query}` : pathname)
   }
 
   const memberName = (userId: string | null) => {

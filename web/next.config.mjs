@@ -45,6 +45,8 @@ const nextConfig = {
   // The browser tests build into a folder of their own (e2e/app.mjs).
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
+  // Lets an app that stays open notice an update (src/app/version).
+  env: { APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? '' },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { usePathname } from 'next/navigation'
 import { Check, ChevronRight, X } from 'lucide-react'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'

@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode, useEffect, useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import {
   ArrowLeft,
   ChevronDown,
@@ -57,6 +57,9 @@ import {
 const PHONE_ICON =
   'max-sm:h-11 max-sm:w-11 max-sm:border-transparent max-sm:bg-transparent max-sm:text-ink max-sm:[&>svg]:h-[22px] max-sm:[&>svg]:w-[22px]'
 // Below a page, the tabs of a phone.
+// A page that opens sooner than this replaces the other directly, without an
+// outline flashing in between.
+const OUTLINE_AFTER_MS = 150
 const PHONE_ROOM_BELOW = 'max-sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
 
 // The "WORKSPACES" link back to the hub. A grid icon + an uppercase label (not
@@ -251,6 +254,16 @@ export function WorkspaceShell({
   // Less room for the bar next to the chat.
   const beside = Boolean(askPanel?.isOpen)
   const navigating = pendingSection !== null && pendingSection !== section
+  const [waiting, setWaiting] = useState(false)
+  useEffect(() => {
+    if (!navigating) return
+    const timer = setTimeout(() => setWaiting(true), OUTLINE_AFTER_MS)
+    return () => {
+      clearTimeout(timer)
+      setWaiting(false)
+    }
+  }, [navigating])
+  const outlined = navigating && waiting
   const highlighted = listedSection(navigating ? pendingSection : section)
   const displayName = workspace?.name ?? paintIdentity?.name
   const displayTimezone = workspace?.timezone ?? paintIdentity?.timezone
@@ -495,9 +508,8 @@ export function WorkspaceShell({
             <div
               key={section}
               aria-busy={navigating || undefined}
-              // The page being left goes at once; the next one's outline is
-              // below.
-              hidden={navigating}
+              // The next one's outline is below.
+              hidden={outlined}
               className="animate-[fadeIn_200ms_ease-out]"
             >
               {section === 'settings' && (
@@ -506,7 +518,7 @@ export function WorkspaceShell({
               {section !== 'messages' && <PushPrompt userId={user.id} />}
               {children}
             </div>
-            {navigating && <PageSkeleton label="Opening page" />}
+            {outlined && <PageSkeleton label="Opening page" />}
           </div>
         </div>
       </div>

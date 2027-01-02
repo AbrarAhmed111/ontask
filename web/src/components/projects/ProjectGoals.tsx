@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { CirclePlus, Target, X } from 'lucide-react'
 import { NewGoalModal } from '@/components/goals/NewGoalModal'
 import { GoalLine } from '@/components/projects/ProjectProgress'

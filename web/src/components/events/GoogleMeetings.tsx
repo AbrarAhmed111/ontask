@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { ExternalLink, MapPin, Users } from 'lucide-react'
 import { JoinCall } from '@/components/events/EventParts'
 import { useGoogleMeetings } from '@/hooks/useGoogle'

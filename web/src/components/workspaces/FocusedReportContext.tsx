@@ -1,7 +1,8 @@
 'use client'
 
 import { createContext, useContext, useEffect } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 
 // The Daily Report a page was asked to bring into view — by the Slack
 // message's "View Daily Report" button (`/workspaces/<slug>?report=<id>`).
@@ -41,14 +42,13 @@ export function ReportFocusFromUrl({
 }) {
   const params = useSearchParams()
   const pathname = usePathname()
-  const router = useRouter()
   const reportId = params.get('report')
 
   useEffect(() => {
     if (!reportId) return
     onFocus({ id: reportId, at: Date.now() })
-    router.replace(pathname, { scroll: false })
-  }, [reportId, onFocus, pathname, router])
+    replaceAddress(pathname)
+  }, [reportId, onFocus, pathname])
 
   return null
 }

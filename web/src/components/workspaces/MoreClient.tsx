@@ -1,7 +1,8 @@
 'use client'
 
 import { ReactNode, useEffect, useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
+import { openWithin } from '@/lib/navigation/withinWorkspace'
 import { usePathname, useRouter } from 'next/navigation'
 import { ChevronRight, CircleStop, Pause, Play, UserPlus } from 'lucide-react'
 import { useMyProfile } from '@/components/profile/useMyProfile'
@@ -38,7 +39,7 @@ export function MoreClient() {
   // `isPhone` is still what the server said.
   useEffect(() => {
     if (!isPhone && !window.matchMedia(PHONE_QUERY).matches)
-      router.replace(base)
+      if (!openWithin(base, { replace: true })) router.replace(base)
   }, [isPhone, router, base])
 
   const tabs = phoneTabsOf(isPersonal)

@@ -2,8 +2,9 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { Link } from '@/components/navigation/Link'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import { CheckCircle2, CirclePlus, GitBranch, PlugZap } from 'lucide-react'
 import githubIcon from '@/assets/img/github-icon.png'
 import { Button } from '@/components/ui/Button'
@@ -76,7 +77,6 @@ function GithubLogo({ className = 'h-4 w-4' }: { className?: string }) {
 function DevTaskFromUrl({ onOpen }: { onOpen: (taskId: string) => void }) {
   const params = useSearchParams()
   const pathname = usePathname()
-  const router = useRouter()
   const taskId = params.get('devtask')
 
   useEffect(() => {
@@ -85,8 +85,8 @@ function DevTaskFromUrl({ onOpen }: { onOpen: (taskId: string) => void }) {
     const next = new URLSearchParams(params.toString())
     next.delete('devtask')
     const query = next.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-  }, [taskId, onOpen, params, pathname, router])
+    replaceAddress(query ? `${pathname}?${query}` : pathname)
+  }, [taskId, onOpen, params, pathname])
 
   return null
 }

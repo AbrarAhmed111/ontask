@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 
 // What went wrong while connecting GitHub, in words (the reasons are set by
@@ -28,7 +29,6 @@ export function SlackToastFromUrl({
 }: {
   onSlackConnected?: () => void
 } = {}) {
-  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
@@ -55,7 +55,7 @@ export function SlackToastFromUrl({
       newParams.delete('github')
       newParams.delete('github_error')
       const queryString = newParams.toString()
-      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+      replaceAddress(queryString ? `${pathname}?${queryString}` : pathname)
       return
     }
 
@@ -67,7 +67,7 @@ export function SlackToastFromUrl({
       const newParams = new URLSearchParams(searchParams.toString())
       newParams.delete('slack')
       const queryString = newParams.toString()
-      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+      replaceAddress(queryString ? `${pathname}?${queryString}` : pathname)
     } else if (slackError) {
       showErrorToast(`Slack connection error: ${slackError}`, {
         id: 'slack-connect',
@@ -75,9 +75,9 @@ export function SlackToastFromUrl({
       const newParams = new URLSearchParams(searchParams.toString())
       newParams.delete('slack_error')
       const queryString = newParams.toString()
-      router.replace(queryString ? `${pathname}?${queryString}` : pathname)
+      replaceAddress(queryString ? `${pathname}?${queryString}` : pathname)
     }
-  }, [searchParams, router, pathname, onSlackConnected])
+  }, [searchParams, pathname, onSlackConnected])
 
   return null
 }

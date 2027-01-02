@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import toast from 'react-hot-toast'
 import { AlertTriangle, Bell, Check } from 'lucide-react'
 import { ACCESS_LOST } from '@/lib/access'

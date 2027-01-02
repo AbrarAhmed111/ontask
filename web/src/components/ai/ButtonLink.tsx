@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { ArrowRight } from 'lucide-react'
 
 // A link that looks like a small button, under an answer of Ask OnTask.

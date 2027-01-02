@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { replaceAddress } from '@/lib/navigation/withinWorkspace'
 import { CirclePlus, Lightbulb } from 'lucide-react'
 import { IdeaCard } from '@/components/ideas/IdeaCard'
 import { IdeaDetailsModal } from '@/components/ideas/IdeaDetailsModal'
@@ -41,15 +42,14 @@ export function IdeasClient() {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const close = () => setDialog(null)
 
-  const router = useRouter()
   const pathname = usePathname()
   const askedId = useSearchParams().get('idea')
   const [linkedId, setLinkedId] = useState<string | null>(null)
   useEffect(() => {
     if (!askedId || !ready) return
     setLinkedId(askedId)
-    router.replace(pathname, { scroll: false })
-  }, [askedId, ready, router, pathname])
+    replaceAddress(pathname)
+  }, [askedId, ready, pathname])
   useEffect(() => {
     if (!linkedId) return
     document

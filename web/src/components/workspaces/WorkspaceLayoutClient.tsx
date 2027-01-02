@@ -5,12 +5,17 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   useTransition,
 } from 'react'
-import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { Link } from '@/components/navigation/Link'
+import {
+  usePathname,
+  useRouter,
+  useSelectedLayoutSegments,
+} from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { useAuthGuard } from '@/hooks/useAuthGuard'
@@ -38,7 +43,18 @@ import {
   WorkspaceDetailContext,
   WorkspaceDetailContextValue,
 } from '@/components/workspaces/WorkspaceDetailContext'
+import {
+  SectionPage,
+  hasPage,
+  loadPages,
+} from '@/components/workspaces/sectionPages'
 import type { AuthUser } from '@/hooks/useAuth'
+import { checkVersion } from '@/lib/navigation/checkVersion'
+import {
+  openWithin,
+  startsAtTop,
+  workspaceIsOpen,
+} from '@/lib/navigation/withinWorkspace'
 import { isOffline } from '@/lib/offline/connection'
 import { Can, isAdminRole, whatIMay } from '@/lib/access'
 import { useAppSelector } from '@/lib/redux/hooks'
@@ -53,7 +69,7 @@ import { PERSONAL_WORKSPACE_SLUG } from '@/lib/workspaces'
 import type { WorkspaceMember } from '@/types/workspace'
 import type { WorkspaceSection } from '@/lib/workspaceSections'
 
-// Every section route besides the overview, warmed up front (see below).
+// Every section route besides the overview.
 const SECTION_ROUTES: Exclude<WorkspaceSection, 'overview'>[] = [
   'today',
   'my-work',
@@ -260,31 +276,45 @@ export function WorkspaceLayout({
     setPendingSection(null)
   }, [pathname])
 
-  // Warm every section's route as soon as the real slug is known, so a click
-  // doesn't wait on fetching (or, in `next dev`, compiling) the page first.
-  // Again on every page and on coming back to the app, which may stay open for
-  // days: what is still fresh (`staleTimes` in next.config.mjs) is not asked for.
-  const routeSlug = workspace?.slug
-  const missing = workspace?.type === 'personal' ? SHARED_ONLY : PERSONAL_ONLY
+  // The pages of this workspace open here in the browser, without a request.
+  // Their files are loaded ahead, again on coming back to the app, which may
+  // stay open for days.
+  const missing = isPersonal ? SHARED_ONLY : PERSONAL_ONLY
+  const loaded = Boolean(workspace)
   useEffect(() => {
-    if (!routeSlug) return
-    const base = `/workspaces/${routeSlug}`
+    if (!loaded) return
+    const closed = workspaceIsOpen({
+      base: `/workspaces/${workspaceSlug}`,
+      has: page => hasPage(page, missing),
+    })
     const warm = () => {
-      // One that fails would be remembered as long as one that works.
       if (document.visibilityState === 'hidden' || isOffline()) return
-      router.prefetch(base)
-      for (const next of SECTION_ROUTES)
-        if (!missing.includes(next)) router.prefetch(`${base}/${next}`)
+      loadPages(missing)
       router.prefetch('/workspaces')
+      void checkVersion()
     }
     warm()
     document.addEventListener('visibilitychange', warm)
     window.addEventListener('online', warm)
     return () => {
+      closed()
       document.removeEventListener('visibilitychange', warm)
       window.removeEventListener('online', warm)
     }
-  }, [routeSlug, missing, router, pathname])
+  }, [loaded, workspaceSlug, missing, router])
+  useEffect(() => void checkVersion(), [pathname])
+  useLayoutEffect(() => {
+    if (startsAtTop()) window.scrollTo(0, 0)
+  }, [pathname])
+
+  // What the router loaded is `children`. It stays at that page when another is
+  // opened here. Decided once per address, so that a page is not built anew
+  // while it is open.
+  const page = pathname.split('/').slice(3).filter(Boolean).join('/')
+  const routed = useSelectedLayoutSegments().join('/') === page
+  const [shown, setShown] = useState({ pathname, routed })
+  const current = shown.pathname === pathname ? shown : { pathname, routed }
+  if (current !== shown) setShown(current)
 
   if (ready && (error || !workspace)) {
     return (
@@ -313,11 +343,10 @@ export function WorkspaceLayout({
       setPendingSection(null)
       return
     }
-    const base = `/workspaces/${workspace?.slug ?? workspaceSlug}`
+    const base = `/workspaces/${workspaceSlug}`
     setPendingSection(next)
-    startNavigation(() => {
-      router.push(next === 'overview' ? base : `${base}/${next}`)
-    })
+    const href = next === 'overview' ? base : `${base}/${next}`
+    if (!openWithin(href)) startNavigation(() => router.push(href))
   }
 
   const contextValue: WorkspaceDetailContextValue = {
@@ -414,7 +443,7 @@ export function WorkspaceLayout({
                   }
                   onLogout={onLogout}
                 >
-                  {children}
+                  {current.routed ? children : <SectionPage page={page} />}
                 </WorkspaceShell>
                 {/* On a phone the Inbox is a tab. */}
                 {!isPersonal && ready && !isPhone && <ChatLauncher />}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/navigation/Link'
 import { ChevronRight } from 'lucide-react'
 import { MyPhoto } from '@/components/profile/MyPhoto'
 import { MyData } from '@/components/profile/MyData'
