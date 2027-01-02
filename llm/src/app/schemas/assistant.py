@@ -9,7 +9,8 @@ with [[t1]] in them. `source` is "none" when no model gave a usable answer: what
 show then is the caller's business.
 """
 
-from typing import Annotated, List, Literal, Optional
+from datetime import date
+from typing import Annotated, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -81,6 +82,58 @@ class AnswerDraft(BaseModel):
 
 class AskResponse(Written):
     answer: str = ""
+
+
+class AskStreamRequest(AskRequest):
+    # How OnTask works, for the role of the asker. Its places are references too (a1).
+    guide: str = Field(default="", max_length=16_000)
+    # On the workspace's clock. What is proposed is not before it.
+    today: date
+    # Worth the larger model.
+    hard: bool = False
+    # Whether the asker's client can show a proposal.
+    may_propose: bool = True
+
+
+Day = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+Time = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class AddTask(BaseModel):
+    kind: Literal["add_task"]
+    # May hold references.
+    title: str = Field(min_length=1, max_length=200)
+    due_on: Optional[Day] = None
+    due_time: Optional[Time] = None
+    remind: bool = False
+    people: List[Ref] = Field(default_factory=list, max_length=10)
+    priority: Optional[Literal["low", "medium", "high", "urgent"]] = None
+    goal: Optional[Ref] = None
+
+
+class ChangeDate(BaseModel):
+    kind: Literal["change_date"]
+    task: Ref
+    due_on: Day
+    due_time: Optional[Time] = None
+
+
+class Assign(BaseModel):
+    kind: Literal["assign"]
+    task: Ref
+    people: List[Ref] = Field(min_length=1, max_length=10)
+    # Who comes off it. Everybody else who is on it stays.
+    instead_of: List[Ref] = Field(default_factory=list, max_length=10)
+
+
+class Finish(BaseModel):
+    kind: Literal["finish"]
+    task: Ref
+
+
+# What the assistant may propose. It does none of it: the site shows it, and the
+# person who asked decides.
+Action = Annotated[Union[AddTask, ChangeDate, Assign, Finish], Field(discriminator="kind")]
 
 
 # ── tasks for a Goal ────────────────────────────────────────────────────────

@@ -12,9 +12,10 @@ Handles:
   free-form text they can't trust (see generate_structured)
 """
 
+import asyncio
 import time
 import logging
-from typing import Any, Awaitable, Callable, List, Optional, Tuple, Dict, Type, TypeVar
+from typing import Any, AsyncIterator, Awaitable, Callable, List, Optional, Tuple, Dict, Type, TypeVar
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
@@ -173,6 +174,7 @@ class LLMGateway:
         self,
         invoke: Callable[[ProviderDeployment], Awaitable[Any]],
         log_label: str = "",
+        prefer_model: str = "",
     ) -> Tuple[Any, str, str, List[ProviderStatusEvent]]:
         """
         Shared ordered-fallback loop: tries each available deployment in turn, classifying
@@ -200,7 +202,8 @@ class LLMGateway:
         attempts = 0
         last_error: Optional[Exception] = None
 
-        pending = list(available)
+        # The sort is stable: the one asked for goes first, the rest keep their order.
+        pending = sorted(available, key=lambda d: d.default_model != prefer_model) if prefer_model else list(available)
         while pending:
             if attempts >= self.max_attempts:
                 break
@@ -340,6 +343,63 @@ class LLMGateway:
             )
 
         return str(reply_content), provider_name, model_name, usage, status_events
+
+    async def stream(
+        self,
+        messages: List[BaseMessage],
+        temperature: Optional[float] = 0.3,
+        timeout: float = DEFAULT_TIMEOUT,
+        prefer_model: str = "",
+    ) -> Tuple[AsyncIterator[str], str, str]:
+        """
+        A free-form completion, piece by piece. The fallback is that of generate(), up to
+        the first piece: a provider that fails later raises out of the iterator, because
+        what it wrote may be on somebody's screen already.
+
+        Returns:
+            (pieces, provider_name, model_name)
+        """
+
+        async def _invoke(deployment: ProviderDeployment) -> AsyncIterator[str]:
+            llm = ChatOpenAI(
+                api_key=deployment.api_key,
+                base_url=deployment.base_url,
+                model=deployment.default_model,
+                temperature=temperature,
+                timeout=timeout,
+                max_retries=0,  # the next deployment is the retry
+            )
+            chunks = llm.astream(messages)
+
+            async def _texts() -> AsyncIterator[str]:
+                async for chunk in chunks:
+                    content = chunk.content
+                    if isinstance(content, list):
+                        content = "".join(
+                            str(part.get("text", "")) if isinstance(part, dict) else str(part) for part in content
+                        )
+                    if content:
+                        yield content
+
+            texts = _texts()
+            first = await asyncio.wait_for(anext(texts, None), timeout)
+            if first is None:
+                raise ValueError("empty_answer")
+
+            async def _all() -> AsyncIterator[str]:
+                try:
+                    yield first
+                    async for text in texts:
+                        yield text
+                finally:
+                    await texts.aclose()
+
+            return _all()
+
+        pieces, provider_name, model_name, _events = await self._run_with_fallback(
+            _invoke, log_label="[stream] ", prefer_model=prefer_model
+        )
+        return pieces, provider_name, model_name
 
     async def generate_structured(
         self,

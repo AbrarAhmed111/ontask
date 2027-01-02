@@ -29,7 +29,8 @@ reads a database and decides nothing: each request carries all the facts it may 
 | --- | --- |
 | Daily Report | `POST /api/summary/generate` |
 | Summary of a day, week, month or any dates, and the Weekly Report | `POST /api/brief` |
-| Ask OnTask | `POST /api/ask` |
+| Ask OnTask, line by line, with follow-up questions and proposed changes | `POST /api/ask/stream` |
+| Ask OnTask, the whole answer at once (kept for one release) | `POST /api/ask` |
 | Suggested tasks for a Goal | `POST /api/goal-tasks` |
 | Drafted project update | `POST /api/project-update` |
 | Team pulse on the Reports page | `POST /api/insights/members` |
