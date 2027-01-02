@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SEGMENTS_CLASS, segmentClass } from '@/components/ui/SegmentedControl'
 import { PERSONAL_WORKSPACE_PATH } from '@/lib/workspaces'
 
 const TABS = [
@@ -14,21 +15,14 @@ export function DayTabs({
   current: (typeof TABS)[number]['page']
 }) {
   return (
-    <nav
-      aria-label="Your work"
-      className="flex gap-1 rounded-xl bg-slate-100 p-1"
-    >
+    <nav aria-label="Your work" className={SEGMENTS_CLASS}>
       {TABS.map(({ page, label }) => (
         <Link
           key={page}
           prefetch
           href={`${PERSONAL_WORKSPACE_PATH}/${page}`}
           aria-current={page === current ? 'page' : undefined}
-          className={`flex min-h-8 items-center whitespace-nowrap rounded-lg px-3 text-xs font-bold transition max-sm:min-h-10 ${
-            page === current
-              ? 'bg-surface text-ink shadow-sm'
-              : 'text-muted hover:text-ink'
-          }`}
+          className={segmentClass(page === current)}
         >
           {label}
         </Link>

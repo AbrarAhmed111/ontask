@@ -41,7 +41,7 @@ export function TaskFiles({
       {files?.map(file => (
         <span
           key={file.id}
-          className="inline-flex max-w-full items-center rounded-lg border border-line bg-surface text-[11px]"
+          className="inline-flex max-w-full items-center rounded-lg border border-line bg-surface text-detail"
         >
           <button
             type="button"
@@ -67,7 +67,7 @@ export function TaskFiles({
         type="button"
         onClick={() => input.current?.click()}
         disabled={uploading > 0}
-        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink max-sm:min-h-11"
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-detail font-semibold text-muted transition hover:bg-slate-100 hover:text-ink max-sm:min-h-11"
       >
         {uploading > 0 ? (
           <Loader2 size={13} className="animate-spin" />
@@ -89,7 +89,7 @@ export function TaskFiles({
         }}
       />
       {problem && (
-        <p role="alert" className="w-full text-[11px] text-coral">
+        <p role="alert" className="w-full text-detail text-coral">
           {problem}
         </p>
       )}

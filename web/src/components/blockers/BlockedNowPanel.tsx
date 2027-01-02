@@ -40,7 +40,7 @@ export function BlockedNowPanel({
       aria-label="Blocked tasks"
       className="mb-6 rounded-2xl border border-coral/25 bg-coral/5 p-5 sm:p-6"
     >
-      <h2 className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-coral">
+      <h2 className="mb-4 flex items-center gap-2 text-xs font-bold text-coral">
         <OctagonAlert size={14} aria-hidden="true" /> Blocked
       </h2>
       <ul className="space-y-2">
@@ -60,7 +60,7 @@ export function BlockedNowPanel({
                     Goal: {goalName}
                   </p>
                 )}
-                <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-[11px] leading-4 text-muted">
+                <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-detail leading-4 text-muted">
                   {blocker.reason}
                 </p>
                 {waitingOn.length > 0 && (
@@ -69,7 +69,7 @@ export function BlockedNowPanel({
                   </p>
                 )}
               </div>
-              <p className="shrink-0 text-[11px] text-muted">
+              <p className="shrink-0 text-detail text-muted">
                 <PersonButton
                   userId={task.assignedTo}
                   name={nameOf(task.assignedTo)}

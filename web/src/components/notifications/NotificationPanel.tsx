@@ -140,7 +140,7 @@ function NotificationItem({
                   </p>
                   {/* A blocker's body is the task, then its reason, one per line. */}
                   {body && (
-                    <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-[11px] text-muted">
+                    <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-detail text-muted">
                       {body}
                     </p>
                   )}
@@ -163,7 +163,7 @@ function NotificationItem({
                   if (unread) onMarkRead(notification.id)
                   onNavigate()
                 }}
-                className="-mt-1.5 mb-2 ml-[48px] inline-block text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline"
+                className="-mt-1.5 mb-2 ml-[48px] inline-block text-detail font-semibold text-[var(--ws-accent,#375b4b)] hover:underline"
               >
                 {action.label}
               </Link>
@@ -300,7 +300,7 @@ export function NotificationPanel({
         {shown.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <Bell size={18} className="mx-auto text-muted" />
-            <p className="mt-2 text-[11px] text-muted">
+            <p className="mt-2 text-detail text-muted">
               {!ready
                 ? 'Loading notifications…'
                 : filter === 'unread' && notifications.length > 0
@@ -316,7 +316,7 @@ export function NotificationPanel({
                 <div className="sticky top-0 z-10 flex items-center gap-1.5 border-b border-line/70 bg-slate-50 px-3.5 py-1.5">
                   <span
                     style={{ color: theme.strong }}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-tiny font-bold uppercase tracking-[0.12em]"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold"
                   >
                     <WorkspaceIcon type={group.type} size={11} />
                     <span className="truncate">{group.name}</span>
@@ -341,7 +341,7 @@ export function NotificationPanel({
         ) : (
           groupNotificationsByDay(shown).map(group => (
             <section key={group.label} aria-label={group.label}>
-              <p className="sticky top-0 z-10 border-b border-line/70 bg-slate-50 px-3.5 py-1.5 text-tiny font-bold uppercase tracking-[0.12em] text-muted">
+              <p className="sticky top-0 z-10 border-b border-line/70 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-muted">
                 {group.label}
               </p>
               <ItemList

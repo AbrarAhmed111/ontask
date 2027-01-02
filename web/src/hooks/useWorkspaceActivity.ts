@@ -10,7 +10,7 @@ import type { AuthUser } from '@/hooks/useAuth'
 import { onResync } from '@/lib/realtime/onResync'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
-type TaskEventRow = {
+export type TaskEventRow = {
   id: string
   task_id: string
   goal_id: string | null
@@ -30,7 +30,7 @@ export type ActivityEvent = {
   createdAt: string
 }
 
-function rowToEvent(row: TaskEventRow): ActivityEvent {
+export function rowToEvent(row: TaskEventRow): ActivityEvent {
   return {
     id: row.id,
     taskId: row.task_id,

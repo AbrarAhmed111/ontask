@@ -1,6 +1,5 @@
-import { ArrowRight, CirclePlus, FolderOpen } from 'lucide-react'
+import { ArrowRight, CirclePlus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { KIND_STYLES } from '@/components/resources/resourceKinds'
@@ -17,7 +16,7 @@ function TypeChip({ resource }: { resource: WorkspaceResource }) {
   return (
     <span
       title={resource.fileName}
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-panel bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]"
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-paper bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]"
     >
       <Icon size={14} />
     </span>
@@ -41,6 +40,7 @@ export function WorkspaceResourcesSection({
   onAddResource: () => void
 }) {
   const preview = resources.slice(0, PREVIEW_COUNT)
+  const isEmpty = ready && resources.length === 0
 
   return (
     <div
@@ -48,61 +48,41 @@ export function WorkspaceResourcesSection({
       // — resources have no page of their own, so the list is the destination.
       id="workspace-resources"
       {...tourAnchor('resources')}
-      className="rounded-2xl border border-line bg-panel p-5 shadow-sm sm:p-6"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
-          <FolderOpen size={15} className="text-[var(--ws-accent,#375b4b)]" />
+      {ready && error && <ErrorBanner className="mb-3">{error}</ErrorBanner>}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="text-base font-bold tracking-tight text-ink">
           Resources
         </h2>
-        {ready && resources.length > 0 && (
+        {!ready ? (
+          <Skeleton className="h-8 w-40 rounded-lg" />
+        ) : isEmpty ? (
+          <>
+            <p className="min-w-0 flex-1 text-xs text-muted">
+              {isPersonal
+                ? 'Keep documents, images and other files you need here.'
+                : 'Keep documents, images and other files the team needs here.'}
+            </p>
+            <Button variant="secondary" onClick={onAddResource}>
+              <CirclePlus size={14} /> Add a file
+            </Button>
+          </>
+        ) : (
           <button
             type="button"
             onClick={onOpen}
-            className="flex items-center gap-1 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:text-coral"
+            className="flex min-h-9 items-center gap-3 rounded-lg px-2 text-xs font-semibold text-ink transition hover:bg-slate-100 max-sm:min-h-11"
           >
-            View Resources <ArrowRight size={12} />
+            <span className="flex -space-x-2">
+              {preview.map(resource => (
+                <TypeChip key={resource.id} resource={resource} />
+              ))}
+            </span>
+            {resources.length} {resources.length === 1 ? 'file' : 'files'}
+            <ArrowRight size={13} className="text-muted" aria-hidden />
           </button>
         )}
       </div>
-
-      {ready && error && <ErrorBanner className="mt-4">{error}</ErrorBanner>}
-
-      {!ready ? (
-        <Skeleton className="mt-4 h-16 rounded-xl" />
-      ) : resources.length === 0 ? (
-        <EmptyState
-          icon={FolderOpen}
-          title="No resources yet"
-          size="sm"
-          className="mt-4"
-          action={
-            <Button onClick={onAddResource}>
-              <CirclePlus size={14} /> Add Resource
-            </Button>
-          }
-        >
-          {isPersonal
-            ? 'Add documents, images and other files you need.'
-            : 'Add documents, images and other files the team needs.'}
-        </EmptyState>
-      ) : (
-        <button
-          type="button"
-          onClick={onOpen}
-          className="mt-4 flex w-full items-center gap-4 rounded-xl border border-line/70 bg-surface/50 p-3 text-left transition hover:border-[var(--ws-accent,#375b4b)]"
-        >
-          <div className="flex -space-x-2">
-            {preview.map(resource => (
-              <TypeChip key={resource.id} resource={resource} />
-            ))}
-          </div>
-          <p className="text-xs font-semibold text-ink">
-            {resources.length}{' '}
-            {resources.length === 1 ? 'resource' : 'resources'}
-          </p>
-        </button>
-      )}
     </div>
   )
 }

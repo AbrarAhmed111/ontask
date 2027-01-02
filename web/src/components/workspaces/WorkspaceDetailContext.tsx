@@ -45,6 +45,7 @@ export type WorkspaceDetailContextValue = {
   >['updateMemberAvailability']
   updateJobTitle: ReturnType<typeof useWorkspace>['updateJobTitle']
   updateMyName: ReturnType<typeof useWorkspace>['updateMyName']
+  updateMyPhoto: ReturnType<typeof useWorkspace>['updateMyPhoto']
   setMemberAccess: ReturnType<typeof useWorkspace>['setMemberAccess']
   setMemberPermissions: ReturnType<typeof useWorkspace>['setMemberPermissions']
   transferOwnership: ReturnType<typeof useWorkspace>['transferOwnership']

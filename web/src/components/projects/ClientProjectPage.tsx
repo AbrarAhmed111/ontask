@@ -124,18 +124,18 @@ function ClientGoal({
                   >
                     {task.title}
                     {task.assignee && (
-                      <span className="ml-2 inline-block text-[11px] text-muted">
+                      <span className="ml-2 inline-block text-detail text-muted">
                         {task.assignee}
                       </span>
                     )}
                   </span>
                   {task.dueOn && task.state !== 'Done' && (
-                    <span className="shrink-0 text-[11px] text-muted">
+                    <span className="shrink-0 text-detail text-muted">
                       {formatDay(task.dueOn)}
                     </span>
                   )}
                   <span
-                    className={`w-20 shrink-0 text-right text-[11px] font-semibold ${STATE_STYLE[task.state]}`}
+                    className={`w-20 shrink-0 text-right text-detail font-semibold ${STATE_STYLE[task.state]}`}
                   >
                     {task.state}
                   </span>
@@ -221,7 +221,7 @@ function SharedProject({
           <span className="text-xs text-muted">by {project.workspaceName}</span>
           <ClientInboxLink />
         </div>
-        <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight text-ink">
+        <h1 className="mt-2 break-words text-xl font-bold tracking-tight text-ink">
           {project.name}
         </h1>
         {dates.length > 0 && (
@@ -254,7 +254,7 @@ function SharedProject({
           <ProjectApprovals projectId={projectId} userId={user.id} isClient />
           <SettingsCard icon={Target} title="Goals">
             {project.goals.length === 0 ? (
-              <p className="px-5 py-8 text-center text-[11px] text-muted">
+              <p className="px-5 py-8 text-center text-detail text-muted">
                 Nothing planned yet.
               </p>
             ) : (
@@ -298,7 +298,7 @@ function SharedProject({
                           {person.name}
                         </p>
                         {(person.role || person.isLead) && (
-                          <p className="truncate text-[11px] text-muted">
+                          <p className="truncate text-detail text-muted">
                             {[person.role, person.isLead && 'Lead']
                               .filter(Boolean)
                               .join(' · ')}
@@ -308,7 +308,7 @@ function SharedProject({
                     </li>
                   ))}
                   {project.team.length === 0 && (
-                    <li className="py-6 text-center text-[11px] text-muted">
+                    <li className="py-6 text-center text-detail text-muted">
                       Nobody is on it yet.
                     </li>
                   )}
@@ -318,7 +318,7 @@ function SharedProject({
             {project.files && (
               <SettingsCard icon={FolderOpen} title="Files">
                 {project.files.length === 0 ? (
-                  <p className="px-5 py-6 text-center text-[11px] text-muted">
+                  <p className="px-5 py-6 text-center text-detail text-muted">
                     No files yet.
                   </p>
                 ) : (

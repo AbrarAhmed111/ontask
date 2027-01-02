@@ -94,7 +94,7 @@ export function BranchCollisionNotice({
   return (
     <span
       role="status"
-      className="mt-1.5 block rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] font-normal leading-5 text-amber-900"
+      className="mt-1.5 block rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-detail font-normal leading-5 text-amber-900"
     >
       <span className="flex items-start gap-1.5 font-semibold">
         <AlertTriangle size={12} className="mt-1 shrink-0" aria-hidden />
@@ -364,7 +364,7 @@ export function DevelopmentTaskForm({
       </Field>
 
       {goalId && !goalRepository && repositories.length === 0 && (
-        <p className="-mt-2 text-[11px] leading-5 text-muted">
+        <p className="-mt-2 text-detail leading-5 text-muted">
           This goal has no repository yet, and nothing is connected to OnTask.
           Connect GitHub in Settings → Development, then connect a repository to
           the goal so its tasks are tracked automatically.
@@ -374,7 +374,7 @@ export function DevelopmentTaskForm({
       {goalRepository ? (
         <p
           role="note"
-          className="rounded-lg border border-line bg-surface px-3 py-2.5 text-[11px] leading-5 text-muted"
+          className="rounded-lg border border-line bg-surface px-3 py-2.5 text-detail leading-5 text-muted"
         >
           <span className="flex items-center gap-1.5 font-semibold text-ink">
             <GitBranch size={12} className="shrink-0" aria-hidden />

@@ -58,11 +58,7 @@ export function IdeaFormModal({
   }
 
   return (
-    <Modal
-      eyebrow={initial ? 'Idea' : 'New idea'}
-      title={initial ? 'Edit idea' : 'Add an idea'}
-      onClose={onClose}
-    >
+    <Modal title={initial ? 'Edit idea' : 'Add an idea'} onClose={onClose}>
       <form onSubmit={event => void save(event)} className="space-y-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <label className={LABEL}>

@@ -1,25 +1,23 @@
 'use client'
 
-import { ReactNode, useState } from 'react'
+import { ReactNode, useId, useState } from 'react'
 import {
-  CalendarDays,
-  Clock,
+  ChevronDown,
   Edit3,
   LogOut,
   Mail,
   MessageSquare,
-  MoreHorizontal,
   ShieldCheck,
   Sparkles,
-  Timer,
   Trash2,
   UserMinus,
   UserPlus,
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { MoreMenu } from '@/components/ui/MoreMenu'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { JobTitle } from '@/components/members/JobTitle'
 import { MemberStatusLine } from '@/components/members/MemberStatusLine'
@@ -51,57 +49,8 @@ const INVITATION_STATUS_STYLE: Record<string, string> = {
   cancelled: 'bg-slate-100 text-muted',
 }
 
-// "..." on the row of somebody this person may change.
-function MemberMenu({
-  name,
-  onAccess,
-  onRemove,
-}: {
-  name: string
-  onAccess?: () => void
-  onRemove: () => void
-}) {
-  const [open, setOpen] = useState(false)
-  const choose = (action: () => void) => () => {
-    setOpen(false)
-    action()
-  }
-  const item =
-    'flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition'
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        aria-label={`Manage ${name}`}
-        aria-expanded={open}
-        onClick={() => setOpen(current => !current)}
-        className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
-      >
-        <MoreHorizontal size={15} />
-      </button>
-      {open && (
-        <DropdownPanel onClose={() => setOpen(false)} className="w-40 p-1.5">
-          {onAccess && (
-            <button
-              type="button"
-              onClick={choose(onAccess)}
-              className={`${item} text-ink hover:bg-slate-100`}
-            >
-              <ShieldCheck size={14} /> Access
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={choose(onRemove)}
-            className={`${item} text-coral hover:bg-coral/10`}
-          >
-            <UserMinus size={14} /> Remove
-          </button>
-        </DropdownPanel>
-      )}
-    </div>
-  )
-}
+const ICON_BUTTON =
+  'grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink max-sm:h-11 max-sm:w-11'
 
 function exceptionsInWords(member: WorkspaceMember): string {
   return PERMISSIONS.filter(({ key }) => key in (member.exceptions ?? {}))
@@ -114,16 +63,224 @@ function exceptionsInWords(member: WorkspaceMember): string {
 
 function MemberRowSkeleton() {
   return (
-    <div className="flex items-center gap-3 px-5 py-3.5">
-      <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
-      <div className="min-w-0 flex-1">
-        <Skeleton className="h-3 w-1/3" />
-        <Skeleton className="mt-1.5 h-2.5 w-1/2" />
-      </div>
-      <Skeleton className="h-4 w-12 shrink-0 rounded-full" />
+    <div className="flex h-14 items-center gap-3 px-4">
+      <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+      <Skeleton className="h-3 w-40" />
+      <Skeleton className="ml-auto h-3 w-24" />
     </div>
   )
 }
+
+// One member on one line: who, what they do now and when they work. The rest
+// opens below it.
+function MemberRow({
+  member,
+  isMe,
+  canManage,
+  showsExceptions,
+  online,
+  session,
+  activeTask,
+  comment,
+  onMessage,
+  onSaveJobTitle,
+  onEditAccess,
+  onRemove,
+  onEditAvailability,
+}: {
+  member: WorkspaceMember
+  isMe: boolean
+  canManage: boolean
+  showsExceptions: boolean
+  online: boolean
+  session: WorkSession | undefined
+  activeTask: WorkspaceTask | undefined
+  comment: string | undefined
+  onMessage: () => void
+  onSaveJobTitle?: (title: string) => Promise<{ success: boolean }>
+  onEditAccess?: () => void
+  onRemove: () => void
+  onEditAvailability: () => void
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  const detailsId = useId()
+  const name = member.fullName || member.email || 'Member'
+  const canCorrect = isMe || canManage
+  const exceptions = isMe || showsExceptions ? countExceptions(member) : 0
+  const hours = formatRange(
+    member.workingHoursStart ?? null,
+    member.workingHoursEnd ?? null,
+  )
+  return (
+    <div>
+      <div className="grid min-h-14 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2 md:grid-cols-[2.25rem_minmax(0,1.2fr)_minmax(0,1.3fr)_9.5rem_6.75rem]">
+        <PersonButton
+          userId={member.userId}
+          name={name}
+          className="relative h-9 w-9 shrink-0 rounded-full max-md:col-start-1 max-md:row-start-1"
+        >
+          <MemberPresenceAvatar
+            member={member}
+            online={online}
+            session={session}
+            activeTask={activeTask}
+            className="h-full w-full text-xs"
+          />
+        </PersonButton>
+        <div className="min-w-0 max-md:col-start-2 max-md:row-start-1">
+          <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
+            <PersonButton
+              userId={member.userId}
+              name={name}
+              className="min-h-6 min-w-0 truncate"
+            >
+              {name}
+            </PersonButton>
+            {isMe && (
+              <span className="shrink-0 font-normal text-muted">(you)</span>
+            )}
+            {isAdminRole(member.role) && (
+              <span className="shrink-0 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2 py-0.5 text-detail font-semibold text-[var(--ws-accent,#375b4b)]">
+                {ROLE_LABELS[member.role]}
+              </span>
+            )}
+          </p>
+          {member.jobTitle && (
+            <p className="truncate text-xs text-muted">{member.jobTitle}</p>
+          )}
+        </div>
+        <div className="min-w-0 max-md:col-span-2 max-md:col-start-2 max-md:row-start-2">
+          <MemberStatusLine
+            online={online}
+            session={session}
+            activeTask={activeTask}
+            email={member.email}
+            className="text-xs"
+          />
+        </div>
+        <p className="truncate text-xs text-muted max-md:hidden">{hours}</p>
+        <div className="flex shrink-0 justify-end max-md:col-start-3 max-md:row-start-1">
+          {!isMe && (
+            <button
+              type="button"
+              aria-label={`Write to ${name}`}
+              title="Write a message"
+              onClick={onMessage}
+              className={ICON_BUTTON}
+            >
+              <MessageSquare size={15} />
+            </button>
+          )}
+          {canManage && (
+            <MoreMenu
+              label={`Manage ${name}`}
+              items={[
+                ...(onEditAccess
+                  ? [
+                      {
+                        label: 'Access',
+                        icon: ShieldCheck,
+                        onClick: onEditAccess,
+                      },
+                    ]
+                  : []),
+                {
+                  label: 'Remove',
+                  icon: UserMinus,
+                  isDanger: true,
+                  onClick: onRemove,
+                },
+              ]}
+            />
+          )}
+          <button
+            type="button"
+            aria-label={`Details of ${name}`}
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? detailsId : undefined}
+            onClick={() => setIsOpen(!isOpen)}
+            className={ICON_BUTTON}
+          >
+            <ChevronDown
+              size={16}
+              className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+        </div>
+      </div>
+      {isOpen && (
+        <div
+          id={detailsId}
+          className="space-y-3 pb-4 pl-16 pr-4 text-xs max-sm:pl-4"
+        >
+          <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-ink">
+            <dt className="text-muted">Role</dt>
+            <dd>
+              {ROLE_LABELS[member.role]}
+              {exceptions > 0 && (
+                <span
+                  title={exceptionsInWords(member)}
+                  className="ml-2 text-muted"
+                >
+                  {exceptions === 1
+                    ? '1 exception'
+                    : `${exceptions} exceptions`}
+                </span>
+              )}
+            </dd>
+            <dt className="text-muted">Job title</dt>
+            <dd>
+              <JobTitle
+                member={member}
+                isMe={isMe}
+                onSave={canCorrect ? onSaveJobTitle : undefined}
+              />
+            </dd>
+            <dt className="text-muted">Working</dt>
+            <dd>
+              {hours}
+              <Detail>
+                {formatDays(member.workingDays ?? [])}
+                {member.workingTimezone ? ` · ${member.workingTimezone}` : ''}
+              </Detail>
+            </dd>
+            <dt className="text-muted">Standup</dt>
+            <dd>
+              {formatRange(
+                member.standupAvailabilityStart ?? null,
+                member.standupAvailabilityEnd ?? null,
+              )}
+              <Detail>
+                {formatDays(member.standupAvailabilityDays ?? [])}
+              </Detail>
+            </dd>
+            <dt className="text-muted">Minimum</dt>
+            <dd>{formatMinimum(member.minimumWorkingMinutes ?? null)}</dd>
+          </dl>
+          {comment && (
+            <p className="inline-flex max-w-full items-start gap-1.5 rounded-lg bg-violet-50 px-2 py-1 text-violet-800">
+              <Sparkles size={12} className="mt-0.5 shrink-0" />
+              {comment}
+            </p>
+          )}
+          {canCorrect && (
+            <Button
+              variant="secondary"
+              aria-label={`Edit availability for ${name}`}
+              onClick={onEditAvailability}
+            >
+              <Edit3 size={13} /> Edit availability
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const Detail = ({ children }: { children: ReactNode }) => (
+  <span className="ml-2 text-muted">{children}</span>
+)
 
 export function WorkspaceMembersSection({
   ready,
@@ -187,22 +344,21 @@ export function WorkspaceMembersSection({
 
   return (
     <div>
-      <div className="rounded-2xl border border-line bg-panel shadow-sm">
-        <div className="flex items-center justify-between border-b border-line/70 px-5 py-4">
-          <h2 className="text-sm font-bold tracking-tight text-ink">
-            Members{' '}
-            {ready && (
-              <span className="font-mono text-xs font-normal text-muted">
-                {members.length}
-              </span>
-            )}
-          </h2>
-          {canInvite && (
-            <Button variant="secondary" onClick={onInvite}>
-              <UserPlus size={14} /> Invite
-            </Button>
-          )}
-        </div>
+      <PageHeader
+        title="Members"
+        description={
+          ready
+            ? `${members.length} ${members.length === 1 ? 'person' : 'people'} in this workspace`
+            : undefined
+        }
+      >
+        {canInvite && (
+          <Button onClick={onInvite}>
+            <UserPlus size={14} /> Invite
+          </Button>
+        )}
+      </PageHeader>
+      <div className="overflow-clip rounded-xl border border-line bg-panel">
         {error && <ErrorBanner variant="flush">{error}</ErrorBanner>}
         <div className="divide-y divide-line/70">
           {!ready ? (
@@ -212,161 +368,35 @@ export function WorkspaceMembersSection({
               <MemberRowSkeleton />
             </>
           ) : (
-            members.map(member => {
-              const online = onlineUserIds.has(member.userId)
-              const isMe = member.userId === currentUserId
-              const name = member.fullName || member.email || 'Member'
-              const canManage = canManageMember(
-                { userId: currentUserId, role },
-                member,
-              )
-              const canCorrect = isMe || canManage
-              const exceptions =
-                isMe || isAdminRole(role) ? countExceptions(member) : 0
-              return (
-                <div
-                  key={member.id}
-                  className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-start"
-                >
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <PersonButton
-                      userId={member.userId}
-                      name={name}
-                      className="relative h-11 w-11 shrink-0 rounded-full"
-                    >
-                      <MemberPresenceAvatar
-                        member={member}
-                        online={online}
-                        session={workSessionsByUserId.get(member.userId)}
-                        activeTask={activeTasksByUserId.get(member.userId)}
-                        className="h-full w-full text-xs"
-                      />
-                    </PersonButton>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-xs font-bold text-ink">
-                          <PersonButton userId={member.userId} name={name}>
-                            {name}
-                          </PersonButton>
-                          {isMe && (
-                            <span className="ml-1.5 font-normal text-muted">
-                              (you)
-                            </span>
-                          )}
-                        </p>
-                        <span
-                          className={`rounded-full px-2.5 py-1 font-mono text-tiny uppercase ${isAdminRole(member.role) ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
-                        >
-                          {ROLE_LABELS[member.role]}
-                        </span>
-                        {exceptions > 0 && (
-                          <span
-                            title={exceptionsInWords(member)}
-                            className="text-tiny font-semibold text-muted"
-                          >
-                            {exceptions === 1
-                              ? '1 exception'
-                              : `${exceptions} exceptions`}
-                          </span>
-                        )}
-                      </div>
-                      <JobTitle
-                        member={member}
-                        isMe={isMe}
-                        onSave={
-                          onSaveJobTitle && canCorrect
-                            ? title => onSaveJobTitle(member, title)
-                            : undefined
-                        }
-                      />
-                      <MemberStatusLine
-                        online={online}
-                        session={workSessionsByUserId.get(member.userId)}
-                        activeTask={activeTasksByUserId.get(member.userId)}
-                        email={member.email}
-                      />
-                      {latestComments?.get(member.userId) && (
-                        <p className="mt-1.5 inline-flex max-w-full items-start gap-1.5 rounded-lg bg-violet-50 px-2 py-1 text-[11px] font-semibold leading-4 text-violet-800 animate-[fadeIn_300ms_ease-out]">
-                          <Sparkles size={11} className="mt-0.5 shrink-0" />
-                          <span className="line-clamp-2">
-                            {latestComments.get(member.userId)?.text}
-                          </span>
-                        </p>
-                      )}
-                      <div className="mt-3 grid gap-2 text-[11px] text-muted sm:grid-cols-3">
-                        <AvailabilityItem
-                          icon={<Clock size={13} />}
-                          label="Working"
-                          value={formatRange(
-                            member.workingHoursStart ?? null,
-                            member.workingHoursEnd ?? null,
-                          )}
-                          detail={
-                            member.workingTimezone
-                              ? `${formatDays(member.workingDays ?? [])} · ${member.workingTimezone}`
-                              : formatDays(member.workingDays ?? [])
-                          }
-                        />
-                        <AvailabilityItem
-                          icon={<CalendarDays size={13} />}
-                          label="Standup"
-                          value={formatRange(
-                            member.standupAvailabilityStart ?? null,
-                            member.standupAvailabilityEnd ?? null,
-                          )}
-                          detail={formatDays(
-                            member.standupAvailabilityDays ?? [],
-                          )}
-                        />
-                        <AvailabilityItem
-                          icon={<Timer size={13} />}
-                          label="Minimum"
-                          value={formatMinimum(
-                            member.minimumWorkingMinutes ?? null,
-                          )}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 justify-end gap-1 sm:pt-0.5">
-                    {!isMe && (
-                      <button
-                        type="button"
-                        aria-label={`Write to ${name}`}
-                        title="Write a message"
-                        onClick={() => onMessage(member)}
-                        className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
-                      >
-                        <MessageSquare size={15} />
-                      </button>
-                    )}
-                    {canCorrect && (
-                      <button
-                        type="button"
-                        aria-label={`Edit availability for ${name}`}
-                        onClick={() => onEditAvailability(member)}
-                        className="rounded-lg p-2 text-muted transition hover:bg-slate-100 hover:text-ink"
-                      >
-                        <Edit3 size={15} />
-                      </button>
-                    )}
-                    {canManage && (
-                      <MemberMenu
-                        name={name}
-                        onAccess={onEditAccess && (() => onEditAccess(member))}
-                        onRemove={() => onRemoveMember(member)}
-                      />
-                    )}
-                  </div>
-                </div>
-              )
-            })
+            members.map(member => (
+              <MemberRow
+                key={member.id}
+                member={member}
+                isMe={member.userId === currentUserId}
+                canManage={canManageMember(
+                  { userId: currentUserId, role },
+                  member,
+                )}
+                showsExceptions={isAdminRole(role)}
+                online={onlineUserIds.has(member.userId)}
+                session={workSessionsByUserId.get(member.userId)}
+                activeTask={activeTasksByUserId.get(member.userId)}
+                comment={latestComments?.get(member.userId)?.text}
+                onMessage={() => onMessage(member)}
+                onSaveJobTitle={
+                  onSaveJobTitle && (title => onSaveJobTitle(member, title))
+                }
+                onEditAccess={onEditAccess && (() => onEditAccess(member))}
+                onRemove={() => onRemoveMember(member)}
+                onEditAvailability={() => onEditAvailability(member)}
+              />
+            ))
           )}
         </div>
       </div>
 
       {invitationsReady && visibleInvitations.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-line bg-panel shadow-sm animate-[fadeIn_200ms_ease-out]">
+        <div className="mt-6 rounded-xl border border-line bg-panel animate-[fadeIn_200ms_ease-out]">
           <div className="border-b border-line/70 px-5 py-4">
             <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
               <Mail size={15} /> Invitations
@@ -387,7 +417,7 @@ export function WorkspaceMembersSection({
                       {invitation.invitedEmail}
                     </p>
                     {canInvite && invitation.rejectionReason && (
-                      <p className="mt-1 text-[11px] italic leading-5 text-coral">
+                      <p className="mt-1 text-detail italic leading-5 text-coral">
                         &ldquo;{invitation.rejectionReason}&rdquo;
                       </p>
                     )}
@@ -399,7 +429,7 @@ export function WorkspaceMembersSection({
                       </span>
                     )}
                     <span
-                      className={`rounded-full px-2.5 py-1 font-mono text-tiny uppercase ${INVITATION_STATUS_STYLE[invitation.status]}`}
+                      className={`rounded-full px-2 py-0.5 text-detail font-semibold capitalize ${INVITATION_STATUS_STYLE[invitation.status]}`}
                     >
                       {invitation.status}
                     </span>
@@ -408,7 +438,7 @@ export function WorkspaceMembersSection({
                         type="button"
                         aria-label={`Cancel invitation to ${invitation.invitedEmail}`}
                         onClick={() => onCancelInvitation(invitation.id)}
-                        className="rounded-lg p-1.5 text-muted transition hover:bg-coral/10 hover:text-coral"
+                        className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-coral/10 hover:text-coral"
                       >
                         <X size={14} />
                       </button>
@@ -419,7 +449,7 @@ export function WorkspaceMembersSection({
                         aria-label={`Delete invitation record for ${invitation.invitedEmail}`}
                         title="Delete this record"
                         onClick={() => onDeleteInvitation(invitation.id)}
-                        className="rounded-lg p-1.5 text-muted transition hover:bg-coral/10 hover:text-coral"
+                        className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-coral/10 hover:text-coral"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -434,10 +464,10 @@ export function WorkspaceMembersSection({
 
       {/* The Owner hands the workspace over first, in Settings. */}
       {ready && role && role !== 'owner' && (
-        <div className="mt-6 flex items-center justify-between rounded-2xl border border-line bg-panel px-5 py-4">
+        <div className="mt-6 flex items-center justify-between rounded-xl border border-line bg-panel px-5 py-4">
           <div>
             <p className="text-xs font-bold text-ink">Leave this workspace</p>
-            <p className="mt-0.5 text-[11px] text-muted">
+            <p className="mt-0.5 text-detail text-muted">
               You&apos;ll lose access to its tasks and activity.
             </p>
           </div>
@@ -446,29 +476,6 @@ export function WorkspaceMembersSection({
           </Button>
         </div>
       )}
-    </div>
-  )
-}
-
-function AvailabilityItem({
-  icon,
-  label,
-  value,
-  detail,
-}: {
-  icon: ReactNode
-  label: string
-  value: string
-  detail?: string
-}) {
-  return (
-    <div className="min-w-0 rounded-lg bg-paper/70 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-tiny font-semibold uppercase text-muted">
-        {icon}
-        {label}
-      </div>
-      <p className="mt-1 truncate font-semibold text-ink">{value}</p>
-      {detail && <p className="mt-0.5 truncate text-tiny">{detail}</p>}
     </div>
   )
 }

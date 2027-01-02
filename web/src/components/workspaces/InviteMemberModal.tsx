@@ -55,7 +55,7 @@ export function InviteMemberModal({
   }
 
   return (
-    <Modal eyebrow="Grow the team" title="Invite a member" onClose={onClose}>
+    <Modal title="Invite a member" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <label className="block text-xs font-semibold text-muted">
@@ -84,7 +84,7 @@ export function InviteMemberModal({
               />
             </div>
             {role === 'admin' && (
-              <p className="mt-2 text-[11px] leading-4 text-muted">
+              <p className="mt-2 text-detail leading-4 text-muted">
                 Admins can change settings, manage Members and edit or delete
                 anybody&apos;s work.
               </p>

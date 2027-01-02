@@ -86,7 +86,7 @@ export function TrashCard({ workspaceId }: { workspaceId: string }) {
                 <p className="truncate text-xs font-semibold text-ink">
                   {item.title}
                 </p>
-                <p className="text-[11px] text-muted">
+                <p className="text-detail text-muted">
                   {KINDS[item.kind]}
                   {item.task_count > 0 &&
                     ` with ${item.task_count} task${item.task_count === 1 ? '' : 's'}`}

@@ -90,7 +90,7 @@ function ItemLine({
               />
             )}
             {formerCount > 0 && (
-              <span className="rounded-md border border-dashed border-line px-2 py-0.5 text-[11px] italic text-muted">
+              <span className="rounded-md border border-dashed border-line px-2 py-0.5 text-detail italic text-muted">
                 {formerCount === 1
                   ? 'Asked a former member'
                   : `Asked ${formerCount} former members`}
@@ -118,7 +118,7 @@ function Sections({
         const items = itemsOfType(update, section.type)
         return (
           <section key={section.type} aria-label={section.title}>
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+            <h4 className="text-xs font-semibold text-muted">
               {section.title}
             </h4>
             {items.length === 0 ? (
@@ -184,24 +184,24 @@ export function DailyUpdateCard({
               {name}
             </PersonButton>
             {isCurrentUser && (
-              <span className="ml-1.5 text-[11px] font-semibold text-muted">
+              <span className="ml-1.5 text-detail font-semibold text-muted">
                 (you)
               </span>
             )}
           </h3>
           {update ? (
-            <p className="text-[11px] text-muted">
+            <p className="text-detail text-muted">
               {submissionLabels(update).join(' · ')}
             </p>
           ) : (
-            <p className="text-[11px] font-semibold text-muted">Not Reported</p>
+            <p className="text-detail font-semibold text-muted">Not Reported</p>
           )}
         </div>
         {update && onEdit && !children && (
           <button
             type="button"
             onClick={onEdit}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-detail font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
           >
             <Pencil size={12} /> Edit
           </button>

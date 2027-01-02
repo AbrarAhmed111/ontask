@@ -69,7 +69,7 @@ export function ChatWindow({
   const face = (
     <ConversationFace
       conversation={conversation}
-      className="block h-8 w-8 text-[11px]"
+      className="block h-8 w-8 text-detail"
     />
   )
 

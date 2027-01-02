@@ -6,7 +6,6 @@ import { useBeat } from '@/hooks/useBeat'
 import { useScrollProgress } from '@/hooks/useScrollProgress'
 
 // How many people use OnTask. Update it by hand.
-const PEOPLE = 15
 
 const TASKS = [
   { name: 'Write the pricing copy', who: 'M', state: 'Completed' },
@@ -45,9 +44,6 @@ export function Hero({ start }: { start: ReactNode }) {
             {start}
             <InstallButton className={styles.secondary} />
           </div>
-          <p className={styles.people}>
-            {PEOPLE} people already run their day on OnTask.
-          </p>
         </div>
 
         {/* A picture of a workspace. The text above says what it shows. */}

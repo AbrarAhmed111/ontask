@@ -33,7 +33,7 @@ export function PermissionList({
                     </span>
                   )}
                 </span>
-                <span className="mt-0.5 block text-[11px] leading-4 text-muted">
+                <span className="mt-0.5 block text-detail leading-4 text-muted">
                   {hint}
                 </span>
               </span>

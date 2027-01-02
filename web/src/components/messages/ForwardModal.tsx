@@ -84,7 +84,7 @@ export function ForwardModal({
           type="button"
           aria-label={`Cancel forwarding to ${label}`}
           onClick={() => takeBack(key)}
-          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-detail font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
         >
           <X size={12} /> Cancel
         </button>

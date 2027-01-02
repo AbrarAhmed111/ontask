@@ -141,7 +141,7 @@ export function EventListItem({
             <StatusBadge event={event} now={now} />
             {featured && <OverviewBadge />}
           </div>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-detail text-muted">
             <span className="inline-flex items-center gap-1">
               {event.recurrence !== 'none' && <Repeat size={11} />}
               {scheduleLabel(event, now)}

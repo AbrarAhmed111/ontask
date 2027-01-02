@@ -63,7 +63,7 @@ export function LinkPreview({ message }: { message: Message }) {
         {preview.title}
       </span>
       {preview.description && (
-        <span className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-muted">
+        <span className="mt-0.5 line-clamp-2 text-detail leading-4 text-muted">
           {preview.description}
         </span>
       )}

@@ -3,7 +3,6 @@
 import { ReactNode, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  ArrowLeft,
   ChevronDown,
   CircleStop,
   Clock,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react'
 import { PersonButton } from '@/components/profile/ProfileContext'
 import { PullToRefresh } from '@/components/ui/PullToRefresh'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { PageSkeleton, Skeleton } from '@/components/ui/Skeleton'
 import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
@@ -23,6 +23,8 @@ import { WorkspaceSidebar } from '@/components/workspaces/WorkspaceSidebar'
 import { PushPrompt } from '@/components/alerts/PushPrompt'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { PhoneBarStart, PhoneTabBar } from '@/components/workspaces/PhoneBars'
+import { workspacePath } from '@/lib/workspaces'
+import { NewTaskShortcut } from '@/components/planning/NewTaskShortcut'
 import { CommandPalette } from '@/components/planning/CommandPalette'
 import { RealtimeHealthNotice } from '@/components/realtime/RealtimeHealthNotice'
 import {
@@ -53,13 +55,8 @@ const PHONE_ICON =
 // Below a page, the tabs of a phone.
 const PHONE_ROOM_BELOW = 'max-sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
 
-const HEADER_PREVIEW_COUNT = 5
-const COMPACT_PREVIEW_COUNT = 3
-
-// The "WORKSPACES" link back to the hub. A grid icon + an uppercase label (not
-// a bare "Back") so it reads as "take me to my workspace hub".
-const BACK_LINK_CLASS =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-2.5 text-tiny font-bold uppercase tracking-[0.12em] text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)] sm:px-3'
+// How many members the header shows before "+3".
+const HEADER_PREVIEW_COUNT = 4
 
 function WorkSessionControl({
   session,
@@ -101,7 +98,7 @@ function WorkSessionControl({
         {...tourAnchor('work-session')}
         disabled={busy}
         onClick={() => void run(onStart)}
-        className="grid h-8 w-8 place-items-center rounded-full border border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-60"
+        className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-60"
       >
         <Play size={14} fill="currentColor" />
       </button>
@@ -119,7 +116,7 @@ function WorkSessionControl({
         type="button"
         {...tourAnchor('work-session')}
         aria-label={onBreakState ? `On break, ${label}` : `Working, ${label}`}
-        className="flex h-8 items-center gap-1.5 rounded-full border border-[var(--ws-accent,#375b4b)] bg-surface/70 px-2.5 text-[11px] font-bold text-ink shadow-sm"
+        className="flex h-9 items-center gap-1.5 rounded-lg border border-[var(--ws-accent,#375b4b)] bg-surface/70 px-2.5 text-detail font-bold text-ink shadow-sm"
       >
         <span
           className={`h-2 w-2 rounded-full ${onBreakState ? 'bg-amber-400' : 'bg-emerald-500'}`}
@@ -127,7 +124,7 @@ function WorkSessionControl({
         <span className="hidden tabular-nums sm:inline">{label}</span>
       </button>
       <div className="invisible absolute right-0 top-full z-40 mt-2 w-52 rounded-lg border border-line bg-surface p-2 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-        <p className="px-2 py-1 text-[11px] font-bold text-ink">
+        <p className="px-2 py-1 text-detail font-bold text-ink">
           {onBreakState ? 'On Break' : 'Working'} · {label}
         </p>
         <p className="px-2 pb-2 text-tiny text-muted">
@@ -162,76 +159,13 @@ function WorkSessionControl({
   )
 }
 
-function MemberAvatar({
-  member,
-  online,
-  session,
-  activeTask,
-  className = 'h-8 w-8 text-tiny',
-}: {
-  member: WorkspaceMember
-  online: boolean
-  session?: WorkSession | null
-  activeTask?: WorkspaceTask | null
-  className?: string
-}) {
-  return (
-    <MemberPresenceAvatar
-      member={member}
-      online={online}
-      session={session}
-      activeTask={activeTask}
-      className={className}
-    />
-  )
-}
-
-// Avatar + first-name pill used in the header's centered member row — wide
-// screens only, where there's room to actually name people instead of just
-// showing faces.
-function MemberChip({
-  member,
-  online,
-  session,
-  activeTask,
-}: {
-  member: WorkspaceMember
-  online: boolean
-  session?: WorkSession | null
-  activeTask?: WorkspaceTask | null
-}) {
-  const firstName = (member.fullName || member.email || 'Member').split(' ')[0]
-  return (
-    <PersonButton
-      userId={member.userId}
-      name={member.fullName || member.email || 'Member'}
-      className="flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 hover:bg-slate-100"
-    >
-      <MemberAvatar
-        member={member}
-        online={online}
-        session={session}
-        activeTask={activeTask}
-        className="h-7 w-7 text-tiny"
-      />
-      <span
-        title={member.fullName || member.email || 'Member'}
-        className="max-w-[88px] truncate text-[11px] font-semibold text-ink"
-      >
-        {firstName}
-      </span>
-    </PersonButton>
-  )
-}
-
-// Full-bleed app-style shell for a single workspace: a workspace-context top
-// bar (WORKSPACES link back to the hub, greeting, workspace detail line,
-// member preview, quick invite, account menu) plus a collapsible sidebar
+// Full-bleed app-style shell for a single workspace: a top bar (back to the
+// hub, the workspace's name, its members, the search box, invite, account menu)
+// plus a collapsible sidebar
 // for Overview/Daily Updates/Members/Settings — this is meant to feel like a dedicated
 // workspace, not another page of the app. It's used for both shared
 // workspaces and the user's Personal Workspace; `isPersonal` swaps the
-// collaboration-only parts (members, invite, avatars) for a "Private • Only
-// you" header. The shell itself is never centered in a max-width wrapper, so
+// collaboration-only parts (members, invite, avatars) for an "Only you" note. The shell itself is never centered in a max-width wrapper, so
 // it stays aligned at any viewport width or browser zoom. The workspace accent
 // isn't chosen here: it is set above the shell by WorkspaceThemeScope, so the
 // dialogs the layout opens beside the shell inherit it too.
@@ -315,11 +249,6 @@ export function WorkspaceShell({
   const showMembers = !isPersonal && ready && members.length > 0
   const headerPreview = members.slice(0, HEADER_PREVIEW_COUNT)
   const headerOverflow = members.length - headerPreview.length
-  const compactPreview = members.slice(0, COMPACT_PREVIEW_COUNT)
-  const compactOverflow = members.length - compactPreview.length
-  const allMembersWorking =
-    showMembers &&
-    members.every(member => workSessionsByUserId.has(member.userId))
   const currentSession = workSessionsByUserId.get(user.id) ?? null
   const workspaceTime =
     displayTimezone && now
@@ -333,6 +262,7 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-screen bg-page text-ink">
+      {workspace && <NewTaskShortcut base={workspacePath(workspace)} />}
       <RealtimeHealthNotice />
       <PullToRefresh />
       <header
@@ -347,12 +277,15 @@ export function WorkspaceShell({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-[var(--ws-accent,#375b4b)]"
           />
         )}
-        <div className="relative flex h-12 items-stretch sm:h-20">
+        <div className="relative flex h-12 items-stretch sm:h-14">
           <div className="hidden shrink-0 items-center pl-4 pr-3 sm:flex">
-            <Link href="/workspaces" className={BACK_LINK_CLASS}>
-              <ArrowLeft size={13} />
-              <LayoutGrid size={14} />
-              Workspaces
+            <Link
+              href="/workspaces"
+              aria-label="All workspaces"
+              title="All workspaces"
+              className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink"
+            >
+              <LayoutGrid size={17} />
             </Link>
           </div>
           <div className="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-2 sm:gap-3 sm:pl-0 sm:pr-6">
@@ -364,77 +297,44 @@ export function WorkspaceShell({
               section={highlighted}
               onSectionChange={onSectionChange}
             />
-            <div className="min-w-0 max-w-[62%] shrink-0 max-sm:hidden sm:max-w-[44%]">
+            <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:hidden">
               {showHeaderSkeleton ? (
-                <>
-                  <Skeleton className="h-2.5 w-32" />
-                  <Skeleton className="mt-2 h-7 w-48" />
-                </>
+                <Skeleton className="h-5 w-40" />
               ) : (
                 <>
-                  <p className="flex items-center gap-1.5 text-tiny font-semibold uppercase tracking-[0.16em] text-coral">
-                    {isPersonal ? (
-                      <>
-                        <Lock size={11} className="shrink-0" /> Private &bull;
-                        Only you
-                      </>
-                    ) : (
-                      <>Let&apos;s start working in</>
-                    )}
-                  </p>
-                  <h1 className="truncate text-xl font-extrabold capitalize tracking-tight text-ink sm:text-3xl">
+                  <p
+                    title={displayName}
+                    className="truncate text-base font-bold tracking-tight text-ink"
+                  >
                     {isPersonal ? 'Personal Workspace' : displayName}
-                  </h1>
+                  </p>
+                  {isPersonal && (
+                    <span
+                      title="Private: only you can see it"
+                      className="inline-flex shrink-0 items-center gap-1 text-detail text-muted"
+                    >
+                      <Lock size={12} aria-hidden /> Only you
+                    </span>
+                  )}
                 </>
               )}
             </div>
 
-            {showMembers && (
-              <div
-                {...tourAnchor('workspace-members')}
-                className={`absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full border bg-surface/60 px-2 py-1.5 shadow-sm transition lg:flex ${
-                  allMembersWorking
-                    ? 'border-[var(--ws-accent,#375b4b)]'
-                    : 'border-line'
-                }`}
-              >
-                {headerPreview.map(member => (
-                  <MemberChip
-                    key={member.id}
-                    member={member}
-                    online={onlineUserIds.has(member.userId)}
-                    session={workSessionsByUserId.get(member.userId)}
-                    activeTask={activeTasksByUserId.get(member.userId)}
-                  />
-                ))}
-                {headerOverflow > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onSectionChange('members')}
-                    aria-label="View all members"
-                    className="ml-1 shrink-0 rounded-full bg-[var(--ws-accent,#375b4b)] px-2.5 py-1.5 text-[11px] font-bold text-on-accent transition hover:opacity-90"
-                  >
-                    +{headerOverflow} more
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="ml-auto flex shrink-0 items-center sm:gap-2.5">
+            <div className="ml-auto flex shrink-0 items-center sm:gap-2">
               {showMembers && (
                 <div
                   {...tourAnchor('workspace-members')}
-                  className="hidden items-center rounded-full sm:flex lg:hidden"
+                  className="mr-1 hidden items-center sm:flex"
                 >
-                  <div className="flex -space-x-2">
-                    {compactPreview.map(member => (
+                  <div className="flex -space-x-1.5">
+                    {headerPreview.map(member => (
                       <PersonButton
                         key={member.id}
                         userId={member.userId}
                         name={member.fullName || member.email || 'Member'}
                         className="flex rounded-full"
                       >
-                        <MemberAvatar
+                        <MemberPresenceAvatar
                           member={member}
                           online={onlineUserIds.has(member.userId)}
                           session={workSessionsByUserId.get(member.userId)}
@@ -443,15 +343,15 @@ export function WorkspaceShell({
                       </PersonButton>
                     ))}
                   </div>
-                  {compactOverflow > 0 && (
+                  {headerOverflow > 0 && (
                     <button
                       type="button"
                       onClick={() => onSectionChange('members')}
-                      aria-label="View all members"
-                      title={`${compactOverflow} more ${compactOverflow === 1 ? 'member' : 'members'}`}
-                      className="-ml-2 grid h-8 w-8 place-items-center rounded-full border-2 border-paper bg-slate-200 font-mono text-tiny font-bold text-muted"
+                      aria-label={`View all ${members.length} members`}
+                      title="View all members"
+                      className="grid h-8 min-w-8 place-items-center rounded-lg px-1.5 text-detail font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
                     >
-                      &hellip;
+                      +{headerOverflow}
                     </button>
                   )}
                 </div>
@@ -459,12 +359,9 @@ export function WorkspaceShell({
               {workspaceTime && (
                 <div
                   title={displayTimezone}
-                  className="hidden items-center gap-1.5 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[11px] font-semibold text-muted md:flex"
+                  className="hidden items-center gap-1.5 px-1 text-detail text-muted xl:flex"
                 >
-                  <Clock
-                    size={13}
-                    className="shrink-0 text-[var(--ws-accent,#375b4b)]"
-                  />
+                  <Clock size={13} className="shrink-0" aria-hidden />
                   <span className="tabular-nums">{workspaceTime}</span>
                 </div>
               )}
@@ -484,7 +381,7 @@ export function WorkspaceShell({
                 <button
                   type="button"
                   onClick={onInvite}
-                  className="hidden items-center gap-1.5 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] sm:flex"
+                  className="hidden h-9 items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-3 text-xs font-semibold text-ink transition hover:border-[var(--ws-accent,#375b4b)] sm:flex"
                 >
                   <UserPlus size={13} /> Invite
                 </button>
@@ -492,6 +389,7 @@ export function WorkspaceShell({
               <CommandPalette
                 userId={user.id}
                 workspaceId={workspaceId}
+                field
                 className={`rounded-lg border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)] ${PHONE_ICON}`}
               />
               <NotificationBell
@@ -551,7 +449,15 @@ export function WorkspaceShell({
               : `max-sm:pt-3 ${PHONE_ROOM_BELOW} ${isPersonal ? 'sm:pb-8' : 'sm:pb-24 lg:pr-20'}`
           }`}
         >
-          <div className="mx-auto w-full max-w-[1600px]">
+          <div
+            // One width for every page, so that nothing moves between them. A
+            // board and a conversation take what there is.
+            className={`mx-auto w-full ${
+              section === 'tasks' || section === 'messages'
+                ? 'max-w-[1600px]'
+                : 'max-w-[1280px]'
+            }`}
+          >
             <div
               key={section}
               aria-busy={navigating || undefined}
@@ -560,10 +466,8 @@ export function WorkspaceShell({
               hidden={navigating}
               className="animate-[fadeIn_200ms_ease-out]"
             >
-              {(section === 'members' || section === 'settings') && (
-                <h1 className="phone-title mb-4 text-ink sm:hidden">
-                  {sectionLabel(section)}
-                </h1>
+              {section === 'settings' && (
+                <PageHeader title={sectionLabel(section)} />
               )}
               {section !== 'messages' && <PushPrompt userId={user.id} />}
               {children}

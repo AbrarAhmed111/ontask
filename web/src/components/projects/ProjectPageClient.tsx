@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { MoreMenu } from '@/components/ui/MoreMenu'
 import { SelectMenu } from '@/components/ui/SelectMenu'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
@@ -105,7 +106,12 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
         .map(goal => goal.id),
     [goals.goals, projectId],
   )
-  const tasks = useProjectTasks(workspaceId, goalIds, list.progress)
+  const tasks = useProjectTasks(
+    workspaceId,
+    goalIds,
+    list.progress,
+    goals.ready,
+  )
 
   useEffect(() => {
     if (goals.error) showErrorToast(goals.error)
@@ -117,7 +123,8 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
   const back = (
     <Link
       href={`${base}/projects`}
-      className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"
+      // On a phone the bar above leads back.
+      className="mb-4 inline-flex min-h-6 items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink max-sm:hidden"
     >
       <ArrowLeft size={13} /> Projects
     </Link>
@@ -174,7 +181,8 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
   const sum = sumProgress(progress)
   const deadline = describeDeadline(project, today)
   const gone = timeGone(project, today)
-  const workload = workloadOf(tasks, task => isPastDue(task, timeZone, now))
+  const workload =
+    tasks && workloadOf(tasks, task => isPastDue(task, timeZone, now))
   const dates = [
     project.startOn && `Starts ${formatDay(project.startOn)}`,
     project.dueOn && `Due ${formatDay(project.dueOn)}`,
@@ -200,7 +208,7 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
                 </span>
               )}
             </div>
-            <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight text-ink">
+            <h1 className="mt-2 break-words text-xl font-bold tracking-tight text-ink">
               {project.name}
             </h1>
             {dates.length > 0 && (
@@ -224,34 +232,44 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
                 </Button>
               )}
               {rights.manage && (
-                <>
-                  <SelectMenu
-                    label="Status"
-                    size="sm"
-                    className="w-32"
-                    value={project.status}
-                    options={STATUS_OPTIONS}
-                    onChange={status =>
-                      void list.update(projectId, { status }).then(result => {
-                        if (!result.success) showErrorToast(result.error)
-                      })
-                    }
-                  />
-                  <Button variant="secondary" onClick={() => setEditing(true)}>
-                    <Pencil size={13} /> Edit
-                  </Button>
-                </>
+                <SelectMenu
+                  label="Status"
+                  size="sm"
+                  className="w-32 max-sm:w-28"
+                  value={project.status}
+                  options={STATUS_OPTIONS}
+                  onChange={status =>
+                    void list.update(projectId, { status }).then(result => {
+                      if (!result.success) showErrorToast(result.error)
+                    })
+                  }
+                />
               )}
-              {rights.remove && (
-                <Button
-                  variant="danger"
-                  aria-label="Delete project"
-                  title="Delete project"
-                  onClick={() => setDeleting(true)}
-                >
-                  <Trash2 size={13} />
-                </Button>
-              )}
+              <MoreMenu
+                label="More about this project"
+                className="border border-line"
+                items={[
+                  ...(rights.manage
+                    ? [
+                        {
+                          label: 'Edit project',
+                          icon: Pencil,
+                          onClick: () => setEditing(true),
+                        },
+                      ]
+                    : []),
+                  ...(rights.remove
+                    ? [
+                        {
+                          label: 'Delete project',
+                          icon: Trash2,
+                          isDanger: true,
+                          onClick: () => setDeleting(true),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             </div>
           )}
         </div>
@@ -269,7 +287,7 @@ export function ProjectPageClient({ projectId }: { projectId: string }) {
             timeGone={gone}
           />
           {gone !== null && (
-            <p className="mt-2 text-[11px] text-muted">
+            <p className="mt-2 text-detail text-muted">
               {gone}% of the time has gone.
             </p>
           )}

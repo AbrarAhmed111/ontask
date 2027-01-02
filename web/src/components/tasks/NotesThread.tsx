@@ -144,7 +144,7 @@ export function NotesThread<T extends Note>({
     <div className="space-y-3">
       {composerFirst && composer}
       {notes.length === 0 ? (
-        <p className="text-[11px] text-muted">{empty}</p>
+        <p className="text-detail text-muted">{empty}</p>
       ) : (
         <ul className="space-y-2">
           {notes.map(note => (

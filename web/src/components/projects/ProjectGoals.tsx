@@ -76,7 +76,7 @@ export function ProjectGoals({
       }
     >
       {shown.length === 0 ? (
-        <p className="px-5 py-8 text-center text-[11px] leading-5 text-muted">
+        <p className="px-5 py-8 text-center text-detail leading-5 text-muted">
           {canManageGoals
             ? 'Add Goals: their tasks are what moves the project forward.'
             : 'No Goals in this project yet.'}

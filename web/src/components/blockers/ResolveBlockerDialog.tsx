@@ -28,7 +28,7 @@ export function ResolveBlockerDialog({
   }
 
   return (
-    <Modal eyebrow="Blocker" title="Resolve blocker" onClose={onClose}>
+    <Modal title="Resolve blocker" onClose={onClose}>
       <form onSubmit={handleSubmit}>
         <p className="text-xs font-semibold text-ink">{taskName}</p>
         <blockquote className="mt-2 whitespace-pre-wrap break-words rounded-lg border border-coral/20 bg-coral/5 px-3 py-2 text-xs leading-5 text-ink">

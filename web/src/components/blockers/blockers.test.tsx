@@ -142,6 +142,7 @@ function renderCard({
           value={withActions ? actions : null}
         >
           <WorkspaceTaskCard
+            inPanel
             task={taskProp}
             workedSeconds={taskProp.workedSeconds}
             members={members}
@@ -180,7 +181,7 @@ describe('the Blocker action on a task card', () => {
   it('is offered to the current assignee', () => {
     const html = renderCard({ viewer: abrar })
     expect(html).toContain('aria-label="Report a blocker on Student API"')
-    expect(buttonTag(html, 'Blocker')).not.toBeNull()
+    expect(buttonTag(html, 'Report a blocker')).not.toBeNull()
   })
 
   it('explains itself with a tooltip', () => {
@@ -270,7 +271,7 @@ describe('a blocked task card', () => {
     const start = buttonTag(html, 'Start')
     expect(start).not.toBeNull()
     expect(isDisabled(start)).toBe(true)
-    expect(start).toContain('Blocked — resolve the blocker to continue')
+    expect(start).toContain('Blocked. Resolve the blocker to continue.')
   })
 
   it('cannot be finished while blocked', () => {
@@ -394,7 +395,7 @@ describe('a collaborative task card', () => {
       }),
     })
 
-    expect(html).toContain('All Focus Time')
+    expect(html).toContain('Time of everybody')
     expect(html).toContain('01h 40m 00s')
     expect(html).toContain('40m')
     expect(html).toContain('1h 0m')

@@ -77,7 +77,7 @@ export function MoreClient() {
             <span className="block truncate text-[17px] font-bold text-ink">
               {user.fullName || 'Your account'}
             </span>
-            <span className="block truncate text-[13px] text-muted">
+            <span className="block truncate text-sm text-muted">
               {user.email}
             </span>
           </span>

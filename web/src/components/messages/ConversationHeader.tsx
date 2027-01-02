@@ -111,7 +111,7 @@ export function ConversationHeader({
             />
           )}
         </h2>
-        <p className="truncate text-[11px] text-muted">{line}</p>
+        <p className="truncate text-detail text-muted">{line}</p>
       </div>
       {children}
       <button

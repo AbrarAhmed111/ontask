@@ -92,7 +92,7 @@ export function VoicePlayer({
         )}
       </button>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[11px] font-semibold text-ink">
+        <span className="block truncate text-detail font-semibold text-ink">
           {label}
         </span>
         <span className="relative block h-4">

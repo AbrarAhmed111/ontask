@@ -60,7 +60,6 @@ describe('personal workspace tour', () => {
     const collaborative = [
       'workspace-members',
       'working-now',
-      'task-notes',
       'activity',
       'work-session',
       'page-daily-updates',
@@ -83,7 +82,6 @@ describe('shared workspace tour', () => {
       'activity',
       'working-now',
       'today-tasks',
-      'task-notes',
       'goals',
       'resources',
     ])
@@ -126,12 +124,6 @@ describe('shared workspace tour', () => {
         expect(text).not.toMatch(/sub-?tasks?/i)
       }
     }
-  })
-
-  it('makes clear that notes are shared', () => {
-    const notes = shared.steps.find(step => step.target === 'task-notes')
-    expect(notes?.description).toMatch(/shared notes/i)
-    expect(notes?.hint).toMatch(/everyone who can see the task/i)
   })
 })
 

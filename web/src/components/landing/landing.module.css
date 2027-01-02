@@ -189,11 +189,6 @@
   line-height: 1.55;
   color: rgb(255 255 255 / 86%);
 }
-.heroText > .people {
-  margin: 20px 0 0;
-  font-size: 0.95rem;
-  color: var(--mint);
-}
 .stage {
   --lift: calc(1 - var(--p) * 1.5);
   position: relative;

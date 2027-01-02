@@ -9,7 +9,7 @@ import { REASON_LABELS, TaskCandidate } from '@/lib/dailyUpdates'
 import type { DailyUpdateItemType } from '@/types/workspace'
 
 const STATUS_LABELS: Record<TaskCandidate['status'], string> = {
-  queued: 'Queued',
+  queued: 'To do',
   working: 'Working',
   paused: 'Paused',
   blocked: 'Blocked',
@@ -73,7 +73,7 @@ export function TaskReferencePicker({
           className="w-full rounded-lg border border-line bg-surface/70 py-2 pl-8 pr-3 text-xs text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
         />
       </div>
-      <p className="px-1 pb-1 pt-2 text-tiny font-bold uppercase tracking-[0.12em] text-muted">
+      <p className="px-1 pb-1 pt-2 text-xs font-semibold text-muted">
         {searching ? 'Results' : 'Suggested for you'}
       </p>
       <div className="max-h-64 overflow-y-auto">

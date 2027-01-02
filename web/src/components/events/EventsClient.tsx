@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { CalendarClock, Plus } from 'lucide-react'
+import { CalendarClock, CirclePlus } from 'lucide-react'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -197,7 +199,7 @@ export function EventsClient() {
 
   if (eventsOff) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div>
         <EmptyState icon={CalendarClock} title="Events are turned off">
           The Owner or an Admin has turned Events off for this workspace.
         </EmptyState>
@@ -208,158 +210,137 @@ export function EventsClient() {
   const filters = isPersonal ? PERSONAL_FILTERS : SHARED_FILTERS
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="phone-title flex items-center gap-2 text-2xl font-bold text-ink">
-            <CalendarClock className="h-6 w-6 text-[var(--ws-accent,#375b4b)]" />
-            Events
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {isPersonal
-              ? 'Your personal events from every workspace. OnTask reminds you before each one.'
-              : 'What’s happening next, and who OnTask will remind.'}
-          </p>
-        </div>
+    <div>
+      <PageHeader
+        title="Events"
+        description={
+          isPersonal
+            ? 'Your personal events from every workspace. OnTask reminds you before each one.'
+            : 'What’s happening next, and who OnTask will remind.'
+        }
+      >
+        <SegmentedControl
+          label="Filter events"
+          options={filters}
+          value={filter}
+          onChange={setFilter}
+        />
         <Button
           onClick={() => setDialog({ kind: 'create' })}
           disabled={!ready || !workspace}
-          className="shrink-0 gap-1.5"
         >
-          <Plus className="h-4 w-4" />
-          New Event
+          <CirclePlus size={15} /> New event
         </Button>
-      </div>
+      </PageHeader>
 
-      <EventAlertsBanner />
+      <div className="space-y-6">
+        <EventAlertsBanner />
 
-      <div
-        role="tablist"
-        aria-label="Filter events"
-        className="flex gap-1 overflow-x-auto border-b border-line pb-2"
-      >
-        {filters.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={filter === item.id}
-            onClick={() => setFilter(item.id)}
-            className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              filter === item.id
-                ? 'bg-ink text-on-accent'
-                : 'text-muted hover:bg-surface hover:text-ink'
-            }`}
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+
+        {google?.calendar && isPersonal && filter === 'upcoming' && (
+          <GoogleMeetings now={now} timeZone={displayTimezone} />
+        )}
+
+        {!eventsReady && events.length === 0 ? (
+          <div className="space-y-3">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        ) : groups.length === 0 ? (
+          <EmptyState
+            icon={CalendarClock}
+            title={filter === 'past' ? 'No past events' : 'No upcoming events'}
+            action={
+              filter !== 'past' && (
+                <Button onClick={() => setDialog({ kind: 'create' })}>
+                  Create Event
+                </Button>
+              )
+            }
           >
-            {item.label}
-          </button>
-        ))}
+            {filter === 'past'
+              ? 'Events that have happened or were cancelled show up here.'
+              : 'Add a standup, a demo or a reminder for yourself — OnTask will remind the right people.'}
+          </EmptyState>
+        ) : (
+          <div className="space-y-5">
+            {groups.map(group => (
+              <section key={group.key} aria-label={group.label}>
+                <h2 className="mb-2 text-xs font-semibold text-muted">
+                  {group.label}
+                </h2>
+                <ul className="divide-y divide-line/70 overflow-hidden rounded-2xl border border-line bg-panel shadow-sm">
+                  {group.events.map(event => (
+                    <EventListItem
+                      key={event.id}
+                      event={event}
+                      now={now}
+                      members={members}
+                      showWorkspace={isPersonal}
+                      featured={isFeatured(event)}
+                      onOpen={() => openEvent(event.id)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+
+        {selected && !dialog && (
+          <Modal
+            eyebrow={
+              selected.scope === 'personal'
+                ? 'Personal Event'
+                : 'Workspace Event'
+            }
+            title={selected.title}
+            onClose={() => openEvent(null)}
+          >
+            <EventDetail
+              event={selected}
+              now={now}
+              members={members}
+              creatorName={
+                selected.scope === 'workspace'
+                  ? memberName(selected.createdBy)
+                  : null
+              }
+              canManage={canManageEvent(selected, {
+                userId: user.id,
+                isAdmin,
+                can,
+              })}
+              dailyUpdatesHref={
+                selected.workspaceType === 'shared'
+                  ? `/workspaces/${selected.workspaceSlug}/daily-updates`
+                  : null
+              }
+              featured={isFeatured(selected)}
+              overview={
+                isAdmin && !isPersonal && selected.scope === 'workspace'
+                  ? {
+                      featured: isFeatured(selected),
+                      available: canFeatureEvent(selected, now),
+                      cardOff: workspace?.eventsOverviewEnabled === false,
+                      saving: savingFeatured,
+                      onChange: featured => handleFeature(selected, featured),
+                    }
+                  : null
+              }
+              onEdit={() => setDialog({ kind: 'edit', event: selected })}
+              onCancelEvent={() =>
+                setDialog({ kind: 'cancel', event: selected })
+              }
+              onDelete={() => setDialog({ kind: 'delete', event: selected })}
+            />
+          </Modal>
+        )}
       </div>
-
-      {error && <ErrorBanner>{error}</ErrorBanner>}
-
-      {google?.calendar && isPersonal && filter === 'upcoming' && (
-        <GoogleMeetings now={now} timeZone={displayTimezone} />
-      )}
-
-      {!eventsReady && events.length === 0 ? (
-        <div className="space-y-3">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
-      ) : groups.length === 0 ? (
-        <EmptyState
-          icon={CalendarClock}
-          title={filter === 'past' ? 'No past events' : 'No upcoming events'}
-          action={
-            filter !== 'past' && (
-              <Button onClick={() => setDialog({ kind: 'create' })}>
-                Create Event
-              </Button>
-            )
-          }
-        >
-          {filter === 'past'
-            ? 'Events that have happened or were cancelled show up here.'
-            : 'Add a standup, a demo or a reminder for yourself — OnTask will remind the right people.'}
-        </EmptyState>
-      ) : (
-        <div className="space-y-5">
-          {groups.map(group => (
-            <section key={group.key} aria-label={group.label}>
-              <h2 className="mb-2 text-tiny font-bold uppercase tracking-[0.14em] text-muted">
-                {group.label}
-              </h2>
-              <ul className="divide-y divide-line/70 overflow-hidden rounded-2xl border border-line bg-panel shadow-sm">
-                {group.events.map(event => (
-                  <EventListItem
-                    key={event.id}
-                    event={event}
-                    now={now}
-                    members={members}
-                    showWorkspace={isPersonal}
-                    featured={isFeatured(event)}
-                    onOpen={() => openEvent(event.id)}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-
-      {selected && !dialog && (
-        <Modal
-          eyebrow={
-            selected.scope === 'personal' ? 'Personal Event' : 'Workspace Event'
-          }
-          title={selected.title}
-          onClose={() => openEvent(null)}
-        >
-          <EventDetail
-            event={selected}
-            now={now}
-            members={members}
-            creatorName={
-              selected.scope === 'workspace'
-                ? memberName(selected.createdBy)
-                : null
-            }
-            canManage={canManageEvent(selected, {
-              userId: user.id,
-              isAdmin,
-              can,
-            })}
-            dailyUpdatesHref={
-              selected.workspaceType === 'shared'
-                ? `/workspaces/${selected.workspaceSlug}/daily-updates`
-                : null
-            }
-            featured={isFeatured(selected)}
-            overview={
-              isAdmin && !isPersonal && selected.scope === 'workspace'
-                ? {
-                    featured: isFeatured(selected),
-                    available: canFeatureEvent(selected, now),
-                    cardOff: workspace?.eventsOverviewEnabled === false,
-                    saving: savingFeatured,
-                    onChange: featured => handleFeature(selected, featured),
-                  }
-                : null
-            }
-            onEdit={() => setDialog({ kind: 'edit', event: selected })}
-            onCancelEvent={() => setDialog({ kind: 'cancel', event: selected })}
-            onDelete={() => setDialog({ kind: 'delete', event: selected })}
-          />
-        </Modal>
-      )}
 
       {dialog?.kind === 'create' && workspace && (
-        <Modal
-          eyebrow="New event"
-          title="Create Event"
-          onClose={() => setDialog(null)}
-        >
+        <Modal title="Create Event" onClose={() => setDialog(null)}>
           <EventForm
             mode="create"
             initial={emptyEventForm({
@@ -378,11 +359,7 @@ export function EventsClient() {
       )}
 
       {dialog?.kind === 'edit' && (
-        <Modal
-          eyebrow="Edit event"
-          title={dialog.event.title}
-          onClose={() => setDialog(null)}
-        >
+        <Modal title={dialog.event.title} onClose={() => setDialog(null)}>
           <EventForm
             mode="edit"
             initial={eventToForm(dialog.event)}

@@ -54,7 +54,7 @@ function AskModal({
     else setError(result.error)
   }
   return (
-    <Modal eyebrow="Project" title="Ask for approval" onClose={onClose}>
+    <Modal title="Ask for approval" onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <p className="text-xs leading-5 text-muted">
           Every client of this project is asked. The first answer counts.
@@ -181,7 +181,7 @@ export function ProjectApprovals({
     return (
       <li key={one.id} className="px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <p className="min-w-0 break-words text-[13px] font-semibold text-ink">
+          <p className="min-w-0 break-words text-sm font-semibold text-ink">
             {one.title}
           </p>
           <span

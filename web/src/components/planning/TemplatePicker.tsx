@@ -15,7 +15,7 @@ import { showErrorToast } from '@/lib/toast'
 const ACTION_CLASS =
   'shrink-0 rounded-md p-1.5 text-muted transition hover:text-ink disabled:opacity-50'
 const SMALL_BUTTON =
-  'shrink-0 rounded-md px-2 py-1 text-[11px] font-bold transition disabled:opacity-50'
+  'shrink-0 rounded-md px-2 py-1 text-detail font-bold transition disabled:opacity-50'
 
 // "Start from a template", in the form for a new task or Goal. Also the place to
 // rename or delete one. Renders nothing where there are no templates.

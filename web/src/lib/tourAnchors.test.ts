@@ -22,7 +22,6 @@ describe('tourAnchor', () => {
         'page-overview',
         'resources',
         'settings',
-        'task-notes',
         'today-tasks',
         'work-session',
         'workspace-members',

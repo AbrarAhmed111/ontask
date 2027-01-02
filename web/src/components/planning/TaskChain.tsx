@@ -37,7 +37,7 @@ export function TaskChain({
           <button
             type="button"
             onClick={() => onOpen(one.id)}
-            className={`min-w-0 truncate text-left text-xs hover:underline ${over ? 'text-muted line-through' : 'text-ink'}`}
+            className={`min-h-7 min-w-0 truncate text-left text-xs hover:underline max-sm:min-h-11 ${over ? 'text-muted line-through' : 'text-ink'}`}
           >
             {one.name}
           </button>
@@ -62,11 +62,7 @@ export function TaskChain({
     </li>
   )
   return (
-    <section
-      aria-label="Order of work"
-      className="rounded-xl border border-line/70 bg-surface/50 p-3"
-    >
-      <h3 className="mb-2 text-xs font-bold text-ink">Order of work</h3>
+    <section aria-label="Order of work">
       <ol className="space-y-1">
         {before.length > SHOWN && (
           <li className="text-tiny text-muted">

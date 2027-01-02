@@ -1,7 +1,7 @@
 'use client'
 
-import { FormEvent, ReactNode, useId } from 'react'
-import { Check, ChevronDown, UserRound, X } from 'lucide-react'
+import { FormEvent, ReactNode, useId, useState } from 'react'
+import { Check, ChevronDown, ChevronRight, UserRound, X } from 'lucide-react'
 import type { MayAssign } from '@/lib/access'
 import { TaskFormValues } from '@/types'
 import { Idea, WorkspaceMember } from '@/types/workspace'
@@ -150,6 +150,8 @@ export function TaskForm({
   top,
   assignment,
   planning,
+  morePlanning,
+  isMoreOpen = false,
   ideas,
   targetLabel = "Today's target",
   namePlaceholder = 'e.g. Project Development',
@@ -162,24 +164,28 @@ export function TaskForm({
   submitLabel: string
   onSubmit: (event: FormEvent) => void
   onCancel: () => void
-  // Before the name: something to start from.
+  // Under the name: something to start from.
   top?: ReactNode
   // Present only where a task can be given to someone else (a shared
   // workspace). Omit it for the guest dashboard and a personal workspace.
   assignment?: Assignment
-  // Priority, due date, labels and repeat: workspace tasks only.
+  // Priority and due date: workspace tasks only.
   planning?: ReactNode
+  // Start date, labels and repeat, under "More options".
+  morePlanning?: ReactNode
+  // Whether "More options" starts open, as when something is filled in there.
+  isMoreOpen?: boolean
   ideas?: Idea[]
   targetLabel?: string
   namePlaceholder?: string
 }) {
   const descriptionLabelId = useId()
+  const [showsMore, setShowsMore] = useState(isMoreOpen)
   const update = (key: keyof TaskFormValues, value: string | boolean) =>
     setValues({ ...values, [key]: value })
   return (
     <form id={id} onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-        {top}
         <label className="block text-xs font-semibold text-muted">
           Task name
           <input
@@ -190,85 +196,110 @@ export function TaskForm({
             className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-sage focus:ring-4 focus:ring-sage/15"
           />
         </label>
-        <div className="block text-xs font-semibold text-muted">
-          <span id={descriptionLabelId}>Description</span>{' '}
-          <span className="font-normal text-muted/80">(optional)</span>
-          <RichTextEditor
-            value={values.description || ''}
-            onChange={description => update('description', description)}
-            placeholder="Add details or notes..."
-            labelledBy={descriptionLabelId}
-          />
-        </div>
+        {top}
         {assignment && <AssignmentField assignment={assignment} />}
         {planning}
-        {ideas && (
-          <IdeaSelect
-            ideas={ideas}
-            value={values.ideaId || ''}
-            onChange={ideaId => update('ideaId', ideaId)}
+        <button
+          type="button"
+          aria-expanded={showsMore}
+          onClick={() => setShowsMore(!showsMore)}
+          className="flex min-h-9 items-center gap-1.5 text-xs font-semibold text-ink max-sm:min-h-11"
+        >
+          <ChevronRight
+            size={14}
+            aria-hidden
+            className={`text-muted transition-transform ${showsMore ? 'rotate-90' : ''}`}
           />
-        )}
-        <label className="block text-xs font-semibold text-muted">
-          {targetLabel}{' '}
-          <span className="font-normal text-muted/80">(optional)</span>
-          <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2">
-            <input
-              type="number"
-              min="0"
-              value={values.hours}
-              onChange={event => update('hours', event.target.value)}
-              placeholder="0"
-              className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
-            />
-            <span className="text-[11px] font-normal">hours</span>
-            <input
-              type="number"
-              min="0"
-              max="59"
-              value={values.minutes}
-              onChange={event => update('minutes', event.target.value)}
-              placeholder="0"
-              className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
-            />
-            <span className="text-[11px] font-normal">minutes</span>
-          </div>
-        </label>
-        <label className="flex items-center gap-2 text-xs font-semibold text-ink">
-          <input
-            type="checkbox"
-            checked={values.trackGoal}
-            onChange={event => update('trackGoal', event.target.checked)}
-            className="h-4 w-4 accent-forest"
-          />{' '}
-          Track overall goal
-        </label>
-        {values.trackGoal && (
-          <div className="grid gap-3 sm:grid-cols-[1fr_100px]">
-            <label className="block text-xs font-semibold text-muted">
-              Goal name
-              <input
-                value={values.goal}
-                onChange={event => update('goal', event.target.value)}
-                placeholder="Optional goal"
-                className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+          More options
+          {!showsMore && (
+            <span className="font-normal text-muted max-sm:hidden">
+              Description, {morePlanning && 'repeat, labels, '}
+              {targetLabel.toLowerCase()}
+            </span>
+          )}
+        </button>
+        {showsMore && (
+          <>
+            <div className="block text-xs font-semibold text-muted">
+              <span id={descriptionLabelId}>Description</span>{' '}
+              <span className="font-normal text-muted/80">(optional)</span>
+              <RichTextEditor
+                value={values.description || ''}
+                onChange={description => update('description', description)}
+                placeholder="Add details or notes..."
+                labelledBy={descriptionLabelId}
               />
-            </label>
+            </div>
+            {morePlanning}
+            {ideas && (
+              <IdeaSelect
+                ideas={ideas}
+                value={values.ideaId || ''}
+                onChange={ideaId => update('ideaId', ideaId)}
+              />
+            )}
             <label className="block text-xs font-semibold text-muted">
-              Progress
-              <div className="mt-2 flex items-center gap-2">
+              {targetLabel}{' '}
+              <span className="font-normal text-muted/80">(optional)</span>
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2">
                 <input
                   type="number"
                   min="0"
-                  max="100"
-                  value={values.progress}
-                  onChange={event => update('progress', event.target.value)}
+                  value={values.hours}
+                  onChange={event => update('hours', event.target.value)}
+                  placeholder="0"
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
                 />
-                <span className="text-forest">%</span>
+                <span className="text-detail font-normal">hours</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="59"
+                  value={values.minutes}
+                  onChange={event => update('minutes', event.target.value)}
+                  placeholder="0"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                />
+                <span className="text-detail font-normal">minutes</span>
               </div>
             </label>
-          </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={values.trackGoal}
+                onChange={event => update('trackGoal', event.target.checked)}
+                className="h-4 w-4 accent-forest"
+              />{' '}
+              Track overall goal
+            </label>
+            {values.trackGoal && (
+              <div className="grid gap-3 sm:grid-cols-[1fr_100px]">
+                <label className="block text-xs font-semibold text-muted">
+                  Goal name
+                  <input
+                    value={values.goal}
+                    onChange={event => update('goal', event.target.value)}
+                    placeholder="Optional goal"
+                    className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                  />
+                </label>
+                <label className="block text-xs font-semibold text-muted">
+                  Progress
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={values.progress}
+                      onChange={event => update('progress', event.target.value)}
+                      className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                    />
+                    <span className="text-forest">%</span>
+                  </div>
+                </label>
+              </div>
+            )}
+          </>
         )}
       </div>
       <div

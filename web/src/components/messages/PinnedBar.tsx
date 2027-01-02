@@ -39,7 +39,7 @@ export function PinnedBar({
         onOpen(message)
         setStep(at + 1)
       }}
-      className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-4 py-1.5 text-left text-[11px] transition-colors hover:bg-slate-50 motion-safe:animate-[fadeIn_180ms_ease-out]"
+      className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-4 py-1.5 text-left text-detail transition-colors hover:bg-slate-50 motion-safe:animate-[fadeIn_180ms_ease-out]"
     >
       <Pin
         size={12}

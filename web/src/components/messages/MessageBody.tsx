@@ -88,7 +88,7 @@ export function MessageBody({
   const blocks = useMemo(() => readBlocks(body, mentions), [body, mentions])
   const me = `@${myName}`
   return (
-    <div className="space-y-1 text-[13px] leading-5 text-ink [overflow-wrap:anywhere]">
+    <div className="space-y-1 text-sm leading-5 text-ink [overflow-wrap:anywhere]">
       {blocks.map((block, index) => {
         const isLast = index === blocks.length - 1
         if (block.kind === 'code')

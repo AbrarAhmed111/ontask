@@ -299,7 +299,7 @@ export function FilePreview({
             </>
           )}
         </div>
-        <div className="flex items-center justify-between text-[11px] text-muted">
+        <div className="flex items-center justify-between text-detail text-muted">
           <span aria-live="polite">
             {isMany && `${at + 1} of ${files.length} · `}
             {formatFileSize(file.size)}
@@ -441,7 +441,7 @@ export function LocalFiles({
                   <Icon size={14} className="shrink-0 text-muted" />
                 )}
                 <span className="min-w-0">
-                  <span className="block truncate text-[11px] font-semibold text-ink">
+                  <span className="block truncate text-detail font-semibold text-ink">
                     {file.name}
                   </span>
                   <span className="block text-tiny tabular-nums text-muted">

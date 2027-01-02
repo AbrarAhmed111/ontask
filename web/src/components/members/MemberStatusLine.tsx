@@ -55,7 +55,7 @@ export function MemberStatusLine({
       : now
     text = `On a break · ${formatElapsedSeconds((now - breakStarted) / 1000)}`
   } else if (status.kind === 'online') {
-    tone = 'text-emerald-600'
+    tone = 'text-emerald-700'
     text = 'Online now'
   }
   return <p className={`truncate font-semibold ${className} ${tone}`}>{text}</p>

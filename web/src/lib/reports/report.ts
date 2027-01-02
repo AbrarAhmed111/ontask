@@ -560,34 +560,37 @@ export type Insight = {
   text: string
 }
 
-// A tiny deterministic fallback for when the AI service isn't configured or
-// can't be reached (the service has a richer one of its own).
+// What can be said for certain when the AI service isn't configured or can't be
+// reached (the service has lines of its own). Each line names what the person
+// did, so no two people get the same one.
 export function ruleInsights(
   facts: InsightMemberFacts[],
   phrase: string,
 ): Insight[] {
   const first = (name: string) => name.trim().split(/\s+/)[0] || 'Someone'
   const out: Insight[] = []
+  const isOnlyTop = facts.filter(f => f.top_focus).length === 1
   for (const f of facts) {
     const name = first(f.display_name)
-    if (f.top_completions) {
+    const [one, two] = f.completed_titles.map(title => `“${title}”`)
+    if (one) {
       out.push({
         userId: f.user_id,
         kind: 'praise',
-        text: `${name} is performing really great ${phrase} — tasks keep getting done! 🔥`,
+        text: `${name} finished ${two ? `${one} and ${two}` : one} ${phrase}.`,
       })
-    } else if (f.top_focus && f.focus_level !== 'light') {
+    } else if (f.top_focus && isOnlyTop && f.focus_level !== 'light') {
       out.push({
         userId: f.user_id,
         kind: 'praise',
-        text: `${name} has been in deep-focus mode ${phrase}. 🎧`,
+        text: `${name} spent the most focused time on the team ${phrase}.`,
       })
     }
     if (f.parallel_level === 'heavy' || f.parallel_level === 'very_heavy') {
       out.push({
         userId: f.user_id,
         kind: 'workload',
-        text: `${name} is handling a lot of tasks at once — maybe lend a hand? 🤹`,
+        text: `${name} worked on many different tasks ${phrase}. Could somebody take one over?`,
       })
     }
   }
@@ -595,7 +598,7 @@ export function ruleInsights(
     out.push({
       userId: null,
       kind: 'team',
-      text: `A quiet stretch ${phrase}. Fresh start ahead! 🌱`,
+      text: `No task was finished ${phrase}.`,
     })
   }
   return out.slice(0, 6)

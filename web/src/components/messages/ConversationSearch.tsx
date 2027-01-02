@@ -26,7 +26,7 @@ const KINDS: { id: FoundKind; label: string }[] = [
   { id: 'saved', label: 'Saved by me' },
 ]
 const select =
-  'min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-[11px] text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]'
+  'min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-detail text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]'
 
 // Looks through one conversation: by words, by who wrote it, by what is in it,
 // or by going to a day.
@@ -120,12 +120,12 @@ export function ConversationSearch({
           ))}
         </select>
       </div>
-      <label className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-[11px] text-muted">
+      <label className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-detail text-muted">
         Go to a day
         <input
           type="date"
           onChange={event => void goToDay(event.target.value)}
-          className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]"
+          className="rounded-lg border border-line bg-surface px-2 py-1 text-detail text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]"
         />
       </label>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">

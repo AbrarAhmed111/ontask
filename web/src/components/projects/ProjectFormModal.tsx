@@ -57,7 +57,6 @@ export function ProjectFormModal({
 
   return (
     <Modal
-      eyebrow={project ? 'Project' : 'New project'}
       title={project ? 'Edit project' : 'Create a project'}
       onClose={onClose}
     >

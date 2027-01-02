@@ -227,7 +227,7 @@ export function BoardCardPreview({
         }
       />
       {refused && (
-        <p className="mt-2 rounded-lg bg-coral/10 px-2 py-1.5 text-[11px] font-semibold text-coral">
+        <p className="mt-2 rounded-lg bg-coral/10 px-2 py-1.5 text-detail font-semibold text-coral">
           {refused}
         </p>
       )}

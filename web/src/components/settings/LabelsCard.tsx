@@ -88,7 +88,7 @@ export function LabelsCard({
                 ) : (
                   <li
                     key={label.id}
-                    className={`mr-1.5 inline-block max-w-full truncate rounded-full px-2.5 py-1 text-[11px] font-bold ${labelChipClass(label.color)}`}
+                    className={`mr-1.5 inline-block max-w-full truncate rounded-full px-2.5 py-1 text-detail font-bold ${labelChipClass(label.color)}`}
                   >
                     {label.name}
                   </li>
@@ -107,13 +107,13 @@ export function LabelsCard({
               <button
                 type="submit"
                 disabled={saving || !name.trim()}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-3 py-1.5 text-[11px] font-bold text-ink transition hover:border-sage disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-3 py-1.5 text-detail font-bold text-ink transition hover:border-sage disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus size={12} /> Add label
               </button>
             </form>
             {!isPersonal && (
-              <p className="text-[11px] text-muted">
+              <p className="text-detail text-muted">
                 {canManage
                   ? 'Anyone in the workspace can add labels. Changing or deleting one changes it on every task.'
                   : 'Anyone can add labels. Changing or deleting them is up to an Admin.'}

@@ -18,7 +18,7 @@ import type {
 import { useOptionalWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 
 const LINK_CLASS =
-  'inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline disabled:opacity-50'
+  'inline-flex items-center gap-1.5 text-detail font-semibold text-[var(--ws-accent,#375b4b)] hover:underline disabled:opacity-50'
 
 // The key set lives with the dispatcher (slackEventCategories.ts) rather than
 // here: a switch this card offers that the dispatcher does not read, or the
@@ -83,9 +83,7 @@ function SlackLogo({ className = 'h-5 w-5' }: { className?: string }) {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-        {label}
-      </p>
+      <p className="text-xs font-semibold text-muted">{label}</p>
       <div className="min-w-0 text-right text-xs font-bold text-ink">
         {children}
       </div>

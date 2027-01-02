@@ -200,7 +200,7 @@ describe('insightFacts', () => {
     expect(b.trend).toBe('down')
   })
 
-  it('rule fallback praises the top member and supports the overloaded one', () => {
+  it('says without the AI what each person finished, and who has a lot on', () => {
     const facts = insightFacts(report, 1, null)
     const lines = ruleInsights(facts, 'today')
     expect(lines.some(l => l.userId === 'a' && l.kind === 'praise')).toBe(true)
@@ -208,5 +208,33 @@ describe('insightFacts', () => {
       true,
     )
     expect(lines.every(l => !/\b(he|she)\b/i.test(l.text))).toBe(true)
+  })
+
+  it('never says the same of two people who finished as much', () => {
+    const [a] = insightFacts(report, 1, null)
+    const lines = ruleInsights(
+      [
+        { ...a, parallel_level: 'light', completed_titles: ['Menu'] },
+        {
+          ...a,
+          user_id: 'b',
+          display_name: 'Bea',
+          parallel_level: 'light',
+          completed_titles: ['Sign', 'Cups'],
+        },
+        // Nothing finished, and as much time as the others: nothing to single out.
+        {
+          ...a,
+          user_id: 'c',
+          display_name: 'Cy',
+          parallel_level: 'light',
+          completed_titles: [],
+        },
+      ],
+      'this week',
+    ).map(line => line.text)
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).toContain('finished “Menu” this week.')
+    expect(lines[1]).toBe('Bea finished “Sign” and “Cups” this week.')
   })
 })

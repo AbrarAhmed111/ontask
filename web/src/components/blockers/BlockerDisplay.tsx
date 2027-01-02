@@ -49,7 +49,7 @@ export function BlockerDisplay({
       aria-label={`Blocker on ${task.name}`}
       className="rounded-lg border border-coral/25 bg-coral/5 px-3 py-2.5"
     >
-      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-coral">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-coral">
         <OctagonAlert size={13} aria-hidden="true" /> Blocked
         <span className="sr-only">: this task cannot continue.</span>
       </p>
@@ -71,7 +71,7 @@ export function BlockerDisplay({
                 person={member}
                 className="h-[18px] w-[18px] text-[8px]"
               />
-              <span className="max-w-[140px] truncate text-[11px] font-semibold text-ink">
+              <span className="max-w-[140px] truncate text-detail font-semibold text-ink">
                 {mentionLabel(member)}
               </span>
             </PersonButton>

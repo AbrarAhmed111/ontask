@@ -67,7 +67,7 @@ export function PeopleOnTask({
               userId={isPlain ? null : member?.userId}
               name={name}
               title={showState ? `${name}: ${STATE_LABELS[state]}` : name}
-              className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1.5 text-tiny font-semibold text-ink/80"
+              className="inline-flex min-h-6 max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1.5 text-tiny font-semibold text-ink/80"
             >
               <Avatar
                 person={member ?? { fullName: name }}

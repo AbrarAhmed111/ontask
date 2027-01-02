@@ -298,7 +298,7 @@ export const MessageItem = memo(function MessageItem({
         }
       >
         {isFirstNew && <NewRule />}
-        <p className="px-4 py-1 text-center text-[11px] text-muted">
+        <p className="px-4 py-1 text-center text-detail text-muted">
           <span className="font-semibold">{name}</span> {message.body}
         </p>
       </li>
@@ -352,7 +352,7 @@ export const MessageItem = memo(function MessageItem({
                   email: null,
                   avatarUrl: author?.avatarUrl ?? null,
                 }}
-                className={`block ${compact ? 'h-7 w-7 text-tiny' : 'h-8 w-8 text-[11px]'}`}
+                className={`block ${compact ? 'h-7 w-7 text-tiny' : 'h-8 w-8 text-detail'}`}
               />
             </PersonButton>
           ) : (
@@ -423,7 +423,7 @@ export const MessageItem = memo(function MessageItem({
                   type="button"
                   disabled={!quoted || Boolean(quoted.deletedAt)}
                   onClick={() => quoted && actions.jumpTo(quoted)}
-                  className="my-0.5 flex max-w-full items-baseline gap-1.5 border-l-2 border-[var(--ws-accent,#375b4b)] pl-2 text-left text-[11px] text-muted enabled:hover:text-ink"
+                  className="my-0.5 flex max-w-full items-baseline gap-1.5 border-l-2 border-[var(--ws-accent,#375b4b)] pl-2 text-left text-detail text-muted enabled:hover:text-ink"
                 >
                   {quoted === undefined ? (
                     '…'
@@ -453,7 +453,7 @@ export const MessageItem = memo(function MessageItem({
                     rows={Math.min(8, draft.split('\n').length + 1)}
                     onChange={event => setDraft(event.target.value)}
                     onKeyDown={onKeyDown}
-                    className="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-[13px] leading-5 text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]"
+                    className="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm leading-5 text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]"
                   />
                   <div className="mt-1 flex justify-end gap-2">
                     <Button variant="ghost" onClick={() => setDraft(null)}>
@@ -468,7 +468,7 @@ export const MessageItem = memo(function MessageItem({
                   </div>
                 </div>
               ) : message.deletedAt ? (
-                <p className="text-[13px] italic leading-5 text-muted">
+                <p className="text-sm italic leading-5 text-muted">
                   Message deleted
                 </p>
               ) : (
@@ -521,7 +521,7 @@ export const MessageItem = memo(function MessageItem({
             <button
               type="button"
               onClick={() => actions.openThread?.(message)}
-              className="mt-1 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
+              className="mt-1 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-detail font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
             >
               <MessageSquareText size={12} />
               {message.replyCount}{' '}
@@ -537,13 +537,13 @@ export const MessageItem = memo(function MessageItem({
             <button
               type="button"
               onClick={() => actions.cancel(message)}
-              className="mt-0.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink max-sm:min-h-10 max-sm:px-3 max-sm:text-[13px]"
+              className="mt-0.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-detail font-semibold text-muted transition hover:bg-slate-100 hover:text-ink max-sm:min-h-10 max-sm:px-3 max-sm:text-[13px]"
             >
               <X size={12} /> Cancel sending
             </button>
           )}
           {message.state === 'failed' && (
-            <p role="alert" className="text-[11px] text-coral">
+            <p role="alert" className="text-detail text-coral">
               {message.problem && message.problem !== 'network'
                 ? message.problem
                 : 'Not sent.'}{' '}

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
-  BarChart3,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -16,6 +15,9 @@ import {
   Timer,
   Users,
 } from 'lucide-react'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { Button } from '@/components/ui/Button'
 import {
   Bar,
   BarChart,
@@ -91,16 +93,9 @@ const PERIODS: { id: ReportPeriod; label: string }[] = [
   { id: 'custom', label: 'Custom' },
 ]
 
-const INSIGHT_STYLE: Record<Insight['kind'], string> = {
-  praise: 'border-emerald-200 bg-emerald-50/70',
-  workload: 'border-amber-200 bg-amber-50/70',
-  fun: 'border-violet-200 bg-violet-50/70',
-  team: 'border-sky-200 bg-sky-50/70',
-}
-
 const INSIGHT_LABEL: Record<Insight['kind'], string> = {
-  praise: 'Shout-out',
-  workload: 'Heads-up',
+  praise: 'Well done',
+  workload: 'Busy',
   fun: 'Fun fact',
   team: 'Team',
 }
@@ -129,13 +124,13 @@ function Tile({
 }) {
   return (
     <div className="rounded-2xl border border-line bg-panel px-4 py-3.5 shadow-sm">
-      <p className="flex items-center gap-1.5 text-tiny font-bold uppercase tracking-[0.1em] text-muted">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
         <Icon size={12} /> {label}
       </p>
       <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink tabular-nums">
         {value}
       </p>
-      {hint && <p className="mt-0.5 text-[11px] text-muted">{hint}</p>}
+      {hint && <p className="mt-0.5 text-detail text-muted">{hint}</p>}
     </div>
   )
 }
@@ -157,7 +152,7 @@ function Card({
         <div>
           <h3 className="text-sm font-extrabold text-ink">{title}</h3>
           {subtitle && (
-            <p className="mt-0.5 text-[11px] text-muted">{subtitle}</p>
+            <p className="mt-0.5 text-detail text-muted">{subtitle}</p>
           )}
         </div>
         {action}
@@ -184,7 +179,7 @@ function ChartTooltip({
   const rows = payload.filter(p => (p.value ?? 0) > 0)
   const total = rows.reduce((sum, p) => sum + (p.value ?? 0), 0)
   return (
-    <div className="min-w-[160px] rounded-xl border border-line bg-surface px-3 py-2 text-[11px] shadow-lg">
+    <div className="min-w-[160px] rounded-xl border border-line bg-surface px-3 py-2 text-detail shadow-lg">
       <p className="mb-1 font-bold text-ink">
         {label && parseLocalDate(label) ? shortDayLabel(label, true) : label}
       </p>
@@ -239,7 +234,7 @@ function InsightsCard({
   onRefresh: () => void
 }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-panel to-sky-50 p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
           <Sparkles size={15} className="text-violet-600" /> Team pulse
@@ -254,7 +249,7 @@ function InsightsCard({
           onClick={onRefresh}
           disabled={loading}
           data-print-hide
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 transition hover:underline disabled:opacity-50"
+          className="inline-flex items-center gap-1 text-detail font-semibold text-violet-700 transition hover:underline disabled:opacity-50"
         >
           <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
           New takes
@@ -279,7 +274,7 @@ function InsightsCard({
             return (
               <li
                 key={`${index}-${insight.text}`}
-                className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 ${INSIGHT_STYLE[insight.kind]} animate-[fadeIn_0.4s_ease-out]`}
+                className="flex items-start gap-2.5 py-2"
               >
                 {member ? (
                   <PersonButton
@@ -292,7 +287,7 @@ function InsightsCard({
                         fullName: member.displayName,
                         avatarUrl: member.avatarUrl,
                       }}
-                      className="h-7 w-7 text-[11px]"
+                      className="h-7 w-7 text-detail"
                     />
                   </PersonButton>
                 ) : (
@@ -301,7 +296,7 @@ function InsightsCard({
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="text-tiny font-bold uppercase tracking-[0.1em] text-muted">
+                  <p className="text-detail text-muted">
                     {INSIGHT_LABEL[insight.kind]}
                   </p>
                   <p className="text-xs font-semibold leading-5 text-ink">
@@ -366,7 +361,7 @@ function MemberRow({
               />
               {member.displayName}
               {member.role !== 'member' && (
-                <span className="rounded bg-paper px-1 text-tiny font-bold uppercase text-muted">
+                <span className="rounded bg-paper px-1 text-tiny font-bold capitalize text-muted">
                   {ROLE_LABELS[member.role]}
                 </span>
               )}
@@ -411,7 +406,7 @@ function MemberRow({
           {tasks.map(task => (
             <li
               key={task.taskId}
-              className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[11px]"
+              className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-detail"
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 {task.completed ? (
@@ -652,52 +647,23 @@ export function ReportsClient() {
   )
 
   return (
-    <div
-      id="ontask-report"
-      className="mx-auto w-full max-w-6xl space-y-4 pb-10"
-    >
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="phone-title flex items-center gap-2 text-2xl font-bold text-ink">
-            <BarChart3 className="h-6 w-6 text-[var(--ws-accent,#375b4b)]" />
-            Reports
-          </h1>
-          <p className="mt-1 text-sm font-semibold text-ink">
-            {rangeLabel(range)}
-            {includesToday && (
-              <span className="ml-2 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-tiny font-bold text-emerald-700">
-                Live
-              </span>
-            )}
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted">
-            Who worked on what, and how much · {timeZone}
-          </p>
-        </div>
+    <div id="ontask-report" className="space-y-4 pb-10">
+      <PageHeader
+        title="Reports"
+        description={
+          <>
+            <span className="font-semibold text-ink">{rangeLabel(range)}</span>
+            {includesToday && ' (so far)'} · {timeZone}
+          </>
+        }
+      >
         <div className="flex flex-wrap items-center gap-2" data-print-hide>
-          <div
-            className="inline-flex rounded-lg border border-line bg-surface/70 p-0.5"
-            role="tablist"
-            aria-label="Report period"
-          >
-            {PERIODS.map(p => (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={period === p.id}
-                onClick={() => choosePeriod(p.id)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                  period === p.id
-                    ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Report period"
+            options={PERIODS}
+            value={period}
+            onChange={choosePeriod}
+          />
           <div className="inline-flex items-center gap-1">
             <button
               type="button"
@@ -711,7 +677,7 @@ export function ReportsClient() {
               <button
                 type="button"
                 onClick={() => setRange(reportRange(period, today, timeZone))}
-                className="rounded-lg border border-line bg-surface/70 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
+                className="rounded-lg border border-line bg-surface/70 px-2.5 py-1.5 text-detail font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
               >
                 Now
               </button>
@@ -727,36 +693,22 @@ export function ReportsClient() {
             </button>
           </div>
           {workspace?.aiEnabled && (
-            <button
-              type="button"
-              onClick={() => setAsking(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface/70 px-3 py-1.5 text-[11px] font-semibold text-ink transition hover:border-[var(--ws-accent,#375b4b)]"
-            >
-              <Sparkles size={13} className="text-violet-600" /> Ask OnTask
-            </button>
+            <Button variant="secondary" onClick={() => setAsking(true)}>
+              <Sparkles size={13} /> Ask OnTask
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={!report}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-accent,#375b4b)] px-3 py-1.5 text-[11px] font-semibold text-on-accent shadow-sm transition hover:opacity-90 disabled:opacity-50"
-          >
-            <Download size={13} /> Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={print}
-            disabled={!report}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface/70 px-3 py-1.5 text-[11px] font-semibold text-ink transition hover:border-[var(--ws-accent,#375b4b)] disabled:opacity-50"
-          >
+          <Button variant="secondary" onClick={print} disabled={!report}>
             <Printer size={13} /> Print / PDF
-          </button>
+          </Button>
+          <Button onClick={exportCsv} disabled={!report}>
+            <Download size={13} /> Export CSV
+          </Button>
         </div>
-      </div>
+      </PageHeader>
 
       {period === 'custom' && (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface/60 px-3 py-2 text-[11px]"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface/60 px-3 py-2 text-detail"
           data-print-hide
         >
           <label className="flex items-center gap-1.5 font-semibold text-muted">
@@ -958,9 +910,13 @@ export function ReportsClient() {
                               fontSize: 11,
                               color: 'rgb(var(--c-ink))',
                             }}
-                            formatter={value =>
-                              names.get(String(value)) ?? 'Member'
-                            }
+                            // Recharts writes each name in the colour of its
+                            // bars, too pale to read.
+                            formatter={value => (
+                              <span className="text-ink">
+                                {names.get(String(value)) ?? 'Member'}
+                              </span>
+                            )}
                           />
                         )}
                         {seriesKeys.map((key, index) => (
@@ -1058,7 +1014,7 @@ export function ReportsClient() {
                               className="h-6 w-6 text-tiny"
                             />
                           </PersonButton>
-                          <span className="w-16 shrink-0 truncate text-[11px] font-semibold text-ink">
+                          <span className="w-16 shrink-0 truncate text-detail font-semibold text-ink">
                             {bar.name}
                           </span>
                           <span className="h-3 min-w-0 flex-1 overflow-hidden rounded-r bg-line/40">
@@ -1095,7 +1051,7 @@ export function ReportsClient() {
           </div>
         ) : (
           <>
-            <div className="hidden grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px] gap-3 border-b border-line pb-2 pl-[46px] pr-1 text-tiny font-bold uppercase tracking-[0.1em] text-muted sm:grid">
+            <div className="hidden grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,0.6fr))_20px] gap-3 border-b border-line pb-2 pl-[46px] pr-1 text-xs font-semibold text-muted sm:grid">
               <span className="-ml-[42px]">Member</span>
               <span>Focused</span>
               <span>Completed</span>

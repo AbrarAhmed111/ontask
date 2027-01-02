@@ -71,7 +71,6 @@ export function GuestWorkPrompt({
 
   return (
     <Modal
-      eyebrow="Your guest work is ready"
       title="Save it to your Personal Workspace?"
       onClose={() => setDismissed(true)}
     >
@@ -106,7 +105,7 @@ export function GuestWorkPrompt({
           <RotateCcw size={15} /> Start Fresh
         </Button>
       </div>
-      <p className="mt-4 text-[11px] leading-5 text-muted">
+      <p className="mt-4 text-detail leading-5 text-muted">
         Start Fresh begins without them. OnTask no longer has a guest mode, so
         you won&apos;t see these tasks again.
       </p>

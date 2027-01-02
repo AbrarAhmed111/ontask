@@ -23,6 +23,7 @@ export function WorkspaceTaskList({
   onFinish,
   onReopen,
   onEdit,
+  onUpdate,
   onDelete,
   onReassign,
   onReorder,
@@ -44,6 +45,8 @@ export function WorkspaceTaskList({
   onFinish: (task: WorkspaceTask) => void
   onReopen?: (task: WorkspaceTask) => void
   onEdit: (task: WorkspaceTask) => void
+  // Saves what is changed in the open task itself.
+  onUpdate?: (id: string, update: Partial<WorkspaceTask>) => void
   onDelete: (id: string) => void
   onReassign: (id: string, userId: string | string[] | null) => void
   onReorder?: (fromIndex: number, toIndex: number) => void
@@ -71,6 +74,7 @@ export function WorkspaceTaskList({
           onFinish={onFinish}
           onReopen={onReopen}
           onEdit={onEdit}
+          onUpdate={onUpdate}
           onDelete={onDelete}
           onReassign={onReassign}
           onAddSubtask={() => onAddSubtask?.(parent.id)}
@@ -80,10 +84,9 @@ export function WorkspaceTaskList({
           drag={drag}
         />
       )}
-      renderTask={(task, { index, moveOptions, drag }) => (
+      renderTask={(task, { moveOptions, drag }) => (
         <WorkspaceTaskCard
           task={task}
-          index={index}
           workedSeconds={Math.round(getWorkedSeconds(task))}
           members={members}
           user={user}
@@ -95,6 +98,7 @@ export function WorkspaceTaskList({
           onFinish={() => onFinish(task)}
           onReopen={onReopen ? () => onReopen(task) : undefined}
           onEdit={() => onEdit(task)}
+          onUpdate={onUpdate && (update => onUpdate(task.id, update))}
           onDelete={() => onDelete(task.id)}
           onReassign={userId => onReassign(task.id, userId)}
           onAddSubtask={onAddSubtask ? () => onAddSubtask(task.id) : undefined}

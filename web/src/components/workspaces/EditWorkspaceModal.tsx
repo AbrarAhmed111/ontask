@@ -81,7 +81,6 @@ export function EditWorkspaceModal({
 
   return (
     <Modal
-      eyebrow={isPersonal ? 'Personal Workspace' : 'Owner settings'}
       title={isPersonal ? 'Edit settings' : 'Edit workspace'}
       onClose={onClose}
     >

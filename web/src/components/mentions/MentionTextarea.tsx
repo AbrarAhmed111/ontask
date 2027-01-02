@@ -278,7 +278,7 @@ export function MentionTextarea({
                   person={member ?? { fullName: mention.label }}
                   className="h-[18px] w-[18px] text-[8px]"
                 />
-                <span className="max-w-[140px] truncate text-[11px] font-semibold text-ink">
+                <span className="max-w-[140px] truncate text-detail font-semibold text-ink">
                   {label}
                 </span>
                 <button

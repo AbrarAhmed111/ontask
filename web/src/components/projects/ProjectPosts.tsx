@@ -179,7 +179,7 @@ export function ProjectPosts({
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             {mayHide ? (
-              <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-muted">
+              <label className="flex cursor-pointer items-center gap-2 text-detail font-semibold text-muted">
                 <input
                   type="checkbox"
                   checked={internal}
@@ -251,7 +251,7 @@ export function ProjectPosts({
                       )}
                       <time
                         dateTime={item.createdAt}
-                        className="text-[11px] text-muted"
+                        className="text-detail text-muted"
                       >
                         {timeAgo(item.createdAt)}
                       </time>

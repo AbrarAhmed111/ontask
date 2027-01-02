@@ -87,9 +87,7 @@ export function NotificationPreferencesView({
           </p>
 
           <section>
-            <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
-              Delivery
-            </h3>
+            <h3 className="text-xs font-semibold text-muted">Delivery</h3>
             <div className="mt-2 grid gap-2 lg:grid-cols-2">
               <div className="flex items-start gap-3 rounded-xl border border-line p-3">
                 <Inbox
@@ -100,7 +98,7 @@ export function NotificationPreferencesView({
                   <span className="block text-xs font-semibold text-ink">
                     In-app notifications
                   </span>
-                  <span className="mt-1 block text-[11px] leading-5 text-muted">
+                  <span className="mt-1 block text-detail leading-5 text-muted">
                     Always on — the bell keeps everything you receive.
                   </span>
                 </span>
@@ -145,7 +143,7 @@ export function NotificationPreferencesView({
 
           {NOTIFICATION_PREFERENCE_GROUPS.map(group => (
             <section key={group.title}>
-              <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
+              <h3 className="text-xs font-semibold text-muted">
                 {group.title}
               </h3>
               <div className="mt-2 grid gap-2 lg:grid-cols-2">
@@ -163,7 +161,7 @@ export function NotificationPreferencesView({
             </section>
           ))}
 
-          <p className="flex items-start gap-2 text-[11px] leading-5 text-muted">
+          <p className="flex items-start gap-2 text-detail leading-5 text-muted">
             <ShieldCheck size={13} className="mt-0.5 shrink-0" />
             Some notifications are always delivered: losing access to a
             workspace, and workspace invitations.

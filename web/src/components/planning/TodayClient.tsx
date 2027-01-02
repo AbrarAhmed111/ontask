@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DragDropProvider, DragOverlay, useDraggable } from '@dnd-kit/react'
 import { CalendarPlus, CirclePlus } from 'lucide-react'
+import { PageHeader } from '@/components/ui/PageHeader'
 import {
   DayTimeline,
   PlacedBlock,
@@ -254,16 +255,13 @@ function Today() {
       userId={userId}
       timeZone={timeZone}
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 className="phone-title text-lg font-bold tracking-tight text-ink">
-            Today
-          </h2>
-          <p className="text-xs font-semibold text-muted">{fullDay(today)}</p>
-        </div>
-        <DayTabs current="today" />
+      <PageHeader
+        title="Today"
+        description={fullDay(today)}
+        tabs={<DayTabs current="today" />}
+      >
         {mine.available && (
-          <div className="flex gap-2">
+          <>
             <Button
               variant="secondary"
               onClick={() =>
@@ -283,9 +281,9 @@ function Today() {
             >
               <CirclePlus size={14} /> Add task
             </Button>
-          </div>
+          </>
         )}
-      </div>
+      </PageHeader>
       <div className="mb-8 empty:hidden">
         <DailyTodo
           onCreateTask={(name, onSaved) => mine.openAdd({ name }, onSaved)}
@@ -338,7 +336,7 @@ function Today() {
               {list('unplanned', 'Not planned yet', lists.unplanned)}
               <PrivateNotes userId={userId} />
             </div>
-            <div className="space-y-2 lg:sticky lg:top-24 lg:self-start">
+            <div className="space-y-2 lg:sticky lg:top-20 lg:self-start">
               {google.expired && <ReconnectGoogle />}
               {allDay.length > 0 && (
                 <ul aria-label="All day" className="flex flex-wrap gap-1.5">
@@ -346,7 +344,7 @@ function Today() {
                     <li
                       key={meeting.id}
                       title="All day, from Google Calendar"
-                      className="max-w-full truncate rounded-full border border-dashed border-sage bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink"
+                      className="max-w-full truncate rounded-full border border-dashed border-sage bg-surface px-2.5 py-1 text-detail font-semibold text-ink"
                     >
                       {meeting.title}
                     </li>

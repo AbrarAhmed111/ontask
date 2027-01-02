@@ -74,11 +74,7 @@ export function AccessModal({
   }
 
   return (
-    <Modal
-      eyebrow="Members"
-      title={`Access for ${name}`}
-      onClose={saving ? () => {} : onClose}
-    >
+    <Modal title={`Access for ${name}`} onClose={saving ? () => {} : onClose}>
       <form onSubmit={submit} className="space-y-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}
         {canChangeRole && (
@@ -101,7 +97,7 @@ export function AccessModal({
           </p>
         ) : (
           <section>
-            <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
+            <h3 className="text-xs font-semibold text-muted">
               What {firstName} can do
             </h3>
             <PermissionList

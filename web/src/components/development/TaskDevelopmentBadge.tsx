@@ -83,19 +83,17 @@ export function TaskDevelopmentSummary({
       </div>
 
       {attention && (
-        <p className="flex items-start gap-1.5 rounded-lg bg-coral/10 px-2.5 py-1.5 text-[11px] font-semibold leading-4 text-coral">
+        <p className="flex items-start gap-1.5 rounded-lg bg-coral/10 px-2.5 py-1.5 text-detail font-semibold leading-4 text-coral">
           <AlertTriangle size={12} className="mt-px shrink-0" aria-hidden />
           {ATTENTION_MESSAGES[attention]}
         </p>
       )}
 
       <div className="space-y-1">
-        <p className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
-          Branch
-        </p>
+        <p className="text-xs font-semibold text-muted">Branch</p>
         <div className="flex items-center gap-2 rounded-lg border border-line bg-surface/70 px-2.5 py-1.5">
           <GitBranch size={12} className="shrink-0 text-muted" />
-          <code className="min-w-0 flex-1 truncate font-mono text-[11px] font-semibold text-ink">
+          <code className="min-w-0 flex-1 truncate font-mono text-detail font-semibold text-ink">
             {development.branchName}
           </code>
           <CopyButton value={development.branchName} />
@@ -134,15 +132,13 @@ export function TaskDevelopmentSummary({
       </div>
 
       <div className="space-y-1">
-        <p className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
-          Pull Request
-        </p>
+        <p className="text-xs font-semibold text-muted">Pull Request</p>
         {development.prNumber === null ? (
-          <p className="text-[11px] text-muted">Not opened yet.</p>
+          <p className="text-detail text-muted">Not opened yet.</p>
         ) : (
           <div className="flex items-center gap-2">
             <PrIcon size={12} className={`shrink-0 ${prIconClass}`} />
-            <p className="min-w-0 flex-1 truncate text-[11px] font-semibold text-ink">
+            <p className="min-w-0 flex-1 truncate text-detail font-semibold text-ink">
               #{development.prNumber}
               {development.prTitle ? ` — ${development.prTitle}` : ''}
             </p>
@@ -165,7 +161,7 @@ export function TaskDevelopmentSummary({
         <button
           type="button"
           onClick={onOpen}
-          className="w-full rounded-lg bg-[var(--ws-accent-soft,#e9f0ec)] px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:opacity-80"
+          className="w-full rounded-lg bg-[var(--ws-accent-soft,#e9f0ec)] px-3 py-1.5 text-detail font-semibold text-[var(--ws-accent,#375b4b)] transition hover:opacity-80"
         >
           Open Development Task
         </button>

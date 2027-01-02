@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent } from 'react'
+import { FormEvent, ReactNode } from 'react'
 import { TaskFormValues } from '@/types'
 import { Idea, WorkspaceMember } from '@/types/workspace'
 import { TemplatePicker } from '@/components/planning/TemplatePicker'
@@ -35,6 +35,7 @@ export function WorkspaceTaskForm({
   onCancel,
   ideas,
   showReferenceIdea = true,
+  goalField,
 }: {
   // See TaskForm.
   id?: string
@@ -53,6 +54,8 @@ export function WorkspaceTaskForm({
   onCancel: () => void
   ideas?: Idea[]
   showReferenceIdea?: boolean
+  // Choosing the Goal it goes in, where that is not given.
+  goalField?: ReactNode
 }) {
   const can = useCan()
   const myId = useOptionalWorkspaceDetail()?.user.id
@@ -60,6 +63,15 @@ export function WorkspaceTaskForm({
   const labels = planning?.labels
   // A Development Task is one branch and one Pull Request, so it never repeats.
   const isDevelopmentTask = useTaskDevelopment(taskId) !== null
+  const planningProps = {
+    values,
+    onChange: (patch: Partial<TaskFormValues>) =>
+      setValues({ ...values, ...patch }),
+    canRepeat: !isDevelopmentTask,
+    labels: labels?.available ? labels.labels : undefined,
+    onCreateLabel: labels?.createLabel,
+    today: planning ? workspaceToday(planning.timeZone) : undefined,
+  }
   return (
     <TaskForm
       id={id}
@@ -92,15 +104,13 @@ export function WorkspaceTaskForm({
         )
       }
       planning={
-        <TaskPlanningFields
-          values={values}
-          onChange={patch => setValues({ ...values, ...patch })}
-          canRepeat={!isDevelopmentTask}
-          labels={labels?.available ? labels.labels : undefined}
-          onCreateLabel={labels?.createLabel}
-          today={planning ? workspaceToday(planning.timeZone) : undefined}
-        />
+        <>
+          <TaskPlanningFields {...planningProps} part="main" />
+          {goalField}
+        </>
       }
+      morePlanning={<TaskPlanningFields {...planningProps} part="more" />}
+      isMoreOpen={Boolean(taskId)}
       assignment={
         isPersonal
           ? undefined

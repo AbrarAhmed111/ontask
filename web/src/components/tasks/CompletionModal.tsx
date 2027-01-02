@@ -29,11 +29,7 @@ export function CompletionModal({
   }, [])
 
   return (
-    <Modal
-      eyebrow="Task complete"
-      title={`${taskName} finished for today.`}
-      onClose={onStop}
-    >
+    <Modal title={`${taskName} finished for today.`} onClose={onStop}>
       <audio
         ref={audioRef}
         src="/audio/alarm-tone.mp3"

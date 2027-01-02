@@ -8,7 +8,7 @@ import { DropdownPanel } from '@/components/ui/DropdownPanel'
 import type { MayAssign } from '@/lib/access'
 import { WorkspaceMember } from '@/types/workspace'
 
-const AVATAR_CLASS = 'h-[22px] w-[22px] shrink-0 text-tiny'
+const AVATAR_CLASS = 'h-6 w-6 shrink-0 text-tiny'
 
 function AssigneeAvatar({ member }: { member?: WorkspaceMember }) {
   if (!member) {
@@ -23,7 +23,7 @@ function AssigneeAvatar({ member }: { member?: WorkspaceMember }) {
   return <Avatar person={member} className={AVATAR_CLASS} />
 }
 
-function AssigneeStack({
+export function AssigneeStack({
   members,
   opensProfiles = false,
 }: {
@@ -63,13 +63,13 @@ function AssigneeStack({
             member,
             <Avatar
               person={member}
-              className="h-[22px] w-[22px] border-2 border-surface text-[8px]"
+              className="h-6 w-6 border-2 border-surface text-[9px]"
             />,
           ),
         )}
       </span>
       {overflow > 0 && (
-        <span className="-ml-1.5 grid h-[22px] w-[22px] place-items-center rounded-full border-2 border-surface bg-slate-200 font-mono text-[8px] font-bold text-muted">
+        <span className="-ml-1.5 grid h-6 w-6 place-items-center rounded-full border-2 border-surface bg-slate-200 font-mono text-[9px] font-bold text-muted">
           +{overflow}
         </span>
       )}
@@ -150,7 +150,7 @@ export function AssigneePicker({
         className="flex items-center gap-1.5 rounded-full border border-line/70 py-1 pl-1 pr-2.5"
       >
         <AssigneeStack members={selectedAssignees} opensProfiles />
-        <span className="max-w-[90px] truncate text-[11px] font-semibold text-ink">
+        <span className="max-w-[90px] truncate text-detail font-semibold text-ink">
           {label}
         </span>
       </span>
@@ -187,7 +187,7 @@ export function AssigneePicker({
           className="flex min-h-[30px] items-center gap-1.5 rounded-full py-1 pr-2"
         >
           {selectedAssignees.length === 0 && <AssigneeAvatar />}
-          <span className="max-w-[90px] truncate text-[11px] font-semibold text-ink">
+          <span className="max-w-[90px] truncate text-detail font-semibold text-ink">
             {label}
           </span>
           <ChevronDown
@@ -221,7 +221,7 @@ export function AssigneePicker({
           {multiSelect && selectedAssignees.length > 0 && (
             <div className="mb-1 flex items-center gap-1.5 border-b border-line/70 px-1 pb-2">
               <AssigneeStack members={selectedAssignees} />
-              <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-ink">
+              <span className="min-w-0 flex-1 truncate text-detail font-semibold text-ink">
                 {selectedAssignees.length === 1
                   ? selectedAssignees[0].fullName ||
                     selectedAssignees[0].email ||

@@ -183,7 +183,7 @@ function Row({
                   <MessageTicks receipt={receipt} className="-mr-0.5" />
                 )}
                 <span
-                  className={`min-w-0 flex-1 truncate text-[11px] max-sm:text-[15px] ${isUnread ? 'font-semibold text-ink' : 'text-muted'}`}
+                  className={`min-w-0 flex-1 truncate text-detail max-sm:text-[15px] ${isUnread ? 'font-semibold text-ink' : 'text-muted'}`}
                 >
                   {draft && !isOpen ? (
                     <>
@@ -318,7 +318,7 @@ export function ConversationSidebar({
       aria-label={name}
       title={name}
       onClick={() => setView(view === id ? 'all' : id)}
-      className={`inline-flex h-6 shrink-0 max-sm:h-9 items-center gap-1 rounded-full ${name ? 'px-1.5 max-sm:px-3' : 'px-2 max-sm:px-3.5'} text-[11px] font-semibold transition ${
+      className={`inline-flex h-6 shrink-0 max-sm:h-9 items-center gap-1 rounded-full ${name ? 'px-1.5 max-sm:px-3' : 'px-2 max-sm:px-3.5'} text-detail font-semibold transition ${
         view === id
           ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
           : 'text-muted hover:bg-slate-100 hover:text-ink'
@@ -331,7 +331,7 @@ export function ConversationSidebar({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 px-4 pb-2 pt-3 max-sm:pr-2">
-        <h1 className="phone-title mr-1 text-sm font-bold tracking-tight text-ink">
+        <h1 className="phone-title mr-1 text-xl font-bold tracking-tight text-ink">
           {title}
         </h1>
         <StatusMenu />
@@ -414,7 +414,7 @@ export function ConversationSidebar({
                       <span className="block truncate text-xs font-semibold text-ink">
                         {nameOf(person)}
                       </span>
-                      <span className="block truncate text-[11px] text-muted">
+                      <span className="block truncate text-detail text-muted">
                         {person.kind === 'client' && !isClient
                           ? `Client · ${person.projects.join(', ')}`
                           : person.projects.join(', ') ||
@@ -471,7 +471,7 @@ export function ConversationSidebar({
                       c => void actions.markRead(c.id, c.lastMessageAt!),
                     )
                   }
-                  className="rounded-lg px-1.5 py-1 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
+                  className="rounded-lg px-1.5 py-1 text-detail font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
                 >
                   Mark all as read
                 </button>

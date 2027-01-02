@@ -35,11 +35,7 @@ export function RejectInvitationModal({
   }
 
   return (
-    <Modal
-      eyebrow="Decline invitation"
-      title={`Reject invitation to "${workspaceName}"?`}
-      onClose={onClose}
-    >
+    <Modal title={`Reject invitation to "${workspaceName}"?`} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <label className="block text-xs font-semibold text-muted">

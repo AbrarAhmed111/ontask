@@ -53,7 +53,7 @@ function ScopeOption({
       />
       <span>
         <span className="block text-xs font-bold text-ink">{title}</span>
-        <span className="mt-0.5 block text-[11px] leading-4 text-muted">
+        <span className="mt-0.5 block text-detail leading-4 text-muted">
           {description}
         </span>
       </span>
@@ -273,7 +273,7 @@ export function EventForm({
           />
         </label>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] text-muted">
+          <p className="text-detail text-muted">
             {hiddenMeeting
               ? 'It has a link that only the people it’s for see.'
               : workspace
@@ -312,7 +312,7 @@ export function EventForm({
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleReminder(offset)}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-full border px-2.5 py-1 text-detail font-semibold transition ${
                   on
                     ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-on-accent'
                     : 'border-line text-muted hover:border-sage hover:text-ink'
@@ -323,7 +323,7 @@ export function EventForm({
             )
           })}
         </div>
-        <p className="mt-1.5 text-[11px] text-muted">
+        <p className="mt-1.5 text-detail text-muted">
           {values.reminderOffsets.length === 0
             ? 'No reminder before it starts. '
             : ''}
@@ -365,7 +365,7 @@ export function EventForm({
                 label="Who should be reminded?"
                 listId="event-audience-picker"
               />
-              <p className="mt-1.5 text-[11px] text-muted">
+              <p className="mt-1.5 text-detail text-muted">
                 Only these members are reminded. Everyone in the workspace can
                 still see the event.
               </p>
@@ -385,7 +385,7 @@ export function EventForm({
                 <span className="font-semibold">
                   Remind people to have their Daily Update ready
                 </span>
-                <span className="block text-[11px] text-muted">
+                <span className="block text-detail text-muted">
                   The reminder links straight to Daily Updates — handy for a
                   standup.
                 </span>

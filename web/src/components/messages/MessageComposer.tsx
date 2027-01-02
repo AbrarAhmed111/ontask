@@ -412,7 +412,7 @@ export function MessageComposer({
               )}
               <span className="truncate font-semibold">{suggestion.name}</span>
               {suggestion.kind === 'everyone' && (
-                <span className="text-[11px] text-muted">
+                <span className="text-detail text-muted">
                   Everybody in this group
                 </span>
               )}
@@ -423,7 +423,7 @@ export function MessageComposer({
 
       {draft.replyToId && (
         <div className="mb-2 flex items-center gap-2 motion-safe:animate-[messageIn_160ms_ease-out] border-l-2 border-[var(--ws-accent,#375b4b)] pl-2.5">
-          <span className="min-w-0 flex-1 text-[11px]">
+          <span className="min-w-0 flex-1 text-detail">
             <span className="block font-semibold text-[var(--ws-accent,#375b4b)]">
               Reply to{' '}
               {quoted?.authorId === meId
@@ -537,7 +537,7 @@ export function MessageComposer({
               event.preventDefault()
               addFiles(files)
             }}
-            className="block w-full resize-none bg-transparent px-3 pb-1 pt-2.5 text-[13px] leading-5 text-ink outline-none placeholder:text-muted"
+            className="block w-full resize-none bg-transparent px-3 pb-1 pt-2.5 text-sm leading-5 text-ink outline-none placeholder:text-muted"
           />
           <div className="flex items-center gap-0.5 px-1 pb-1">
             <input

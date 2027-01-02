@@ -91,13 +91,13 @@ function Column({
           className={`h-2 w-2 shrink-0 rounded-full ${COLUMN_DOTS[column]}`}
         />
         <h3 className="text-xs font-bold text-ink">{COLUMN_LABELS[column]}</h3>
-        <span className="font-mono text-[11px] text-muted">{count}</span>
+        <span className="font-mono text-detail text-muted">{count}</span>
         <div className="ml-auto">{action}</div>
       </header>
       <div className="flex min-h-[72px] flex-1 flex-col gap-2">
         {children}
         {count === 0 && (
-          <p className="px-1.5 py-4 text-center text-[11px] text-muted">
+          <p className="px-1.5 py-4 text-center text-detail text-muted">
             {EMPTY_TEXT[column]}
           </p>
         )}

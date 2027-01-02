@@ -70,13 +70,7 @@ export function ResourcesModal({
 
   return (
     <>
-      <Modal
-        eyebrow="Workspace"
-        title="Resources"
-        onClose={onClose}
-        size="lg"
-        fill
-      >
+      <Modal title="Resources" onClose={onClose} size="lg" fill>
         <ResourcesPanel
           resources={resources}
           members={members}
@@ -205,7 +199,7 @@ export function ResourcesPanel({
               type="button"
               aria-pressed={filter === item.id}
               onClick={() => setFilter(item.id)}
-              className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${FOCUS_RING} ${
+              className={`rounded-full border px-3 py-1.5 text-detail font-semibold transition ${FOCUS_RING} ${
                 filter === item.id
                   ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
                   : 'border-line text-muted hover:border-[var(--ws-accent,#375b4b)]'

@@ -116,7 +116,7 @@ export const TourPopover = forwardRef<
       )}
 
       <div className="flex items-start justify-between gap-3">
-        <p className="text-tiny font-semibold uppercase tracking-[0.18em] text-coral">
+        <p className="text-xs font-semibold text-coral">
           Step {stepNumber} of {stepCount}
         </p>
         <button
@@ -138,7 +138,7 @@ export const TourPopover = forwardRef<
       <p id={descriptionId} className="mt-1.5 text-xs leading-5 text-ink/80">
         {description}
       </p>
-      {hint && <p className="mt-2 text-[11px] leading-5 text-muted">{hint}</p>}
+      {hint && <p className="mt-2 text-detail leading-5 text-muted">{hint}</p>}
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <div aria-hidden className="flex items-center gap-1">
@@ -169,7 +169,7 @@ export const TourPopover = forwardRef<
         <button
           type="button"
           onClick={onSkip}
-          className={`mt-3 block w-full rounded-lg py-1 text-center text-[11px] font-semibold text-muted transition hover:text-ink ${FOCUS_RING}`}
+          className={`mt-3 block w-full rounded-lg py-1 text-center text-detail font-semibold text-muted transition hover:text-ink ${FOCUS_RING}`}
         >
           Skip tour
         </button>

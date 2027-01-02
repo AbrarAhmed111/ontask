@@ -6,10 +6,13 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { GoalCard } from '@/components/goals/GoalCard'
 import { useAnyGoalFocus } from '@/components/workspaces/FocusedGoalContext'
+import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import { useCan } from '@/components/workspaces/WorkspaceDetailContext'
 import { tourAnchor } from '@/lib/tourAnchors'
 import { Goal, Idea, WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import type { AuthUser } from '@/hooks/useAuth'
+
+const AT_FIRST = 5
 
 export function WorkspaceGoalsSection({
   ready,
@@ -69,6 +72,11 @@ export function WorkspaceGoalsSection({
     handledFocus.current = focus
     setShowArchived(goal.status === 'archived')
   }, [focus, goals])
+  // A linked task can be in any of them.
+  const taskFocus = useAnyTaskFocus()
+  const [showsAll, setShowsAll] = useState(false)
+  const isCut = !showsAll && !focus && !taskFocus && goals.length > AT_FIRST + 1
+  const shown = isCut ? AT_FIRST : Infinity
   const archivedCount = goals.filter(goal => goal.status === 'archived').length
   const visibleGoals = goals.filter(goal =>
     showArchived ? goal.status === 'archived' : goal.status !== 'archived',
@@ -76,24 +84,21 @@ export function WorkspaceGoalsSection({
 
   return (
     <div {...tourAnchor('goals')}>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
-          <Target size={15} className="text-[var(--ws-accent,#375b4b)]" />
-          Goals
-        </h2>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-base font-bold tracking-tight text-ink">Goals</h2>
         <div className="flex items-center gap-3">
           {(archivedCount > 0 || showArchived) && (
             <button
               type="button"
               onClick={() => setShowArchived(open => !open)}
-              className="flex items-center gap-1.5 text-[11px] font-semibold text-muted transition hover:text-ink"
+              className="flex min-h-9 items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-ink"
             >
               <Archive size={12} />
               {showArchived ? 'Show active' : `${archivedCount} archived`}
             </button>
           )}
           {canManage && (
-            <Button onClick={onAddGoal}>
+            <Button variant="secondary" onClick={onAddGoal}>
               <CirclePlus size={15} /> New goal
             </Button>
           )}
@@ -104,8 +109,8 @@ export function WorkspaceGoalsSection({
 
       {!ready ? (
         <div className="space-y-3">
-          <Skeleton className="h-16 rounded-2xl" />
-          <Skeleton className="h-16 rounded-2xl" />
+          <Skeleton className="h-12 rounded-xl" />
+          <Skeleton className="h-12 rounded-xl" />
         </div>
       ) : visibleGoals.length === 0 ? (
         <EmptyState
@@ -127,10 +132,11 @@ export function WorkspaceGoalsSection({
           )}
         </EmptyState>
       ) : (
-        <div className="space-y-3">
-          {visibleGoals.map(goal => (
+        <div className="divide-y divide-line/70 overflow-clip rounded-xl border border-line bg-panel">
+          {visibleGoals.map((goal, index) => (
             <GoalCard
               key={goal.id}
+              isHidden={index >= shown}
               goal={goal}
               workspaceId={workspaceId}
               isPersonal={isPersonal}
@@ -143,6 +149,15 @@ export function WorkspaceGoalsSection({
               ideas={ideas}
             />
           ))}
+          {visibleGoals.length > shown && (
+            <button
+              type="button"
+              onClick={() => setShowsAll(true)}
+              className="min-h-11 w-full px-3 text-xs font-semibold text-muted transition hover:bg-slate-50 hover:text-ink"
+            >
+              Show all {visibleGoals.length} goals
+            </button>
+          )}
         </div>
       )}
     </div>

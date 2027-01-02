@@ -1,6 +1,6 @@
 import { Fragment, ReactNode, useEffect, useState } from 'react'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
-import type { TaskDragProps } from '@/components/tasks/TaskCardShell'
+import type { TaskDragProps } from '@/components/tasks/TaskRow'
 import type { TaskMoveOption } from '@/components/tasks/TaskMoveSelect'
 
 // A card is a few dozen elements with its own timers and menus: a list of a
@@ -84,7 +84,7 @@ export function TaskTree<T extends TaskTreeNode>({
     }
 
   return (
-    <div className="space-y-3">
+    <div className="divide-y divide-line/70 overflow-clip rounded-xl border border-line bg-panel">
       {rootTasks.slice(0, shown).map((task, index) => {
         const subtasks = tasks.filter(t => t.parentTaskId === task.id)
         const moveOptions = moveOptionsFor(task)
@@ -105,7 +105,7 @@ export function TaskTree<T extends TaskTreeNode>({
         <button
           type="button"
           onClick={() => setShown(count => count + SHOWN_AT_ONCE)}
-          className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-xs font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
+          className="min-h-11 w-full px-3 text-xs font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
         >
           Show {Math.min(hidden, SHOWN_AT_ONCE)} more of {hidden} not shown
         </button>

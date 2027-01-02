@@ -69,7 +69,7 @@ export function FileList({
             <span className="block truncate text-xs font-semibold text-ink hover:underline">
               {file.fileName}
             </span>
-            <span className="block truncate text-[11px] text-muted">
+            <span className="block truncate text-detail text-muted">
               {resourceTypeLabel(file.fileName, file.fileType)} ·{' '}
               {file.externalUrl
                 ? 'Google Drive'
@@ -179,7 +179,7 @@ export function ProjectFiles({
         </div>
       )}
       {files.length === 0 ? (
-        <p className="px-5 py-6 text-center text-[11px] leading-5 text-muted">
+        <p className="px-5 py-6 text-center text-detail leading-5 text-muted">
           No files yet.
         </p>
       ) : (
@@ -194,7 +194,7 @@ export function ProjectFiles({
         />
       )}
       {seenByClients && (
-        <p className="border-t border-line/70 px-5 py-3 text-[11px] leading-4 text-muted">
+        <p className="border-t border-line/70 px-5 py-3 text-detail leading-4 text-muted">
           Clients who may see files see these.
         </p>
       )}

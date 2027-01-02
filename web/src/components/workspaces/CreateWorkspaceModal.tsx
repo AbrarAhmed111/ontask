@@ -52,11 +52,7 @@ export function CreateWorkspaceModal({
   }
 
   return (
-    <Modal
-      eyebrow="Shared Workspaces"
-      title="Create a workspace"
-      onClose={onClose}
-    >
+    <Modal title="Create a workspace" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <label className="block text-xs font-semibold text-muted">

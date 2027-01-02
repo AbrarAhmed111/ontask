@@ -26,9 +26,7 @@ import type { WorkspaceEvent, WorkspaceMember } from '@/types/workspace'
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[112px_minmax(0,1fr)] gap-3 py-2.5">
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-        {label}
-      </dt>
+      <dt className="text-xs font-semibold text-muted">{label}</dt>
       <dd className="min-w-0 break-words text-xs font-semibold text-ink">
         {children}
       </dd>
@@ -58,7 +56,7 @@ function OverviewControl({ control }: { control: EventOverviewControl }) {
           <Star size={13} className="text-[var(--ws-accent,#375b4b)]" />
           {featured ? 'Shown on the Overview' : 'Overview'}
         </p>
-        <p className="mt-0.5 text-[11px] leading-4 text-muted">
+        <p className="mt-0.5 text-detail leading-4 text-muted">
           {cardOff
             ? 'The Overview’s event card is turned off in Settings.'
             : featured
@@ -135,7 +133,7 @@ export function EventDetail({
         <Row label="Timezone">
           {event.timezone}
           {showOwnTime && next && (
-            <span className="block text-[11px] font-medium text-muted">
+            <span className="block text-detail font-medium text-muted">
               {formatEventClock(next, own)} your time
             </span>
           )}
@@ -177,9 +175,7 @@ export function EventDetail({
 
       {event.description && (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-            Description
-          </p>
+          <p className="text-xs font-semibold text-muted">Description</p>
           <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-ink">
             {event.description}
           </p>

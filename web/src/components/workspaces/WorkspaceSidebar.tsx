@@ -32,7 +32,7 @@ export function WorkspaceSidebar({
     // the live comments, so a click on either closes the menu.
     <aside
       data-open={String(open)}
-      className={`sidebar sticky top-20 hidden h-[calc(100vh-5rem)] shrink-0 transition-[width] duration-200 motion-reduce:transition-none sm:block ${
+      className={`sidebar sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 transition-[width] duration-200 motion-reduce:transition-none sm:block ${
         mode === 'expanded' ? 'w-56' : 'w-[68px]'
       } ${menuOpen ? 'z-50' : 'z-20'}`}
     >

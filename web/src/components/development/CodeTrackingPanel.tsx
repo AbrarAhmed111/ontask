@@ -52,7 +52,7 @@ function BranchRow({
   return (
     <div className="flex items-center gap-2 rounded-lg border border-line bg-surface/70 px-2.5 py-2">
       <GitBranch size={13} className="shrink-0 text-muted" />
-      <code className="min-w-0 flex-1 select-all truncate font-mono text-[11px] font-semibold text-ink">
+      <code className="min-w-0 flex-1 select-all truncate font-mono text-detail font-semibold text-ink">
         {name}
       </code>
       {copy && <CopyButton value={name} />}
@@ -65,7 +65,7 @@ function BranchRow({
 // the user only needs to know what to do.
 function HowTrackingWorks() {
   return (
-    <div className="origin-top rounded-lg bg-[var(--ws-accent-soft,#e9f0ec)] px-3 py-2.5 text-[11px] leading-5 text-ink animate-[dropdownIn_150ms_ease-out]">
+    <div className="origin-top rounded-lg bg-[var(--ws-accent-soft,#e9f0ec)] px-3 py-2.5 text-detail leading-5 text-ink animate-[dropdownIn_150ms_ease-out]">
       <p className="font-bold">Track your code automatically</p>
       <ol className="mt-1 list-decimal space-y-0.5 pl-4">
         <li>Copy the branch name.</li>
@@ -133,9 +133,7 @@ export function CodeTrackingPanel({
   return (
     <section aria-label="Code tracking" className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
-          Code tracking
-        </h3>
+        <h3 className="text-xs font-semibold text-muted">Code tracking</h3>
         <button
           type="button"
           onClick={() => setExplaining(open => !open)}
@@ -151,7 +149,7 @@ export function CodeTrackingPanel({
       {attention && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-lg border border-coral/25 bg-coral/5 px-3 py-2.5 text-[11px] leading-5"
+          className="flex items-start gap-2 rounded-lg border border-coral/25 bg-coral/5 px-3 py-2.5 text-detail leading-5"
         >
           <AlertTriangle
             size={13}
@@ -172,7 +170,7 @@ export function CodeTrackingPanel({
           <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
             <Circle size={12} className="text-muted" /> Branch not detected
           </p>
-          <p className="text-[11px] leading-5 text-muted">
+          <p className="text-detail leading-5 text-muted">
             {repository ? (
               <>
                 Create this branch in{' '}
@@ -184,7 +182,7 @@ export function CodeTrackingPanel({
           </p>
           <BranchRow name={development.branchName} href={null} copy />
           {offerRename && (
-            <p className="text-[11px] leading-5 text-muted">
+            <p className="text-detail leading-5 text-muted">
               The assignee or title changed.{' '}
               <button
                 type="button"
@@ -198,11 +196,11 @@ export function CodeTrackingPanel({
           )}
           {!finished &&
             (tracking ? (
-              <p className="text-[11px] italic text-muted">
+              <p className="text-detail italic text-muted">
                 Waiting for your branch…
               </p>
             ) : (
-              <p className="text-[11px] leading-5 text-muted">
+              <p className="text-detail leading-5 text-muted">
                 GitHub isn&apos;t connected to this workspace yet, so the branch
                 can&apos;t be tracked. The Owner or an Admin can connect a
                 repository in Settings.
@@ -230,11 +228,9 @@ export function CodeTrackingPanel({
 
       {(detected || pr) && (
         <div className="space-y-1.5">
-          <p className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
-            Pull Request
-          </p>
+          <p className="text-xs font-semibold text-muted">Pull Request</p>
           {!pr ? (
-            <p className="text-[11px] text-muted">
+            <p className="text-detail text-muted">
               — Not created yet. Open one from your branch when the work is
               ready for review.
             </p>
@@ -250,7 +246,7 @@ export function CodeTrackingPanel({
               ) : (
                 <GitPullRequest size={13} className="shrink-0 text-sky-600" />
               )}
-              <p className="min-w-0 flex-1 truncate text-[11px] font-semibold text-ink">
+              <p className="min-w-0 flex-1 truncate text-detail font-semibold text-ink">
                 #{pr.number}
                 {pr.title ? ` — ${pr.title}` : ''}
               </p>
@@ -259,24 +255,24 @@ export function CodeTrackingPanel({
           )}
 
           {development.prState === 'open' && (
-            <p className="flex items-center gap-1.5 text-[11px] font-bold text-sky-700">
+            <p className="flex items-center gap-1.5 text-detail font-bold text-sky-700">
               <CircleDot size={12} /> In Review
             </p>
           )}
           {development.prState === 'closed' && !finished && !attention && (
-            <p className="text-[11px] leading-5 text-muted">
+            <p className="text-detail leading-5 text-muted">
               This Pull Request was closed without merging. Open a new Pull
               Request from the same branch when it&apos;s ready.
             </p>
           )}
           {development.prState === 'merged' &&
             (finished ? (
-              <p className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+              <p className="flex items-center gap-1.5 text-detail font-bold text-emerald-700">
                 <CheckCircle2 size={12} /> Completed — Pull Request #
                 {pr?.number} was merged.
               </p>
             ) : (
-              <p className="text-[11px] leading-5 text-muted">
+              <p className="text-detail leading-5 text-muted">
                 <span className="font-bold text-ink">
                   Pull Request #{pr?.number} was merged.
                 </span>{' '}
@@ -289,7 +285,7 @@ export function CodeTrackingPanel({
       )}
 
       {finished && development.prState !== 'merged' && (
-        <p className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+        <p className="flex items-center gap-1.5 text-detail font-bold text-emerald-700">
           <CheckCircle2 size={12} />{' '}
           {task.status === 'skipped' ? 'Skipped' : 'Completed'}
         </p>

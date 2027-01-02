@@ -28,9 +28,7 @@ function CountdownUnit({ value, unit }: { value: number; unit: string }) {
       <p className="font-mono text-lg font-bold leading-none tabular-nums text-ink">
         {pad2(value)}
       </p>
-      <p className="mt-1 text-tiny font-bold uppercase tracking-[0.12em] text-muted">
-        {unit}
-      </p>
+      <p className="mt-1 text-xs font-semibold text-muted">{unit}</p>
     </div>
   )
 }
@@ -76,9 +74,7 @@ export function UpcomingEventView({
         <div className="flex items-center gap-2.5">
           <CalendarClock size={16} className="text-sage" />
           <div>
-            <p className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
-              Upcoming event
-            </p>
+            <p className="text-xs font-semibold text-muted">Upcoming event</p>
             <p className="text-xs text-muted">{emptyMessage}</p>
           </div>
         </div>
@@ -103,7 +99,7 @@ export function UpcomingEventView({
     >
       <div className="min-w-0">
         <p
-          className={`flex items-center gap-1.5 text-tiny font-bold uppercase tracking-[0.14em] ${live ? 'text-coral' : 'text-muted'}`}
+          className={`flex items-center gap-1.5 text-xs font-semibold ${live ? 'text-coral' : 'text-muted'}`}
         >
           {live ? (
             <>
@@ -129,9 +125,7 @@ export function UpcomingEventView({
       <div className="flex flex-wrap items-center gap-3">
         {!live && showCountdown && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
-              Starts in
-            </span>
+            <span className="text-xs font-semibold text-muted">Starts in</span>
             <Countdown msRemaining={startsAt - now} />
           </div>
         )}

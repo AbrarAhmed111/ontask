@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { personName } from '@/components/planning/PeopleOnTask'
 import { TaskChain } from '@/components/planning/TaskChain'
 import { TaskDetailsModal } from '@/components/planning/TaskDetailsModal'
+import { TaskTitleField } from '@/components/tasks/TaskFields'
 import { useTaskEditor } from '@/components/planning/useTaskEditor'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
@@ -33,8 +34,6 @@ const isOver = (task: WorkspaceTask) =>
 export function useTaskDetails(
   board: ReturnType<typeof useBoardTasks>,
   goals: Goal[],
-  // Whether a link to a task opens it here.
-  { opensLinked = true } = {},
 ) {
   const { workspace, user, members, can, isPersonal } = useWorkspaceDetail()
   const { tasks, byId, waitingOn } = board
@@ -123,11 +122,11 @@ export function useTaskDetails(
   const focus = useAnyTaskFocus()
   const handledFocus = useRef<typeof focus>(null)
   useEffect(() => {
-    if (!opensLinked || !focus || handledFocus.current === focus) return
+    if (!focus || handledFocus.current === focus) return
     if (!byId.has(focus.id)) return
     handledFocus.current = focus
     setOpenId(focus.id)
-  }, [opensLinked, focus, byId])
+  }, [focus, byId])
 
   const { dependencies } = board
   const today = workspaceToday(
@@ -145,6 +144,18 @@ export function useTaskDetails(
       const task = byId.get(id)
       return task ? [task] : []
     })
+
+  const orderOfWork = openTask &&
+    chain &&
+    chain.before.length + chain.after.length > 0 && (
+      <TaskChain
+        task={openTask}
+        before={tasksOf(chain.before)}
+        after={tasksOf(chain.after)}
+        delays={delays}
+        onOpen={setOpenId}
+      />
+    )
 
   const dialogs = (
     <>
@@ -175,20 +186,18 @@ export function useTaskDetails(
           }
           onOpenTask={setOpenId}
           onClose={() => setOpenId(null)}
-          chain={
-            chain && (
-              <TaskChain
-                task={openTask}
-                before={tasksOf(chain.before)}
-                after={tasksOf(chain.after)}
-                delays={delays}
-                onOpen={setOpenId}
+          orderOfWork={orderOfWork}
+          heading={
+            canEditTask(openTask, userId, can) ? (
+              <TaskTitleField
+                name={openTask.name}
+                onSave={name => board.updateTask(openTask.id, { name })}
               />
-            )
+            ) : undefined
           }
         >
           <WorkspaceTaskCard
-            asSheet={isPhone}
+            inPanel
             task={openTask}
             workedSeconds={Math.round(board.getLiveSeconds(openTask))}
             members={members}
@@ -202,12 +211,14 @@ export function useTaskDetails(
               showSuccessToast(`${openTask.name} reopened.`)
             }}
             onEdit={() => editor.openEdit(openTask)}
+            onUpdate={update => board.updateTask(openTask.id, update)}
             onDelete={() => {
               board.deleteTask(openTask.id)
               setOpenId(null)
             }}
             onReassign={userIds => board.reassignTask(openTask.id, userIds)}
             blockedBy={waitingOn(openTask.id)}
+            orderOfWork={orderOfWork}
           />
         </TaskDetailsModal>
       )}

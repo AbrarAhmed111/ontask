@@ -30,7 +30,7 @@ function describeBlockerUpdate(metadata: Record<string, unknown>): string {
   return parts.length > 0 ? ` (${parts.join('; ')})` : ''
 }
 
-function describeEvent(event: ActivityEvent, actorName: string): string {
+export function describeEvent(event: ActivityEvent, actorName: string): string {
   const title = (event.metadata.title as string) || 'a task'
   const parentTitle = event.metadata.parent_title as string | undefined
   const under = parentTitle ? ` under "${parentTitle}"` : ''

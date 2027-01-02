@@ -15,6 +15,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
@@ -85,7 +86,7 @@ function ProjectCard({
         </p>
       )}
       <div className="mt-auto pt-5">
-        <div className="mb-2 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+        <div className="mb-2 flex items-baseline justify-between gap-2 text-detail text-muted">
           <span>
             {sum.total === 0
               ? 'No tasks yet'
@@ -126,7 +127,7 @@ function ProjectCard({
           {project.dueOn && (
             <span
               title={formatDay(project.dueOn)}
-              className={`shrink-0 text-[11px] font-semibold ${deadline?.late ? 'text-coral' : 'text-muted'}`}
+              className={`shrink-0 text-detail font-semibold ${deadline?.late ? 'text-coral' : 'text-muted'}`}
             >
               {deadline?.text ?? formatDay(project.dueOn)}
             </span>
@@ -178,29 +179,22 @@ export function ProjectsPageClient() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="phone-title text-xl font-extrabold tracking-tight text-ink">
-            Projects
-          </h1>
-          <p className="mt-1 text-xs text-muted">
-            Goals that belong together, with their people, clients and updates.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <SegmentedControl
-            label="Which projects"
-            options={SHOWN}
-            value={shown}
-            onChange={setShown}
-          />
-          {mayCreate && (
-            <Button onClick={() => setCreating(true)}>
-              <CirclePlus size={15} /> New project
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Projects"
+        description="Goals that belong together, with their people, clients and updates."
+      >
+        <SegmentedControl
+          label="Which projects"
+          options={SHOWN}
+          value={shown}
+          onChange={setShown}
+        />
+        {mayCreate && (
+          <Button onClick={() => setCreating(true)}>
+            <CirclePlus size={15} /> New project
+          </Button>
+        )}
+      </PageHeader>
 
       {list.error && <ErrorBanner className="mb-4">{list.error}</ErrorBanner>}
 

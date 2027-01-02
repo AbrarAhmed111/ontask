@@ -25,17 +25,11 @@ const HIGHLIGHTS = [
 // any way — the button, the X, Escape, clicking outside — just dismisses it.
 export function PersonalWelcomeModal({ onClose }: { onClose: () => void }) {
   return (
-    <Modal
-      eyebrow="Welcome"
-      title="Welcome to your Personal Workspace"
-      onClose={onClose}
-    >
+    <Modal title="Welcome to your Personal Workspace" onClose={onClose}>
       <p className="text-xs leading-5 text-muted">
         Your private space to plan, work, and track your progress.
       </p>
-      <p className="mb-3 mt-5 text-tiny font-semibold uppercase tracking-[0.14em] text-muted">
-        You can
-      </p>
+      <p className="mb-3 mt-5 text-xs font-semibold text-muted">You can</p>
       <ul className="space-y-2.5">
         {HIGHLIGHTS.map(({ icon: Icon, text }) => (
           <li key={text} className="flex items-center gap-3 text-xs text-ink">

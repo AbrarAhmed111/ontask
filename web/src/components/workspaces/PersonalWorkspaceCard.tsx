@@ -81,7 +81,7 @@ export function PersonalWorkspaceCard({
             <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-white/80">
               <Lock size={12} className="shrink-0" /> Private &bull; Only you
             </p>
-            <p className="mt-2 text-[11px] leading-5 text-white/65">
+            <p className="mt-2 text-detail leading-5 text-white/65">
               Goals &middot; Tasks &middot; Time &middot; Progress &middot; AI
               Reports
             </p>

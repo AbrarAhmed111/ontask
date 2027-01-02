@@ -209,7 +209,7 @@ export function DevelopmentBoard({
               className="rounded-2xl border border-line/70 bg-surface/40 p-3"
               {...tourAnchor(STAGE_ANCHORS[stage])}
             >
-              <h3 className="mb-2.5 flex items-center gap-2 px-1 text-[11px] font-bold text-ink">
+              <h3 className="mb-2.5 flex items-center gap-2 px-1 text-detail font-bold text-ink">
                 <StageDot stage={stage} />
                 {STAGE_LABELS[stage]}
                 <span className="ml-auto font-mono text-tiny text-muted">

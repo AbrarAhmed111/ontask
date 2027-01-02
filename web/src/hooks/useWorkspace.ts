@@ -11,6 +11,7 @@ import type {
   WorkspaceRole,
 } from '@/types/workspace'
 import { ACCESS_LOST, accessErrorMessage } from '@/lib/access'
+import { saveMyPhoto } from '@/lib/auth/myPhoto'
 import { saveMyName } from '@/lib/auth/myName'
 import { forgetPages } from '@/lib/offline/lastUser'
 import { useAppDispatch } from '@/lib/redux/hooks'
@@ -529,6 +530,21 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     return result
   }
 
+  const updateMyPhoto = async (file: File | null) => {
+    if (!userId) return { success: false as const, error: 'Not signed in.' }
+    const result = await saveMyPhoto(userId, file)
+    if (result.success)
+      setDetail(current => ({
+        ...current,
+        members: current.members.map(member =>
+          member.userId === userId
+            ? { ...member, avatarUrl: result.avatarUrl }
+            : member,
+        ),
+      }))
+    return result
+  }
+
   const teamAccess = useTeamAccess({ workspace, setDetail })
 
   return {
@@ -543,6 +559,7 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
     updateMemberAvailability,
     updateJobTitle,
     updateMyName,
+    updateMyPhoto,
     ...teamAccess,
   }
 }

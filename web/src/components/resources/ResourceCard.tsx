@@ -76,7 +76,7 @@ export function ResourceCard({
           >
             {resource.fileName}
           </p>
-          <p className="mt-0.5 truncate text-[11px] font-medium text-muted">
+          <p className="mt-0.5 truncate text-detail font-medium text-muted">
             {resourceTypeLabel(resource.fileName, resource.fileType)} ·{' '}
             {inDrive ? 'Google Drive' : formatFileSize(resource.fileSize)}
           </p>
@@ -101,7 +101,7 @@ export function ResourceCard({
             }
             disabled={busy !== null}
             onClick={() => void open('preview')}
-            className={`${ACTION_BASE} ${ACTION_ACCENT} min-w-0 flex-1 gap-1 px-2 text-[11px] font-semibold`}
+            className={`${ACTION_BASE} ${ACTION_ACCENT} min-w-0 flex-1 gap-1 px-2 text-detail font-semibold`}
           >
             {busy === 'preview' ? (
               <Loader2 size={12} className="shrink-0 animate-spin" />

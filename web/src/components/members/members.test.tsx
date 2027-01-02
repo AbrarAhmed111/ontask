@@ -141,6 +141,11 @@ describe('the Members page', () => {
         {...props}
       />,
     )
+  // What is not on a member's line opens below it.
+  const openAll = async (view: ReturnType<typeof page>) => {
+    for (const { userId } of everyone) await view.press(`Details of ${userId}`)
+    return view
+  }
   const managed = (view: ReturnType<typeof page>) =>
     everyone.map(m => m.userId).filter(id => view.has(`Manage ${id}`))
   const correctable = (view: ReturnType<typeof page>) =>
@@ -154,8 +159,10 @@ describe('the Members page', () => {
     [sam, [], ['Sam']],
   ] as const)(
     'gives $userId the people they may change',
-    (viewer, manages, corrects) => {
+    async (viewer, manages, corrects) => {
       const view = page(viewer)
+      expect(correctable(view)).toEqual([])
+      await openAll(view)
       expect(managed(view)).toEqual(manages)
       expect(correctable(view)).toEqual(corrects)
     },
@@ -169,12 +176,11 @@ describe('the Members page', () => {
     expect(page(sam, { role: null }).has('Leave')).toBe(false)
   })
 
-  it('shows exceptions to those above and to the person', () => {
-    expect(page(olive).page()).toContain('2 exceptions')
-    expect(page(iqra).page()).toContain('2 exceptions')
-    expect(page(sam).page()).toContain('2 exceptions')
+  it('shows exceptions to those above and to the person', async () => {
+    for (const viewer of [olive, iqra, sam])
+      expect((await openAll(page(viewer))).page()).toContain('2 exceptions')
     const other = person('Zoe', 'member')
-    expect(page(other).page()).not.toContain('exception')
+    expect((await openAll(page(other))).page()).not.toContain('exception')
   })
 
   it('opens Access and Remove from the menu', async () => {
@@ -205,8 +211,9 @@ describe('the Members page', () => {
   it('saves a job title, and keeps what was typed when that fails', async () => {
     const onSaveJobTitle = vi.fn(async () => ({ success: false }))
     const view = page(sam, { onSaveJobTitle })
-    expect(view.page()).toContain('Add your job title')
     expect(view.page()).toContain('Product Lead')
+    await view.press('Details of Sam')
+    expect(view.page()).toContain('Add your job title')
     await view.press('Change your job title')
     const input = () => view.root.findByType('input')
     expect(input().props.maxLength).toBe(60)

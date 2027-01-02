@@ -83,7 +83,7 @@ export function StatusMenu() {
           setSound(chatSoundEnabled())
           setOpen(true)
         }}
-        className="flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] text-muted transition hover:bg-slate-100 hover:text-ink"
+        className="flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-detail text-muted transition hover:bg-slate-100 hover:text-ink"
       >
         <PresenceDot state={shown} />
         <span className="truncate">

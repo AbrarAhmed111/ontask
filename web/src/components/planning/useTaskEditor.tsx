@@ -138,33 +138,41 @@ export function useTaskEditor({
   const dialog =
     mode === 'add' ? (
       <Modal
-        eyebrow="New task"
         title="Add a task"
         onClose={close}
         fill
         phoneSubmit={{ label: 'Add', formId: FORM_ID }}
       >
-        {goals.length > 0 && (
-          <div className="mb-4 shrink-0 text-xs font-semibold text-muted">
-            Goal <span className="font-normal text-muted/80">(optional)</span>
-            <SelectMenu
-              label="Goal"
-              value={goalId}
-              options={[
-                { value: '', label: 'No Goal' },
-                ...goals.map(goal => ({ value: goal.id, label: goal.name })),
-              ]}
-              onChange={setGoalId}
-              className="mt-2"
-            />
-          </div>
-        )}
-        <WorkspaceTaskForm {...shared} submitLabel="Add task" onSubmit={add} />
+        <WorkspaceTaskForm
+          {...shared}
+          submitLabel="Add task"
+          onSubmit={add}
+          goalField={
+            goals.length > 0 && (
+              <div className="text-xs font-semibold text-muted">
+                Goal{' '}
+                <span className="font-normal text-muted/80">(optional)</span>
+                <SelectMenu
+                  label="Goal"
+                  value={goalId}
+                  options={[
+                    { value: '', label: 'No Goal' },
+                    ...goals.map(goal => ({
+                      value: goal.id,
+                      label: goal.name,
+                    })),
+                  ]}
+                  onChange={setGoalId}
+                  className="mt-2"
+                />
+              </div>
+            )
+          }
+        />
       </Modal>
     ) : mode === 'edit' ? (
       <Modal
-        eyebrow="Edit task"
-        title="Refine this task"
+        title="Edit task"
         onClose={close}
         fill
         phoneSubmit={{ label: 'Save', formId: FORM_ID }}

@@ -39,7 +39,7 @@ export function AppearanceControl() {
           <p aria-hidden className="text-xs font-semibold text-ink">
             Appearance
           </p>
-          <p className="mt-1 text-[11px] leading-5 text-muted">
+          <p className="mt-1 text-detail leading-5 text-muted">
             System follows your computer&apos;s setting.
           </p>
         </div>
@@ -49,7 +49,7 @@ export function AppearanceControl() {
             return (
               <label
                 key={value}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-semibold transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-[var(--ws-accent,#375b4b)] ${
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-detail font-semibold transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-[var(--ws-accent,#375b4b)] ${
                   selected
                     ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent shadow-sm'
                     : 'text-muted hover:text-ink'

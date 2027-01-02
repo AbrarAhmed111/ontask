@@ -25,6 +25,7 @@ import { ClearCompletedButton } from '@/components/tasks/ClearCompletedButton'
 import { CompletionModal } from '@/components/tasks/CompletionModal'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
@@ -43,7 +44,7 @@ import { useWorkspaceGoals } from '@/hooks/useWorkspaceGoals'
 import { assignRule, canDeleteTask, canEditTask } from '@/lib/access'
 import { takeTaskDraft } from '@/lib/tasks/draft'
 import { workspaceToday } from '@/lib/dailyUpdates'
-import { workOf } from '@/lib/planning/attention'
+import { workOf, onBoard } from '@/lib/planning/attention'
 import { teamLoad } from '@/lib/planning/teamLoad'
 import { assigneeIdsOf } from '@/lib/tasks/taskForm'
 import {
@@ -144,16 +145,7 @@ function TasksPage() {
   const userId = user?.id
   const details = useTaskDetails(board, goals)
   const { contextOf, move, editor, delays, open } = details
-  const current = useMemo(() => {
-    const closed = new Set(
-      goals.filter(goal => goal.status !== 'active').map(goal => goal.id),
-    )
-    return tasks.filter(
-      task =>
-        task.completedClearedAt == null &&
-        !(task.goalId && closed.has(task.goalId)),
-    )
-  }, [tasks, goals])
+  const current = useMemo(() => onBoard(tasks, goals), [tasks, goals])
   const matching = useMemo(() => {
     const context = {
       userId,
@@ -278,23 +270,24 @@ function TasksPage() {
 
   return (
     <TaskBlockerActionsContext.Provider value={board.blockerActions}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
-          <h2 className="phone-title text-lg font-bold tracking-tight text-ink">
-            Tasks
-          </h2>
+      <PageHeader
+        title="Tasks"
+        tabs={
           <SegmentedControl
             label="View"
             options={views}
             value={view}
             onChange={setView}
           />
-        </div>
+        }
+      >
         {/* On a phone it is among the tabs. */}
-        <Button className="max-sm:hidden" onClick={() => editor.openAdd()}>
-          <CirclePlus size={14} /> Add task
-        </Button>
-      </div>
+        {!isPhone && (
+          <Button title="Add a task (C)" onClick={() => editor.openAdd()}>
+            <CirclePlus size={14} /> Add task
+          </Button>
+        )}
+      </PageHeader>
 
       {loaded && current.length > 0 && (
         <TaskFilterBar

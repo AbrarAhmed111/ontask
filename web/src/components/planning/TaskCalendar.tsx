@@ -56,7 +56,7 @@ const isOver = (task: WorkspaceTask) =>
   task.status === 'completed' || task.status === 'skipped'
 
 const CHIP_CLASS =
-  'flex w-full min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-left text-[11px] font-semibold leading-4'
+  'flex w-full min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-left text-detail font-semibold leading-4'
 
 function taskTone(task: WorkspaceTask, timeZone: string, now: number): string {
   if (isOver(task)) return 'bg-slate-100 text-muted'
@@ -181,7 +181,7 @@ function Day({
       <div className="flex w-14 shrink-0 items-center gap-1.5 sm:w-auto sm:justify-between">
         <span
           aria-current={isToday ? 'date' : undefined}
-          className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-[11px] font-bold tabular-nums ${
+          className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-detail font-bold tabular-nums ${
             isToday
               ? 'bg-[var(--ws-accent,#375b4b)] text-on-accent'
               : outside
@@ -357,7 +357,7 @@ export function TaskCalendar({
           {spanLabel(day, span)}
         </h3>
         {undated > 0 && (
-          <p className="text-[11px] text-muted">
+          <p className="text-detail text-muted">
             {undated} open {undated === 1 ? 'task has' : 'tasks have'} no due
             date
           </p>
@@ -395,7 +395,7 @@ export function TaskCalendar({
             {days.slice(0, 7).map(d => (
               <span
                 key={d}
-                className="px-2 py-2 text-tiny font-bold uppercase tracking-[0.08em] text-muted"
+                className="px-2 py-2 text-xs font-semibold text-muted"
               >
                 {dayName(d)}
               </span>

@@ -250,11 +250,15 @@ export function useProjectTasks(
   workspaceId: string,
   goalIds: string[],
   changed: unknown,
+  // Whether the Goals are known; until then no Goals means nothing yet.
+  isReady: boolean,
 ) {
-  const [tasks, setTasks] = useState<WorkspaceTask[]>([])
+  // Null until they are here.
+  const [tasks, setTasks] = useState<WorkspaceTask[] | null>(null)
   const key = useMemo(() => [...goalIds].sort().join(','), [goalIds])
 
   useEffect(() => {
+    if (!isReady) return
     if (!key) {
       setTasks([])
       return
@@ -294,7 +298,7 @@ export function useProjectTasks(
     return () => {
       cancelled = true
     }
-  }, [workspaceId, key, changed])
+  }, [workspaceId, key, changed, isReady])
 
   return tasks
 }

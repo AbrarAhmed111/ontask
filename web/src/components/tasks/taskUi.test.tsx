@@ -3,7 +3,8 @@ import type { DragEvent } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { act, create } from 'react-test-renderer'
 import { TaskForm } from '@/components/tasks/TaskForm'
-import { TaskCardShell } from '@/components/tasks/TaskCardShell'
+import { TaskPanelBody } from '@/components/tasks/TaskPanelBody'
+import { TaskRow } from '@/components/tasks/TaskRow'
 import { ParentTaskShell } from '@/components/tasks/ParentTaskShell'
 import { TaskTree } from '@/components/tasks/TaskTree'
 import { AssigneePicker } from '@/components/workspaces/AssigneePicker'
@@ -78,9 +79,22 @@ describe('TaskForm', () => {
     expect(html).toContain('Ada Lovelace')
   })
 
+  it('asks for the name first and keeps the rest under "More options"', () => {
+    const html = render({ planning: <i>WHEN</i>, morePlanning: <i>REPEAT</i> })
+    expect(html.indexOf('Task name')).toBeLessThan(html.indexOf('WHEN'))
+    expect(html).toContain('More options')
+    expect(html).not.toContain('REPEAT')
+    expect(render({ morePlanning: <i>REPEAT</i>, isMoreOpen: true })).toContain(
+      'REPEAT',
+    )
+  })
+
   it("defaults to the guest's 'today' wording and accepts workspace wording", () => {
-    expect(render()).toContain('Today&#x27;s target')
-    const workspace = render({ targetLabel: 'Planned time' })
+    expect(render({ isMoreOpen: true })).toContain('Today&#x27;s target')
+    const workspace = render({
+      targetLabel: 'Planned time',
+      isMoreOpen: true,
+    })
     expect(workspace).toContain('Planned time')
     expect(workspace).not.toContain('Today')
   })
@@ -109,7 +123,7 @@ describe('WorkspaceTaskForm', () => {
   it('offers assignment in a shared workspace, with workspace wording', () => {
     const html = render(false)
     expect(html).toContain('Assign to')
-    expect(html).toContain('Planned time')
+    expect(html).toContain('planned time')
   })
 })
 
@@ -154,14 +168,13 @@ describe('AssigneePicker', () => {
   })
 })
 
-describe('TaskCardShell', () => {
-  const render = (props: Partial<Parameters<typeof TaskCardShell>[0]> = {}) =>
+describe('TaskRow', () => {
+  const render = (props: Partial<Parameters<typeof TaskRow>[0]> = {}) =>
     renderToStaticMarkup(
-      <TaskCardShell
+      <TaskRow
         title="Write report"
         tone="idle"
-        statusLabel="Queued"
-        focusLabel="Focused time"
+        onOpen={noop}
         workedSeconds={0}
         plannedMinutes={60}
         onEdit={noop}
@@ -170,49 +183,67 @@ describe('TaskCardShell', () => {
       />,
     )
 
-  it('renders the title, status, and the edit/delete controls', () => {
+  it('is one line: the name, and the edit and delete controls', () => {
     const html = render()
     expect(html).toContain('Write report')
-    expect(html).toContain('Queued')
-    expect(html).toContain('Focused time')
     expect(html).toContain('aria-label="Edit Write report"')
     expect(html).toContain('aria-label="Delete Write report"')
   })
 
-  it('renders the caller-supplied actions and body', () => {
-    const html = render({
-      leading: <span>LEADING</span>,
-      actions: <span>ACTIONS</span>,
-      children: <span>BODY</span>,
-    })
-    expect(html).toContain('LEADING')
-    expect(html).toContain('ACTIONS')
-    expect(html).toContain('BODY')
+  it('shows time only once there is some', () => {
+    expect(render()).not.toContain('Time worked')
+    expect(render({ workedSeconds: 60 })).toContain('Time worked')
+    expect(render({ tone: 'running' })).toContain('Time worked')
   })
 
-  it('is draggable only for a numbered root card that has drag handlers', () => {
+  it('can be finished only by somebody who may', () => {
+    const toggle = { onToggle: noop, toggleLabel: 'Finish Write report' }
+    expect(render(toggle)).toContain('aria-label="Finish Write report"')
+    expect(render()).not.toContain('Finish Write report')
+  })
+
+  it('is draggable only with drag handlers', () => {
     const drag = { onDragStart: noop, onDragOver: noop, onDrop: noop }
-    expect(render({ index: 0, drag })).toContain('draggable="true"')
-    expect(render({ index: 0 })).not.toContain('draggable="true"')
-    expect(render({ drag })).not.toContain('draggable="true"')
-    expect(render({ index: 0, drag })).toContain(
-      'aria-label="Reorder Write report"',
-    )
+    expect(render({ drag })).toContain('draggable="true"')
+    expect(render({ drag })).toContain('aria-label="Reorder Write report"')
+    expect(render()).not.toContain('draggable="true"')
   })
 
-  it('numbers root cards and dots subtasks', () => {
-    expect(render({ index: 2 })).toContain('03')
-    expect(render()).not.toContain('>03<')
-  })
-
-  it('shows a blocked task as blocked without changing its tone', () => {
+  it('shows a blocked task as blocked', () => {
     const html = render({ blocked: true, statusLabel: 'Blocked' })
     expect(html).toContain('Blocked')
     expect(html).toContain('bg-coral/10 text-coral')
   })
+})
+
+describe('TaskPanelBody', () => {
+  const render = (props: Partial<Parameters<typeof TaskPanelBody>[0]> = {}) =>
+    renderToStaticMarkup(
+      <TaskPanelBody
+        title="Write report"
+        tone="idle"
+        blocked={false}
+        statusLabel="To do"
+        focusLabel="Focused time"
+        workedSeconds={0}
+        plannedMinutes={60}
+        {...props}
+      >
+        BODY
+      </TaskPanelBody>,
+    )
+
+  it('shows the state, the time against the plan, and what it is given', () => {
+    const html = render({ mainActions: <i>ACTIONS</i> })
+    for (const text of ['To do', 'Focused time', 'of 1h', 'BODY', 'ACTIONS'])
+      expect(html).toContain(text)
+    // For somebody who may do neither.
+    expect(html).not.toContain('Edit Write report')
+    expect(html).not.toContain('Delete Write report')
+  })
 
   it('shows the optional progress label only when there is one', () => {
-    expect(render()).not.toContain('complete ·')
+    expect(render()).not.toContain('Chapter 3')
     expect(
       render({ progressLabel: 'Chapter 3', progressPercentage: 40 }),
     ).toContain('Chapter 3')
@@ -357,18 +388,16 @@ describe('TaskTree', () => {
   })
 })
 
-describe('TaskCardShell delete', () => {
+describe('Deleting from a row', () => {
   const card = (onDelete: () => void) =>
     create(
-      <TaskCardShell
+      <TaskRow
         title="Write report"
         tone="idle"
-        statusLabel="Ready"
-        focusLabel="Focused"
+        onOpen={() => {}}
         workedSeconds={0}
         onEdit={() => {}}
         onDelete={onDelete}
-        confirmDelete
       />,
     )
   const deleteButton = (tree: ReturnType<typeof create>) =>
@@ -376,8 +405,9 @@ describe('TaskCardShell delete', () => {
       node =>
         node.type === 'button' &&
         typeof node.props['aria-label'] === 'string' &&
-        node.props['aria-label'].includes('Write report') &&
-        node.props['aria-label'] !== 'Edit Write report',
+        /^(Delete|Confirm deleting) Write report$/.test(
+          node.props['aria-label'],
+        ),
     )
 
   it('takes two clicks: the first only arms it', () => {

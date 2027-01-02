@@ -80,7 +80,7 @@ export function PhoneTabBar({
           if (id === section) window.scrollTo({ top: 0, behavior: 'smooth' })
           else onSectionChange(id)
         }}
-        className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-[11px] ${
+        className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-detail ${
           isActive
             ? 'font-bold text-[var(--ws-accent,#375b4b)]'
             : 'font-semibold text-muted'
@@ -91,7 +91,7 @@ export function PhoneTabBar({
           {waiting > 0 && (
             <span
               key={waiting}
-              className="absolute -right-2.5 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-coral px-1 text-[11px] font-bold text-on-accent motion-safe:animate-[badgePop_260ms_ease-out]"
+              className="absolute -right-2.5 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-coral px-1 text-detail font-bold text-on-accent motion-safe:animate-[badgePop_260ms_ease-out]"
             >
               {waiting > 99 ? '99+' : waiting}
             </span>
@@ -160,18 +160,29 @@ export function PhoneBarStart({
   const [open, setOpen] = useState(false)
   const titleGone = useTitleGone()
   const isUnderMore = !phoneTabsOf(isPersonal).includes(section)
+  // One project or the like: back to the list it is in, not past it.
+  const list = usePathname()?.match(/^(\/workspaces\/[^/]+\/projects)\/./)?.[1]
 
   if (isUnderMore)
     return (
       <div className="flex min-w-0 flex-1 items-center sm:hidden">
-        <button
-          type="button"
-          onClick={() => onSectionChange('more')}
-          className="flex h-11 shrink-0 items-center pr-2 text-[17px] text-[var(--ws-accent,#375b4b)]"
-        >
-          <ChevronLeft size={26} /> More
-        </button>
-        {titleGone && (
+        {list ? (
+          <Link
+            href={list}
+            className="flex h-11 shrink-0 items-center pr-2 text-[17px] text-[var(--ws-accent,#375b4b)]"
+          >
+            <ChevronLeft size={26} /> {sectionLabel(section)}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onSectionChange('more')}
+            className="flex h-11 shrink-0 items-center pr-2 text-[17px] text-[var(--ws-accent,#375b4b)]"
+          >
+            <ChevronLeft size={26} /> More
+          </button>
+        )}
+        {titleGone && !list && (
           <span
             aria-hidden
             className="min-w-0 truncate text-[17px] font-bold text-ink animate-[fadeIn_160ms_ease-out]"
@@ -283,7 +294,7 @@ function WorkspaceSwitcher({
             <span className="block text-base font-semibold text-ink">
               Personal
             </span>
-            <span className="block text-[13px] text-muted">Only you</span>
+            <span className="block text-sm text-muted">Only you</span>
           </span>
           {isPersonal && (
             <Check size={20} className="text-[var(--ws-accent,#375b4b)]" />
@@ -317,7 +328,7 @@ function WorkspaceSwitcher({
                   <span className="block truncate text-base font-semibold text-ink">
                     {workspace.name}
                   </span>
-                  <span className="block text-[13px] text-muted">
+                  <span className="block text-sm text-muted">
                     {count} {count === 1 ? 'member' : 'members'}
                   </span>
                 </span>

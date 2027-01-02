@@ -111,13 +111,13 @@ export function FirstSteps({
               {step.done && <Check size={13} />}
             </span>
             {step.done ? (
-              <p className="text-[13px] text-muted">
+              <p className="text-sm text-muted">
                 <span className="sr-only">Done: </span>
                 {step.label}
               </p>
             ) : (
               <Link href={step.href} className="group min-w-0 flex-1">
-                <span className="flex items-center gap-0.5 text-[13px] font-semibold text-ink group-hover:underline">
+                <span className="flex items-center gap-0.5 text-sm font-semibold text-ink group-hover:underline">
                   {step.label} <ChevronRight size={13} aria-hidden />
                 </span>
                 <span className="block text-xs text-muted">{step.hint}</span>

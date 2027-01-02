@@ -32,11 +32,7 @@ export function DeleteWorkspaceModal({
   }
 
   return (
-    <Modal
-      eyebrow="Please confirm"
-      title="Delete this workspace?"
-      onClose={busy ? () => {} : onClose}
-    >
+    <Modal title="Delete this workspace?" onClose={busy ? () => {} : onClose}>
       <form onSubmit={submit} className="space-y-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <div className="flex items-start gap-3 rounded-xl border border-coral/20 bg-coral/5 p-3">

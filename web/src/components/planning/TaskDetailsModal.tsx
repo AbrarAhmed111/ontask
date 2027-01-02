@@ -8,7 +8,6 @@ import { RichTextView } from '@/components/tasks/RichText'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
-import { useIsPhone } from '@/hooks/useIsPhone'
 import {
   BOARD_COLUMNS,
   BoardColumn,
@@ -41,7 +40,7 @@ export function MoveToColumn({
       aria-label="Move to"
       className="flex flex-wrap items-center gap-1.5"
     >
-      <span aria-hidden className="mr-1 text-[11px] font-semibold text-muted">
+      <span aria-hidden className="mr-1 text-detail font-semibold text-muted">
         Move to
       </span>
       {BOARD_COLUMNS.map(column => {
@@ -56,7 +55,7 @@ export function MoveToColumn({
             aria-disabled={refused !== undefined || undefined}
             title={refused}
             onClick={() => onMove(task, column)}
-            className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
+            className={`min-h-8 rounded-full border px-3 text-detail max-sm:min-h-11 font-semibold transition ${
               here
                 ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent,#375b4b)] text-on-accent'
                 : refused !== undefined
@@ -72,8 +71,8 @@ export function MoveToColumn({
   )
 }
 
-// A task opened from the board or the calendar. `children` is its full card,
-// with the timer, notes and blockers; a task made of subtasks has no timer of
+// A task opened from a list, the board or the calendar, beside them. `children`
+// is all there is to it, with the timer, notes and blockers; a task made of subtasks has no timer of
 // its own, so it shows those instead.
 export function TaskDetailsModal({
   task,
@@ -88,7 +87,8 @@ export function TaskDetailsModal({
   onEdit,
   onOpenTask,
   onClose,
-  chain,
+  heading,
+  orderOfWork,
   children,
 }: {
   task: WorkspaceTask
@@ -104,18 +104,20 @@ export function TaskDetailsModal({
   onEdit?: (task: WorkspaceTask) => void
   onOpenTask: (taskId: string) => void
   onClose: () => void
-  // What the task waits for and what waits for it.
-  chain?: ReactNode
+  // The name, where it can be changed.
+  heading?: ReactNode
+  // For a task made of subtasks; `children` has its own.
+  orderOfWork?: ReactNode
   children: ReactNode
 }) {
-  // The card of the task has no title there.
-  const isPhone = useIsPhone()
   return (
     <Modal
       eyebrow={
         [goal?.name, parentName].filter(Boolean).join(' › ') || undefined
       }
-      title={subtasks.length > 0 || isPhone ? task.name : 'Task details'}
+      title={task.name}
+      heading={heading}
+      side
       size="lg"
       onClose={onClose}
     >
@@ -125,13 +127,12 @@ export function TaskDetailsModal({
           {goal && (
             <Link
               href={goal.href}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
+              className="inline-flex items-center gap-1 text-detail font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
             >
               Open the Goal <ArrowUpRight size={12} />
             </Link>
           )}
         </div>
-        {chain}
         {subtasks.length === 0 ? (
           children
         ) : (
@@ -140,7 +141,7 @@ export function TaskDetailsModal({
             {task.description && (
               <RichTextView
                 value={task.description}
-                className="text-xs leading-relaxed text-muted/90"
+                className="text-sm leading-relaxed text-ink/90"
               />
             )}
             <ul className="divide-y divide-line/70 rounded-xl border border-line">
@@ -169,6 +170,7 @@ export function TaskDetailsModal({
                 </li>
               ))}
             </ul>
+            {orderOfWork}
             {onEdit && (
               <div className="flex justify-end">
                 <Button variant="secondary" onClick={() => onEdit(task)}>

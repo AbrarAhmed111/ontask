@@ -93,7 +93,7 @@ export function NeedsAttention({
                 <button
                   type="button"
                   onClick={() => onOpen(task.id)}
-                  className="block max-w-full truncate text-left text-[13px] font-semibold text-ink after:absolute after:inset-0"
+                  className="block max-w-full truncate text-left text-sm font-semibold text-ink after:absolute after:inset-0"
                 >
                   {task.name}
                 </button>

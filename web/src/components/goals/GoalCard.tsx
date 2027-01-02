@@ -3,12 +3,10 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import {
   Archive,
-  CalendarDays,
   ChevronDown,
   ChevronRight,
   CircleCheck,
   CirclePlus,
-  GitBranch,
   RotateCcw,
   Sparkles,
   Target,
@@ -20,6 +18,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Modal } from '@/components/ui/Modal'
+import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { WorkspaceTaskList } from '@/components/workspaces/WorkspaceTaskList'
 import { WorkspaceTaskForm } from '@/components/workspaces/WorkspaceTaskForm'
@@ -83,8 +82,11 @@ export function GoalCard({
   setGoalStatus,
   deleteGoal,
   ideas,
+  isHidden = false,
 }: {
   goal: Goal
+  // Further down than is shown. It stays there: it watches its running tasks.
+  isHidden?: boolean
   workspaceId: string
   // A personal workspace has no assignment step, so its sole member is the
   // implicit assignee of every task's timer.
@@ -367,63 +369,63 @@ export function GoalCard({
         : Target
 
   return (
-    <div
-      id={`goal-${goal.id}`}
-      className="rounded-2xl border border-line bg-panel shadow-sm"
-    >
-      <div className="flex w-full items-start gap-3 px-5 py-4">
+    <div id={`goal-${goal.id}`} hidden={isHidden}>
+      <div className="flex w-full items-center gap-3 pr-4 transition-colors hover:bg-slate-50">
         <button
           type="button"
           onClick={() => setExpanded(open => !open)}
-          className="flex min-w-0 flex-1 items-start gap-3 text-left"
+          aria-expanded={expanded}
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 py-2 pl-3.5 text-left"
         >
           {expanded ? (
-            <ChevronDown size={16} className="mt-0.5 shrink-0 text-muted" />
+            <ChevronDown size={16} className="shrink-0 text-muted" />
           ) : (
-            <ChevronRight size={16} className="mt-0.5 shrink-0 text-muted" />
+            <ChevronRight size={16} className="shrink-0 text-muted" />
           )}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h3 className="min-w-0 truncate text-sm font-bold tracking-tight text-ink">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h3 className="min-w-0 truncate text-sm font-semibold text-ink">
                 {goal.name}
               </h3>
               {(goal.status !== 'active' || hasWorkingTask) && (
                 <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-mono text-tiny uppercase ${STATUS_STYLES[goal.status]}`}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-detail font-semibold ${STATUS_STYLES[goal.status]}`}
                 >
-                  <StatusIcon size={10} /> {STATUS_LABEL[goal.status]}
+                  <StatusIcon size={11} /> {STATUS_LABEL[goal.status]}
                 </span>
               )}
               {matchCount !== null && tasksReady && (
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-tiny font-bold ${matchCount > 0 ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-detail font-semibold ${matchCount > 0 ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]' : 'bg-slate-100 text-muted'}`}
                 >
                   {matchCount} matching
                 </span>
               )}
+              {!expanded && blockedTaskCount > 0 && (
+                <span className="shrink-0 rounded-full bg-coral/10 px-2 py-0.5 text-detail font-semibold text-coral">
+                  {blockedTaskCount} blocked
+                </span>
+              )}
+              {!expanded && goal.targetDate && (
+                <span className="shrink-0 text-detail text-muted">
+                  Target{' '}
+                  {new Date(goal.targetDate).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </span>
+              )}
             </div>
-            {!expanded && goal.description && (
-              <p className="mt-1 line-clamp-1 text-xs text-muted">
-                {goal.description}
-              </p>
-            )}
-            {!expanded && development?.enabled && goal.repository && (
-              <p className="mt-1 flex items-center gap-1.5 text-tiny font-semibold text-muted">
-                <GitBranch size={11} />
-                {goal.repository.fullName}
-              </p>
-            )}
-            {!expanded && goal.targetDate && (
-              <p className="mt-1 flex items-center gap-1.5 text-tiny font-semibold text-muted">
-                <CalendarDays size={11} />
-                Target{' '}
-                {new Date(goal.targetDate).toLocaleDateString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </p>
-            )}
           </div>
+          {!expanded && tasksReady && (
+            <span className="flex w-40 shrink-0 items-center gap-2.5 max-sm:w-20">
+              <ProgressBar value={progress} className="h-1.5 flex-1" />
+              <span className="w-10 text-right text-detail tabular-nums text-muted">
+                <span className="sr-only">Done: </span>
+                {completedTasks}/{totalTasks}
+              </span>
+            </span>
+          )}
         </button>
 
         {goal.status === 'archived' && canDeleteGoal && !expanded && (
@@ -498,8 +500,8 @@ export function GoalCard({
             </div>
             {!tasksReady ? (
               <div className="space-y-3">
-                <Skeleton className="h-20 rounded-2xl" />
-                <Skeleton className="h-20 rounded-2xl" />
+                <Skeleton className="h-12 rounded-xl" />
+                <Skeleton className="h-12 rounded-xl" />
               </div>
             ) : visibleTasks.length === 0 ? (
               <EmptyState size="sm">
@@ -536,6 +538,7 @@ export function GoalCard({
                   onFinish={handleFinishTask}
                   onReopen={handleReopenTask}
                   onEdit={openEditTask}
+                  onUpdate={updateTask}
                   onDelete={handleDeleteTask}
                   onReassign={reassignTask}
                   onReorder={
@@ -556,7 +559,6 @@ export function GoalCard({
 
       {taskModal === 'add' && (
         <Modal
-          eyebrow={pendingParentId ? 'New subtask' : 'New task'}
           title={pendingParentId ? 'Add a subtask' : 'Add a task'}
           onClose={closeTaskModal}
           fill
@@ -577,12 +579,7 @@ export function GoalCard({
         </Modal>
       )}
       {taskModal === 'edit' && (
-        <Modal
-          eyebrow="Edit task"
-          title="Refine this task"
-          onClose={closeTaskModal}
-          fill
-        >
+        <Modal title="Edit task" onClose={closeTaskModal} fill>
           {edit.remoteChanged && (
             <TaskEditConflictBanner
               onLoadTheirVersion={reloadTheirVersion}
@@ -628,11 +625,7 @@ export function GoalCard({
         />
       )}
       {editingGoal && (
-        <Modal
-          eyebrow="Edit goal"
-          title="Refine this goal"
-          onClose={() => setEditingGoal(false)}
-        >
+        <Modal title="Refine this goal" onClose={() => setEditingGoal(false)}>
           <GoalForm
             values={goalForm}
             setValues={setGoalForm}

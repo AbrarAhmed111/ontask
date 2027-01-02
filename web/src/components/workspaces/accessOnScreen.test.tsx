@@ -113,6 +113,7 @@ describe('a task card', () => {
       within(
         allowed,
         <WorkspaceTaskCard
+          inPanel
           task={shown}
           workedSeconds={0}
           members={members}

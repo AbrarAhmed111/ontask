@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
+import { CirclePlus } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { DailyTodo } from '@/components/daily-todo/DailyTodo'
@@ -19,6 +20,8 @@ import { WorkspaceTaskForm } from '@/components/workspaces/WorkspaceTaskForm'
 import { CompletionModal } from '@/components/tasks/CompletionModal'
 import { NewGoalModal } from '@/components/goals/NewGoalModal'
 import { ResourcesModal } from '@/components/resources/ResourcesModal'
+import { Button } from '@/components/ui/Button'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { Modal } from '@/components/ui/Modal'
 import { TourLayer } from '@/components/tour/TourLayer'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
@@ -282,10 +285,13 @@ export function WorkspaceOverviewClient() {
 
   return (
     <DevelopmentDataProvider>
-      {/* Outside the list, whose spacing would count it on a desktop too. */}
-      <h1 className="phone-title mb-4 text-ink sm:hidden">
-        {isPersonal ? 'Overview' : 'Home'}
-      </h1>
+      <PageHeader title={isPhone && !isPersonal ? 'Home' : 'Overview'}>
+        {!isPhone && (
+          <Button title="Add a task (C)" onClick={openAddTask}>
+            <CirclePlus size={14} /> Add task
+          </Button>
+        )}
+      </PageHeader>
       <div className="space-y-8 max-sm:space-y-7">
         {isPersonal && (
           <DailyTodo
@@ -320,6 +326,7 @@ export function WorkspaceOverviewClient() {
               onFinish={handleFinishTask}
               onReopen={handleReopenTask}
               onEdit={openEditTask}
+              onUpdate={updateTask}
               onDelete={handleDeleteTask}
               // Clearing covers every finished task, so not while some are hidden,
               // and not for somebody who may only change their own. The same goes
@@ -396,12 +403,7 @@ export function WorkspaceOverviewClient() {
 
         {todoTask.dialog}
         {taskModal === 'add' && (
-          <Modal
-            eyebrow="New task"
-            title="Add a task"
-            onClose={closeTaskModal}
-            fill
-          >
+          <Modal title="Add a task" onClose={closeTaskModal} fill>
             <WorkspaceTaskForm
               values={taskForm}
               setValues={setTaskForm}
@@ -417,12 +419,7 @@ export function WorkspaceOverviewClient() {
           </Modal>
         )}
         {taskModal === 'edit' && (
-          <Modal
-            eyebrow="Edit task"
-            title="Refine this task"
-            onClose={closeTaskModal}
-            fill
-          >
+          <Modal title="Edit task" onClose={closeTaskModal} fill>
             {edit.remoteChanged && (
               <TaskEditConflictBanner
                 onLoadTheirVersion={reloadTheirVersion}

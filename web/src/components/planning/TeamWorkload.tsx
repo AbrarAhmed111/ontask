@@ -75,7 +75,7 @@ export function TeamWorkload({
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-                    <span className="min-w-28 text-[13px] font-semibold text-ink">
+                    <span className="min-w-28 text-sm font-semibold text-ink">
                       {name}
                     </span>
                     {load.tasks.length === 0 ? (

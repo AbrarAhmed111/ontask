@@ -7,6 +7,7 @@ import { MyTaskRow, WorkspaceName } from '@/components/planning/MyTaskRow'
 import { useMyTasks } from '@/components/planning/useMyTasks'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { TaskFilterBar } from '@/components/workspaces/TaskFilterBar'
@@ -157,21 +158,22 @@ function MyWorkLists({ mine }: { mine: ReturnType<typeof useMyTasks> }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h2 className="phone-title text-lg font-bold tracking-tight text-ink">
-            All my tasks
-          </h2>
-          <DayTabs current="my-work" />
-          <SegmentedControl
-            label="Group by"
-            options={GROUPINGS}
-            value={by}
-            onChange={setBy}
-          />
-        </div>
+      <PageHeader
+        title="All my tasks"
+        tabs={
+          <>
+            <DayTabs current="my-work" />
+            <SegmentedControl
+              label="Group by"
+              options={GROUPINGS}
+              value={by}
+              onChange={setBy}
+            />
+          </>
+        }
+      >
         {mine.available && addButton}
-      </div>
+      </PageHeader>
       {mine.available && mine.ready && items.length > 0 && (
         <TaskFilterBar
           members={[]}

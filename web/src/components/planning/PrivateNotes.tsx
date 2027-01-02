@@ -21,7 +21,7 @@ export function PrivateNotes({ userId }: { userId: string | undefined }) {
         <Lock size={12} aria-hidden className="text-muted" />
       </h3>
       {error && (
-        <p role="alert" className="mb-2 text-[11px] text-coral">
+        <p role="alert" className="mb-2 text-detail text-coral">
           {error}
         </p>
       )}

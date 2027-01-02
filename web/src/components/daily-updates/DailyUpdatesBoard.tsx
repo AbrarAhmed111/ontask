@@ -1,8 +1,10 @@
 import { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react'
 import { DailyUpdateCard } from '@/components/daily-updates/DailyUpdateCard'
+import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { MemberDay, formatDay, summarizeDay } from '@/lib/dailyUpdates'
 import type { WorkspaceMember } from '@/types/workspace'
@@ -29,47 +31,34 @@ function BoardHeader({
   onToday: () => void
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="phone-title flex items-center gap-2 text-2xl font-bold text-ink">
-          <ClipboardList className="h-6 w-6 text-[var(--ws-accent,#375b4b)]" />
-          Daily Updates
-        </h1>
-        <p className="mt-1 text-sm font-semibold text-ink">
-          {formatDay(day)}
-          {isYesterday && (
-            <span className="ml-2 rounded-md bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700 border border-blue-200">
-              Yesterday
-            </span>
-          )}
-        </p>
-        <div className="mt-1 min-h-5 text-xs text-muted" aria-live="polite">
+    <PageHeader
+      title="Daily Updates"
+      description={
+        <span aria-live="polite">
+          <span className="font-semibold text-ink">
+            {isYesterday && 'Yesterday, '}
+            {formatDay(day)}
+          </span>
+          {' · '}
           {summary ? (
             <>
-              <span className="font-semibold text-ink">
-                {summary.reported} of {summary.total}{' '}
-                {summary.total === 1 ? 'member' : 'members'} reported
-              </span>
+              {summary.reported} of {summary.total}{' '}
+              {summary.total === 1 ? 'member' : 'members'} reported
               {summary.notReported > 0 && (
-                <span className="ml-2 rounded-full border border-line bg-surface/60 px-2 py-0.5 font-semibold">
-                  {summary.notReported} Not Reported
-                </span>
+                <> · {summary.notReported} Not Reported</>
               )}
             </>
           ) : (
-            <Skeleton className="h-3 w-40" />
+            'Loading'
           )}
-        </div>
-      </div>
+        </span>
+      }
+    >
       <div className="flex items-center gap-1.5">
         {!isToday && (
-          <button
-            type="button"
-            onClick={onToday}
-            className="rounded-lg border border-line bg-surface/60 px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)]"
-          >
+          <Button variant="secondary" onClick={onToday}>
             Today
-          </button>
+          </Button>
         )}
         <button
           type="button"
@@ -89,7 +78,7 @@ function BoardHeader({
           <ChevronRight size={16} />
         </button>
       </div>
-    </div>
+    </PageHeader>
   )
 }
 
@@ -144,7 +133,7 @@ export function DailyUpdatesBoard({
 }) {
   const summary = ready ? summarizeDay(entries) : null
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5">
+    <div>
       <BoardHeader
         day={day}
         isToday={isToday}
@@ -155,10 +144,10 @@ export function DailyUpdatesBoard({
         onToday={onToday}
       />
 
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
 
       {!ready ? (
-        <div className="space-y-4">
+        <div className="grid gap-4 lg:grid-cols-2">
           <CardSkeleton />
           <CardSkeleton />
         </div>
@@ -170,7 +159,7 @@ export function DailyUpdatesBoard({
       ) : (
         <>
           {summary && summary.reported === 0 && (
-            <p className="text-xs text-muted">
+            <p className="mb-4 text-xs text-muted">
               {isToday
                 ? 'Nobody has submitted an update yet today.'
                 : isYesterday
@@ -178,7 +167,7 @@ export function DailyUpdatesBoard({
                   : 'Nobody submitted an update for this date.'}
             </p>
           )}
-          <div className="space-y-4">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             {entries.map(entry => {
               const isCurrentUser = entry.member.userId === currentUserId
               const own = isCurrentUser ? renderOwnCard(entry) : null

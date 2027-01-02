@@ -1,5 +1,5 @@
 import { OctagonAlert } from 'lucide-react'
-import { TASK_CHIP_CLASS } from '@/components/tasks/TaskCardShell'
+import { TASK_CHIP_CLASS } from '@/components/tasks/taskChip'
 
 // The card's "this task is stuck" action. Sits with the card's other chip
 // buttons; the visible word is short, the accessible name says which task, and
@@ -19,7 +19,7 @@ export function BlockerButton({
       title="Mark this task as blocked and say what's in the way. Its timer stops."
       className={TASK_CHIP_CLASS}
     >
-      <OctagonAlert size={13} /> Blocker
+      <OctagonAlert size={13} /> Report a blocker
     </button>
   )
 }

@@ -126,6 +126,7 @@ const render = (
       reportTimeLabel="12:00 PM"
       generating={false}
       onRegenerate={() => {}}
+      defaultExpanded
       {...props}
     />,
   )
@@ -134,15 +135,15 @@ describe('the Daily Report: a personal workspace', () => {
   const personal = summary(snapshot(), PERSONAL_NARRATIVE)
   const html = render(personal, { isPersonal: true })
 
-  it('does not lead with generic deterministic figures beside the narrative', () => {
-    const t = text(html)
-    expect(t).not.toContain('4h 48m focused')
-    expect(t).not.toContain('1 task completed')
+  it('is one line until it is opened: the figures of the record', () => {
+    const t = text(
+      render(personal, { isPersonal: true, defaultExpanded: false }),
+    )
+    expect(t).toBe('Daily Report 4h 48m focused 1 task completed Read report')
   })
 
   it('shows the AI narrative as prose', () => {
     expect(text(html)).toContain(PERSONAL_NARRATIVE)
-    expect(html).not.toContain('<li')
   })
 
   it('never shows a member count', () => {
@@ -177,12 +178,6 @@ describe('the Daily Report: a personal workspace', () => {
 describe('the Daily Report: a shared workspace', () => {
   const shared = summary(sharedSnapshot(), SHARED_NARRATIVE)
 
-  it('does not lead with workspace activity metrics', () => {
-    const t = text(render(shared))
-    expect(t).not.toContain('5h 48m focused')
-    expect(t).not.toContain('2 members active')
-  })
-
   it('does not show the combined AI summary in the shared workspace card', () => {
     const t = text(render(shared))
     expect(t).not.toContain('Summary')
@@ -193,9 +188,7 @@ describe('the Daily Report: a shared workspace', () => {
   it('breaks the work down per member, by avatar/name, with exact times', () => {
     const html = render(shared)
     const t = text(html)
-    expect(t).toContain('Member reports')
-    expect(t).toContain('Abrar Ahmed worked on')
-    expect(t).toContain('Rachel Smith worked on')
+    expect(t).toContain('Who did what')
     expect(t).toContain('Abrar Ahmed')
     expect(t).toContain('4h 48m')
     expect(t).toContain('Rachel Smith')
@@ -261,18 +254,18 @@ describe('the Daily Report: deterministic facts stay authoritative', () => {
         defaultExpanded: true,
       }),
     )
-    expect(t).not.toContain('1 task completed')
+    expect(t.match(/1 task completed/g)).toHaveLength(1)
     expect(t).not.toContain('3 tasks completed')
     expect(t).toContain('2 tasks created') // the other counts are still useful
   })
 
-  it('does not turn narrative claims into metric chips', () => {
+  it('takes its figures from the record, whatever the narrative claims', () => {
     const t = text(
       render(summary(snapshot(), 'Abrar was busy all day.'), {
         isPersonal: true,
       }),
     )
-    expect(t).not.toContain('4h 48m focused')
+    expect(t).toContain('4h 48m focused')
     expect(t).toContain('Abrar was busy all day.')
   })
 
@@ -294,7 +287,6 @@ describe('the Daily Report: deterministic facts stay authoritative', () => {
       }),
     )
     expect(t).toContain('A single old paragraph.')
-    expect(t).not.toContain('1 task completed')
     expect(t).toContain(`${BOOK} 1h 48m In progress`)
   })
 })
@@ -441,12 +433,10 @@ describe('the Daily Report in Slack and in the app', () => {
     expect(slackSections[0]).toContain(SHARED_NARRATIVE.split('\n\n')[0])
     expect(slackSections[0]).toContain('Rachel also started on')
     expect(onScreen).not.toContain(SHARED_NARRATIVE.split('\n\n')[0])
-    expect(onScreen).toContain('Member reports')
-    expect(onScreen).toContain('Abrar Ahmed worked on')
-    expect(onScreen).toContain('Rachel Smith worked on')
+    expect(onScreen).toContain('Who did what')
   })
 
-  it('keeps deterministic figures out of the card headline', () => {
+  it('gives the same figures in both', () => {
     const onScreen = text(render(stored, { isPersonal: false }))
     const context = slackMessage().blocks.find(
       block => (block as { type: string }).type === 'context',
@@ -456,8 +446,8 @@ describe('the Daily Report in Slack and in the app', () => {
     // from the snapshot by getDailyReportMetrics -- the card's own source.
     expect(context.elements[0].text).toContain('5h 48m focused')
     expect(context.elements[0].text).toContain('1 task completed')
-    expect(onScreen).not.toContain('5h 48m focused')
-    expect(onScreen).not.toContain('1 task completed')
+    expect(onScreen).toContain('5h 48m focused')
+    expect(onScreen).toContain('1 task completed')
   })
 
   it('links to the report the card is showing', () => {

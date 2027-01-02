@@ -198,7 +198,7 @@ export function MemberAvailabilityModal({
             }
           />
           <label className="block">
-            <span className="text-[11px] font-semibold text-muted">
+            <span className="text-detail font-semibold text-muted">
               Timezone
             </span>
             <input
@@ -284,7 +284,7 @@ function TimeField({
 }) {
   return (
     <label className="block">
-      <span className="text-[11px] font-semibold text-muted">{label}</span>
+      <span className="text-detail font-semibold text-muted">{label}</span>
       <input
         type="time"
         value={value}

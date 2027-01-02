@@ -20,7 +20,7 @@ function Row({
     <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div className="min-w-0 flex-1 basis-56">
         <p className="text-xs font-bold text-ink">{title}</p>
-        <p className="mt-0.5 text-[11px] leading-4 text-muted">{text}</p>
+        <p className="mt-0.5 text-detail leading-4 text-muted">{text}</p>
       </div>
       {children}
     </div>

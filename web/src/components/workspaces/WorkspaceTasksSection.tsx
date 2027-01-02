@@ -1,27 +1,21 @@
 import { ReactNode, useState } from 'react'
-import { ChevronDown, CirclePlus } from 'lucide-react'
+import { ChevronRight, CirclePlus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { useTour } from '@/components/tour/TourProvider'
+import { useAnyTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import { WorkspaceTaskList } from '@/components/workspaces/WorkspaceTaskList'
 import { ClearCompletedButton } from '@/components/tasks/ClearCompletedButton'
+import { useKeptOpen } from '@/hooks/useKeptOpen'
 import { tourAnchor } from '@/lib/tourAnchors'
 import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import type { AuthUser } from '@/hooks/useAuth'
 
-function TaskRowSkeleton() {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-4 sm:px-5">
-      <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
-      <div className="min-w-0 flex-1">
-        <Skeleton className="h-3.5 w-1/3" />
-        <Skeleton className="mt-2 h-2.5 w-1/4" />
-      </div>
-      <Skeleton className="h-7 w-16 shrink-0 rounded-lg" />
-    </div>
-  )
-}
+// As many lines as a list shows at first.
+const AT_FIRST = 6
 
 export function WorkspaceTasksSection({
   ready,
@@ -42,6 +36,7 @@ export function WorkspaceTasksSection({
   onFinish,
   onReopen,
   onEdit,
+  onUpdate,
   onDelete,
   onClearCompleted,
   onReassign,
@@ -72,6 +67,7 @@ export function WorkspaceTasksSection({
   onFinish: (task: WorkspaceTask) => void
   onReopen?: (task: WorkspaceTask) => void
   onEdit: (task: WorkspaceTask) => void
+  onUpdate: (id: string, update: Partial<WorkspaceTask>) => void
   onDelete: (id: string) => void
   onClearCompleted?: () => void
   onReassign: (id: string, userId: string | string[] | null) => void
@@ -81,121 +77,119 @@ export function WorkspaceTasksSection({
   onDeleteParent?: (task: WorkspaceTask) => void
   onMoveTo?: (taskId: string, parentId: string | null) => void
 }) {
+  // A team works from its board and its Goals, so there this starts as one
+  // line; in a Personal Workspace it is the work itself.
+  const [kept, setKept] = useKeptOpen(
+    isPersonal ? 'personal-tasks' : 'loose-tasks',
+    isPersonal,
+  )
   const [showsCompleted, setShowsCompleted] = useState(false)
+  // A link to a task in here has to find it on the page.
+  const focus = useAnyTaskFocus()
+  const isLinked = focus !== null && tasks.some(task => task.id === focus.id)
+  const { run } = useTour()
+  const isOpen = kept || isLinked || run !== null
+  const roots = (list: WorkspaceTask[]) =>
+    list.filter(task => !task.parentTaskId).length
+
+  const list = (shown: WorkspaceTask[]) => (
+    <WorkspaceTaskList
+      tasks={shown}
+      atFirst={AT_FIRST}
+      members={members}
+      user={user}
+      getWorkedSeconds={getLiveSeconds}
+      onStart={onStart}
+      onPause={onPause}
+      onEmergencyStop={onEmergencyStop}
+      onFinish={onFinish}
+      onReopen={onReopen}
+      onEdit={onEdit}
+      onUpdate={onUpdate}
+      onDelete={onDelete}
+      onReassign={onReassign}
+      onReorder={shown === queueTasks ? onReorder : undefined}
+      onAddSubtask={onAddSubtask}
+      onDeleteParent={onDeleteParent}
+      onMoveTo={onMoveTo}
+    />
+  )
 
   return (
-    <div>
-      {ready && error && <ErrorBanner className="mb-6">{error}</ErrorBanner>}
-
-      <div {...tourAnchor('today-tasks')}>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-bold tracking-tight text-ink">
-            {isPersonal ? 'Tasks' : 'Tasks outside Goals'}{' '}
-            {ready && (
-              <span className="font-mono text-xs font-normal text-muted">
-                {queueTasks.filter(task => !task.parentTaskId).length}
-                {hiddenByFilters > 0 &&
-                  ` of ${queueTasks.length + hiddenByFilters}`}
-              </span>
-            )}
-          </h2>
-          <Button onClick={onAddTask}>
-            <CirclePlus size={15} /> Add task
-          </Button>
-        </div>
+    <div {...tourAnchor('today-tasks')}>
+      {ready && error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
+      <Disclosure
+        title={isPersonal ? 'Tasks' : 'Tasks outside Goals'}
+        count={
+          ready
+            ? `${roots(queueTasks)}${hiddenByFilters > 0 ? ` of ${queueTasks.length + hiddenByFilters}` : ''}`
+            : undefined
+        }
+        isOpen={isOpen}
+        onToggle={setKept}
+      >
         {ready && filterBar}
         {!ready ? (
-          <div className="space-y-3">
-            <TaskRowSkeleton />
-            <TaskRowSkeleton />
-            <TaskRowSkeleton />
+          <div className="space-y-2">
+            {[0, 1, 2].map(row => (
+              <Skeleton key={row} className="h-12 rounded-xl" />
+            ))}
           </div>
         ) : queueTasks.length === 0 ? (
-          <EmptyState>
+          <EmptyState
+            size="sm"
+            action={
+              tasks.length === 0 ? (
+                <Button onClick={onAddTask}>
+                  <CirclePlus size={15} /> Add task
+                </Button>
+              ) : undefined
+            }
+          >
             {hiddenByFilters > 0
-              ? 'No queued tasks match these filters.'
+              ? 'No open tasks match these filters.'
               : tasks.length === 0
                 ? isPersonal
-                  ? 'No tasks yet — add one to start planning your day.'
-                  : 'No tasks yet — add one to start planning together.'
-                : 'No queued tasks right now.'}
+                  ? 'No tasks yet. Add one to start planning your day.'
+                  : 'No tasks yet. Add one to start planning together.'
+                : 'Everything here is done.'}
           </EmptyState>
         ) : (
-          <div className="space-y-2 rounded-2xl border border-line bg-panel p-3">
-            <WorkspaceTaskList
-              tasks={queueTasks}
-              // What is next is at the top of the page already.
-              atFirst={6}
-              members={members}
-              user={user}
-              getWorkedSeconds={getLiveSeconds}
-              onStart={onStart}
-              onPause={onPause}
-              onEmergencyStop={onEmergencyStop}
-              onFinish={onFinish}
-              onReopen={onReopen}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              onReassign={onReassign}
-              onReorder={onReorder}
-              onAddSubtask={onAddSubtask}
-              onDeleteParent={onDeleteParent}
-              onMoveTo={onMoveTo}
-            />
-          </div>
+          list(queueTasks)
         )}
-      </div>
 
-      {ready && completedTasks.length > 0 && (
-        <div className="mt-8">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-bold tracking-tight text-ink">
+        {ready && completedTasks.length > 0 && (
+          <div className="mt-3">
+            <div className="flex min-h-9 items-center justify-between gap-3">
               <button
                 type="button"
                 aria-expanded={showsCompleted}
                 onClick={() => setShowsCompleted(current => !current)}
-                className="flex min-h-8 items-center gap-1.5"
+                className="flex min-h-9 items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-ink"
               >
-                <ChevronDown
-                  size={15}
+                <ChevronRight
+                  size={14}
                   aria-hidden
-                  className={`text-muted transition ${showsCompleted ? '' : '-rotate-90'}`}
+                  className={`transition-transform ${showsCompleted ? 'rotate-90' : ''}`}
                 />
                 Completed{' '}
-                <span className="font-mono text-xs font-normal text-muted">
-                  {completedTasks.filter(task => !task.parentTaskId).length}
+                <span className="font-normal tabular-nums">
+                  {roots(completedTasks)}
                 </span>
               </button>
-            </h2>
-            {showsCompleted && onClearCompleted && (
-              <ClearCompletedButton
-                count={completedTasks.length}
-                onClear={onClearCompleted}
-              />
+              {showsCompleted && onClearCompleted && (
+                <ClearCompletedButton
+                  count={completedTasks.length}
+                  onClear={onClearCompleted}
+                />
+              )}
+            </div>
+            {showsCompleted && (
+              <div className="mt-2">{list(completedTasks)}</div>
             )}
           </div>
-          {showsCompleted && (
-            <WorkspaceTaskList
-              tasks={completedTasks}
-              members={members}
-              user={user}
-              getWorkedSeconds={getLiveSeconds}
-              onStart={onStart}
-              onPause={onPause}
-              onEmergencyStop={onEmergencyStop}
-              onFinish={onFinish}
-              onReopen={onReopen}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              onReassign={onReassign}
-              onReorder={() => {}}
-              onAddSubtask={onAddSubtask}
-              onDeleteParent={onDeleteParent}
-              onMoveTo={onMoveTo}
-            />
-          )}
-        </div>
-      )}
+        )}
+      </Disclosure>
     </div>
   )
 }

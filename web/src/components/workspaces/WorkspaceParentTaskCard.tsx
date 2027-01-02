@@ -2,14 +2,13 @@
 
 import { useState } from 'react'
 import { Link2, MessageSquare } from 'lucide-react'
-import { PersonButton } from '@/components/profile/ProfileContext'
 import { WorkspaceMember, WorkspaceTask } from '@/types/workspace'
 import { DependencyPicker } from '@/components/goals/DependencyPicker'
 import { useTaskLinks } from '@/hooks/useTaskLinks'
-import { Avatar } from '@/components/ui/Avatar'
+import { AssigneeStack } from '@/components/workspaces/AssigneePicker'
 import { WorkspaceTaskCard } from '@/components/workspaces/WorkspaceTaskCard'
 import { ParentTaskShell } from '@/components/tasks/ParentTaskShell'
-import type { TaskDragProps } from '@/components/tasks/TaskCardShell'
+import type { TaskDragProps } from '@/components/tasks/TaskRow'
 import type { TaskMoveOption } from '@/components/tasks/TaskMoveSelect'
 import { TaskPlanMeta } from '@/components/tasks/TaskPlanMeta'
 import { TaskNotesPanel } from '@/components/tasks/TaskNotesPanel'
@@ -18,36 +17,6 @@ import { canDeleteTask, canEditTask } from '@/lib/access'
 import { useCan } from '@/components/workspaces/WorkspaceDetailContext'
 import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useTaskNoteCount } from '@/components/workspaces/TaskNoteCountsContext'
-
-function AssigneeStack({ members }: { members: WorkspaceMember[] }) {
-  const shown = members.slice(0, 3)
-  const overflow = members.length - shown.length
-  return (
-    <div className="flex shrink-0 items-center">
-      <div className="flex -space-x-1.5">
-        {shown.map(member => (
-          <PersonButton
-            key={member.userId}
-            userId={member.userId}
-            name={member.fullName || member.email || 'Member'}
-            title={member.fullName || member.email || 'Member'}
-            className="rounded-full"
-          >
-            <Avatar
-              person={member}
-              className="h-5 w-5 border-2 border-panel text-[8px]"
-            />
-          </PersonButton>
-        ))}
-      </div>
-      {overflow > 0 && (
-        <span className="-ml-1.5 grid h-5 w-5 place-items-center rounded-full border-2 border-panel bg-slate-200 font-mono text-[8px] font-bold text-muted">
-          +{overflow}
-        </span>
-      )}
-    </div>
-  )
-}
 
 // A workspace task that groups subtasks (only ever inside a Goal). The frame
 // is shared with the guest's local parents (ParentTaskShell); assignees,
@@ -65,6 +34,7 @@ export function WorkspaceParentTaskCard({
   onFinish,
   onReopen,
   onEdit,
+  onUpdate,
   onDelete,
   onReassign,
   onAddSubtask,
@@ -86,6 +56,7 @@ export function WorkspaceParentTaskCard({
   onFinish: (task: WorkspaceTask) => void
   onReopen?: (task: WorkspaceTask) => void
   onEdit: (task: WorkspaceTask) => void
+  onUpdate?: (id: string, update: Partial<WorkspaceTask>) => void
   onDelete: (id: string) => void
   onReassign: (id: string, userId: string | string[] | null) => void
   onAddSubtask: () => void
@@ -130,11 +101,13 @@ export function WorkspaceParentTaskCard({
       }
       extras={
         <>
-          {assignees.length > 0 && <AssigneeStack members={assignees} />}
+          {assignees.length > 0 && (
+            <AssigneeStack members={assignees} opensProfiles />
+          )}
           {parentBlockedBy.length > 0 && (
             <span
               title={`Blocked by: ${parentBlockedBy.join(', ')}`}
-              className="shrink-0 whitespace-nowrap rounded-full bg-coral/10 px-2.5 py-1 font-mono text-tiny uppercase text-coral"
+              className="shrink-0 whitespace-nowrap rounded-full bg-coral/10 px-2 py-0.5 text-detail font-semibold text-coral"
             >
               Blocked
             </span>
@@ -143,7 +116,7 @@ export function WorkspaceParentTaskCard({
             <button
               type="button"
               onClick={() => setPickingDependencies(true)}
-              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-tiny font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
+              className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
             >
               <Link2 size={12} /> Dependencies
             </button>
@@ -151,7 +124,7 @@ export function WorkspaceParentTaskCard({
           <button
             type="button"
             onClick={() => setNotesOpen(open => !open)}
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-tiny font-semibold text-muted transition hover:text-[var(--ws-accent,#375b4b)]"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
           >
             <MessageSquare size={12} /> Notes
             {noteCount > 0 && (
@@ -183,7 +156,7 @@ export function WorkspaceParentTaskCard({
       }
     >
       {subtasks.length < allSubtasks.length && (
-        <p className="text-[11px] text-muted">
+        <p className="py-2 text-detail text-muted">
           Showing {subtasks.length} of {allSubtasks.length} subtasks. The rest
           don&rsquo;t match the filters.
         </p>
@@ -203,6 +176,7 @@ export function WorkspaceParentTaskCard({
           onFinish={() => onFinish(task)}
           onReopen={onReopen ? () => onReopen(task) : undefined}
           onEdit={() => onEdit(task)}
+          onUpdate={onUpdate && (update => onUpdate(task.id, update))}
           onDelete={() => onDelete(task.id)}
           onReassign={userId => onReassign(task.id, userId)}
           moveOptions={moveOptions}

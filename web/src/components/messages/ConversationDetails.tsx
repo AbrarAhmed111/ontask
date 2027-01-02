@@ -305,7 +305,7 @@ export function ConversationDetails({
     label: string,
     setting: 'posting' | 'adding' | 'editing',
   ): ReactNode => (
-    <label className="flex items-center justify-between gap-3 py-1 text-[11px] text-ink">
+    <label className="flex items-center justify-between gap-3 py-1 text-detail text-ink">
       {label}
       <select
         value={conversation[setting]}
@@ -313,7 +313,7 @@ export function ConversationDetails({
         onChange={event =>
           void run(actions.update(id, { [setting]: event.target.value }))
         }
-        className="rounded-lg border border-line bg-surface px-2 py-1.5 text-[11px] text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]"
+        className="rounded-lg border border-line bg-surface px-2 py-1.5 text-detail text-ink outline-none focus:border-[var(--ws-accent,#375b4b)]"
       >
         <option value="everyone">Everyone</option>
         <option value="admins">Administrators</option>
@@ -336,7 +336,7 @@ export function ConversationDetails({
               role="tab"
               aria-selected={tab === tabId}
               onClick={() => setTab(tabId)}
-              className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+              className={`rounded-lg px-2.5 py-1.5 text-detail font-semibold transition ${
                 tab === tabId
                   ? 'bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
                   : 'text-muted hover:text-ink'
@@ -394,7 +394,7 @@ export function ConversationDetails({
                       href={link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 py-0.5 text-[11px] text-[var(--ws-accent,#375b4b)] hover:underline"
+                      className="flex items-center gap-2 py-0.5 text-detail text-[var(--ws-accent,#375b4b)] hover:underline"
                     >
                       <Link2 size={12} className="shrink-0" />
                       <span className="truncate">
@@ -536,12 +536,12 @@ export function ConversationDetails({
                   </p>
                   {isGroup
                     ? conversation.description && (
-                        <p className="mt-1 whitespace-pre-wrap text-[11px] leading-4 text-muted [overflow-wrap:anywhere]">
+                        <p className="mt-1 whitespace-pre-wrap text-detail leading-4 text-muted [overflow-wrap:anywhere]">
                           {conversation.description}
                         </p>
                       )
                     : other?.email && (
-                        <p className="mt-1 text-[11px] text-muted">
+                        <p className="mt-1 text-detail text-muted">
                           {other.email}
                         </p>
                       )}
@@ -554,7 +554,7 @@ export function ConversationDetails({
                 {NOTIFY.map(option => (
                   <label
                     key={option.id}
-                    className="flex items-center gap-2.5 text-[11px] text-ink"
+                    className="flex items-center gap-2.5 text-detail text-ink"
                   >
                     <input
                       type="radio"
@@ -581,7 +581,7 @@ export function ConversationDetails({
                     <button
                       type="button"
                       onClick={() => setAdding(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-detail font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
                     >
                       <UserPlus size={12} /> Add
                     </button>
@@ -595,7 +595,7 @@ export function ConversationDetails({
                       chosen={chosen}
                       onChange={setChosen}
                     />
-                    <p className="mt-2 text-[11px] text-muted">
+                    <p className="mt-2 text-detail text-muted">
                       They can read what is written from now on.
                     </p>
                     <div className="mt-2 flex justify-end gap-2">
@@ -628,7 +628,7 @@ export function ConversationDetails({
                   ))}
                 </ul>
                 {conversation.isGeneral && (
-                  <p className="mt-2 text-[11px] leading-4 text-muted">
+                  <p className="mt-2 text-detail leading-4 text-muted">
                     Everybody in the workspace is in it, from the day they join
                     until they leave.
                   </p>

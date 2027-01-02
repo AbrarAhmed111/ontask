@@ -30,6 +30,7 @@ import { useOpenPage } from '@/hooks/useOpenPage'
 import { AskModal } from '@/components/ai/AskModal'
 import { Modal } from '@/components/ui/Modal'
 import { usePaletteSearch } from '@/hooks/usePaletteSearch'
+import { isPageShortcut } from '@/lib/pageShortcut'
 import {
   PaletteEntry,
   PaletteStep,
@@ -90,21 +91,28 @@ const isShortcut = (event: KeyboardEvent) =>
 export function CommandPalette({
   userId,
   workspaceId,
+  field = false,
   className = '',
 }: {
   userId: string
   // The workspace on screen, if any: its pages come first.
   workspaceId?: string
+  // Looks like a search box where there is room for one.
+  field?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  // Known in the browser only.
+  const [isMac, setIsMac] = useState(false)
+  useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform)), [])
   const [asking, setAsking] = useState<{
     workspace: PaletteWorkspace
     question: string
   } | null>(null)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !isShortcut(event)) return
+      const isSlash = event.key === '/' && isPageShortcut(event)
+      if (event.defaultPrevented || !(isShortcut(event) || isSlash)) return
       // Another dialog can hold something half written; leaving would lose it.
       if (!open && document.querySelector('[aria-modal="true"]')) return
       event.preventDefault()
@@ -120,11 +128,19 @@ export function CommandPalette({
         type="button"
         aria-label="Search"
         aria-keyshortcuts="Control+K Meta+K"
-        title="Search (Ctrl+K)"
+        title={`Search (${isMac ? '⌘K' : 'Ctrl+K'})`}
         onClick={() => setOpen(true)}
-        className={`grid h-9 w-9 shrink-0 place-items-center border transition ${className}`}
+        className={`h-9 shrink-0 items-center border transition ${field ? 'flex w-9 justify-center lg:w-52 lg:justify-start lg:gap-2 lg:px-3' : 'grid w-9 place-items-center'} ${className}`}
       >
-        <Search size={15} />
+        <Search size={15} className="shrink-0" />
+        {field && (
+          <>
+            <span className="text-xs text-muted max-lg:hidden">Search</span>
+            <kbd className="ml-auto rounded border border-line px-1.5 py-0.5 font-sans text-tiny text-muted max-lg:hidden">
+              {isMac ? '⌘K' : 'Ctrl K'}
+            </kbd>
+          </>
+        )}
       </button>
       {open && (
         <Modal title="Search" bare onClose={() => setOpen(false)}>
@@ -302,7 +318,7 @@ function Palette({
           <div key={group.label} role="group" aria-label={group.label}>
             <p
               aria-hidden
-              className="px-3 pb-1 pt-2 text-tiny font-bold uppercase tracking-[0.12em] text-muted"
+              className="px-3 pb-1 pt-2 text-xs font-semibold text-muted"
             >
               {group.label}
             </p>
@@ -379,12 +395,12 @@ function PaletteRow({
         }
       />
       <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
-        <span className="block truncate text-[13px] font-semibold text-ink">
+        <span className="block truncate text-sm font-semibold text-ink">
           {kind && <span className="sr-only">{kind}: </span>}
           {entry.label}
         </span>
         {entry.detail && (
-          <span className="block truncate text-[11px] text-muted sm:max-w-[50%] sm:shrink-0">
+          <span className="block truncate text-detail text-muted sm:max-w-[50%] sm:shrink-0">
             {entry.detail}
           </span>
         )}

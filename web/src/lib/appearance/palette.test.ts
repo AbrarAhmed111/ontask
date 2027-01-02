@@ -201,7 +201,9 @@ describe('the source uses colours that follow the mode', () => {
   it('uses white only on fills that are the same in both modes', () => {
     expect(
       find(new RegExp(`\\b${utility}-white\\b`, 'g'), [
-        // File-type badges, Slack's own purple, and the brand green card.
+        // File-type badges, Slack's own purple, and the brand green card,
+        // and people's own colours (lib/personColor.ts).
+        'components/ui/Avatar.tsx',
         'components/resources/ResourcePreview.tsx',
         'components/settings/SlackIntegrationCard.tsx',
         'components/workspaces/PersonalWorkspaceCard.tsx',

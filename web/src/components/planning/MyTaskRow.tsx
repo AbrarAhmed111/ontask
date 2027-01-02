@@ -137,7 +137,7 @@ export function MyTaskRow({
           {task.name}
         </Link>
         {(showWorkspace || path) && (
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted">
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-detail text-muted">
             {showWorkspace && <WorkspaceName workspace={workspace} />}
             {showWorkspace && path && <span aria-hidden>·</span>}
             {path && (
@@ -155,10 +155,10 @@ export function MyTaskRow({
             now={now}
           />
           {task.status === 'blocked' && (
-            <p className="text-[11px] font-semibold text-coral">Blocked</p>
+            <p className="text-detail font-semibold text-coral">Blocked</p>
           )}
           {item.waitingOn.length > 0 && (
-            <p className="flex items-start gap-1 text-[11px] font-semibold text-coral">
+            <p className="flex items-start gap-1 text-detail font-semibold text-coral">
               <Link2 size={12} className="mt-px shrink-0" aria-hidden />
               <span className="line-clamp-2">
                 Waiting on {nameList(context.waitingOn)}
@@ -166,7 +166,7 @@ export function MyTaskRow({
             </p>
           )}
           {item.subtasks > 0 && (
-            <p className="flex items-center gap-1 text-[11px] font-semibold text-muted">
+            <p className="flex items-center gap-1 text-detail font-semibold text-muted">
               <ListTree size={12} aria-hidden />
               {item.subtasks - item.openSubtasks} of {item.subtasks} subtasks
               done
@@ -180,7 +180,7 @@ export function MyTaskRow({
         className="-my-1 -mr-1 flex shrink-0 cursor-auto items-center"
       >
         {seconds !== null && (
-          <span className="mr-1 hidden font-mono text-[11px] tabular-nums text-muted sm:inline">
+          <span className="mr-1 hidden font-mono text-detail tabular-nums text-muted sm:inline">
             {formatTime(seconds, liveSeconds === null)}
           </span>
         )}

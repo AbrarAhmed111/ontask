@@ -45,7 +45,7 @@ export function GoogleAccountCard({
       icon={CalendarDays}
       title="Your Google account"
       action={
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted">
+        <span className="inline-flex items-center gap-1 text-detail font-semibold text-muted">
           <Lock size={11} /> Only you
         </span>
       }

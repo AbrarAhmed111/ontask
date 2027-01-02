@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react'
 import { Crown, Loader2, Pencil, UserPlus, Users } from 'lucide-react'
 import { personName } from '@/components/planning/PeopleOnTask'
 import { PersonButton } from '@/components/profile/ProfileContext'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { SettingsCard } from '@/components/settings/SettingsCard'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -57,7 +58,6 @@ function PersonModal({
 
   return (
     <Modal
-      eyebrow="Project"
       title={
         person
           ? personName(candidates.find(c => c.userId === person.userId))
@@ -145,7 +145,8 @@ export function ProjectPeople({
   projectId: string
   on: ProjectMember[]
   members: WorkspaceMember[]
-  workload: Workload[]
+  // Null until the tasks are here.
+  workload: Workload[] | null
   userId: string
   manage: boolean
 } & Pick<Projects, 'setMember' | 'removeMember'>) {
@@ -155,7 +156,7 @@ export function ProjectPeople({
   )
   const ordered = [...on].sort((a, b) => Number(b.isLead) - Number(a.isLead))
   // Doing tasks here without being on the project.
-  const others = workload.filter(
+  const others = (workload ?? []).filter(
     load => load.open > 0 && !on.some(person => person.userId === load.userId),
   )
 
@@ -178,7 +179,7 @@ export function ProjectPeople({
       <ul className="divide-y divide-line/70 px-5">
         {ordered.map(person => {
           const member = members.find(m => m.userId === person.userId)
-          const load = workload.find(l => l.userId === person.userId)
+          const load = workload?.find(l => l.userId === person.userId)
           return (
             <li key={person.userId} className="flex items-center gap-3 py-3">
               <PersonButton
@@ -204,13 +205,13 @@ export function ProjectPeople({
                   )}
                 </p>
                 {(person.role || member?.jobTitle) && (
-                  <p className="truncate text-[11px] text-muted">
+                  <p className="truncate text-detail text-muted">
                     {person.role || member?.jobTitle}
                   </p>
                 )}
               </div>
-              <span className="shrink-0 text-right text-[11px] text-muted">
-                {loadText(load)}
+              <span className="shrink-0 text-right text-detail text-muted">
+                {workload ? loadText(load) : <Skeleton className="h-3 w-12" />}
                 {load && load.overdue > 0 && (
                   <span className="block font-semibold text-coral">
                     {load.overdue} overdue
@@ -245,13 +246,13 @@ export function ProjectPeople({
           )
         })}
         {on.length === 0 && (
-          <li className="py-6 text-center text-[11px] text-muted">
+          <li className="py-6 text-center text-detail text-muted">
             Nobody is on this project yet.
           </li>
         )}
       </ul>
       {others.length > 0 && (
-        <p className="border-t border-line/70 px-5 py-3 text-[11px] leading-5 text-muted">
+        <p className="border-t border-line/70 px-5 py-3 text-detail leading-5 text-muted">
           Also open here:{' '}
           {others
             .map(load =>

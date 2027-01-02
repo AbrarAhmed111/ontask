@@ -89,7 +89,7 @@ export function NewConversationModal({
               />
             </label>
             {withClients && (
-              <p className="rounded-lg bg-sky-50 px-3 py-2 text-[11px] leading-4 text-sky-800">
+              <p className="rounded-lg bg-sky-50 px-3 py-2 text-detail leading-4 text-sky-800">
                 Clients in this group read everything that is written in it, and
                 see who else is in it.
               </p>

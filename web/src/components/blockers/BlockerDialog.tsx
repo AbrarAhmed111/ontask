@@ -58,8 +58,7 @@ export function BlockerDialog({
 
   return (
     <Modal
-      eyebrow={editing ? 'Edit blocker' : 'Blocker'}
-      title="What's blocking this task?"
+      title={editing ? 'Edit blocker' : "What's blocking this task?"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit}>

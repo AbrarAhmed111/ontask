@@ -33,9 +33,9 @@ import {
 import { showSuccessToast } from '@/lib/toast'
 
 const LINK_CLASS =
-  'inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline disabled:opacity-50'
+  'inline-flex items-center gap-1.5 text-detail font-semibold text-[var(--ws-accent,#375b4b)] hover:underline disabled:opacity-50'
 const QUIET_LINK_CLASS =
-  'text-[11px] font-semibold text-muted transition hover:text-ink disabled:opacity-50'
+  'text-detail font-semibold text-muted transition hover:text-ink disabled:opacity-50'
 
 function GithubLogo({
   className = 'h-[18px] w-[18px]',
@@ -56,9 +56,7 @@ function GithubLogo({
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-        {label}
-      </p>
+      <p className="text-xs font-semibold text-muted">{label}</p>
       <div className="min-w-0 text-right text-xs font-bold text-ink">
         {children}
       </div>
@@ -256,7 +254,7 @@ function AccountSection({
 
       <div className="divide-y divide-line/70">
         <div className="px-5 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+          <p className="text-xs font-semibold text-muted">
             {account.repositories.length > 1
               ? `Repositories (${account.repositories.length})`
               : 'Repository'}
@@ -324,7 +322,7 @@ function AccountSection({
                 item => (
                   <span
                     key={item}
-                    className="inline-flex items-center gap-1 text-[11px]"
+                    className="inline-flex items-center gap-1 text-detail"
                   >
                     <Check size={12} className="text-emerald-600" />
                     {item}
@@ -355,7 +353,7 @@ function AccountSection({
               </Button>
             ) : addable.length === 0 ? (
               <div className="space-y-2">
-                <p className="text-[11px] leading-5 text-muted">
+                <p className="text-detail leading-5 text-muted">
                   {repositories.length === 0
                     ? 'The OnTask app can’t see any repositories on this account yet. Grant it access to the repository on GitHub, then come back and refresh.'
                     : 'Every repository the OnTask app can see is already tracked. Grant it access to more on GitHub, then refresh.'}

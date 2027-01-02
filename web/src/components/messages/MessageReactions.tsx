@@ -37,7 +37,7 @@ export function MessageReactions({
             aria-label={`${emoji} ${people.length}: ${who}`}
             title={who}
             onClick={() => onReact(emoji)}
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums transition motion-safe:active:scale-90 ${before.has(emoji) ? '' : 'motion-safe:animate-[badgePop_260ms_ease-out]'} ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-detail font-semibold tabular-nums transition motion-safe:active:scale-90 ${before.has(emoji) ? '' : 'motion-safe:animate-[badgePop_260ms_ease-out]'} ${
               isMine
                 ? 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent-soft,#e9f0ec)] text-[var(--ws-accent,#375b4b)]'
                 : 'border-line bg-surface text-muted hover:text-ink'

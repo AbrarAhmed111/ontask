@@ -75,7 +75,7 @@ export function IdeaCard({
           className={`relative flex min-w-0 flex-col rounded-2xl border bg-panel p-5 shadow-sm transition hover:border-sage hover:shadow-md sm:min-h-44 ${highlighted ? 'border-[var(--ws-accent,#375b4b)] ring-2 ring-inset ring-[var(--ws-accent,#375b4b)]' : 'border-line'}`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+            <span className="flex items-center gap-1.5 text-detail font-semibold text-muted">
               <IdeaTypeIcon type={idea.type} />
               {(IDEA_TYPES[idea.type] ?? IDEA_TYPES.idea).label}
             </span>
@@ -128,7 +128,7 @@ export function IdeaCard({
             </p>
           )}
           <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-            <div className="flex min-h-6 min-w-0 items-center gap-2 text-[11px] text-muted">
+            <div className="flex min-h-6 min-w-0 items-center gap-2 text-detail text-muted">
               {credited.length > 0 && (
                 <div className="relative z-10 flex shrink-0 -space-x-1.5">
                   {credited.slice(0, FACES).map(person => {

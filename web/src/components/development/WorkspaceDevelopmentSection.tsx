@@ -8,6 +8,7 @@ import { CheckCircle2, CirclePlus, GitBranch, PlugZap } from 'lucide-react'
 import githubIcon from '@/assets/img/github-icon.png'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Disclosure } from '@/components/ui/Disclosure'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { Modal } from '@/components/ui/Modal'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -19,6 +20,7 @@ import { DevelopmentTourDemo } from '@/components/development/DevelopmentTourDem
 import { DevelopmentTaskForm } from '@/components/development/DevelopmentTaskForm'
 import { DevelopmentTaskCreated } from '@/components/development/DevelopmentTaskCreated'
 import { DevelopmentTaskDetail } from '@/components/development/DevelopmentTaskDetail'
+import { useKeptOpen } from '@/hooks/useKeptOpen'
 import { useDevelopmentData } from '@/components/development/DevelopmentDataContext'
 import { assignRule, canDeleteTask, canEditTask } from '@/lib/access'
 import { nextTaskNumber } from '@/lib/development/branchName'
@@ -111,7 +113,7 @@ function ConnectionNotice({
 }) {
   if (isTracking(connection)) {
     return (
-      <p className="flex items-start gap-1.5 text-[11px] text-muted">
+      <p className="flex items-start gap-1.5 text-detail text-muted">
         <CheckCircle2 size={12} className="mt-0.5 shrink-0 text-emerald-600" />
         <span className="min-w-0 break-words">
           Tracking{' '}
@@ -137,7 +139,7 @@ function ConnectionNotice({
       {isAdmin && (
         <Link
           href={settingsHref}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-accent-soft,#e9f0ec)] px-3 py-2 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:opacity-80"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-accent-soft,#e9f0ec)] px-3 py-2 text-detail font-semibold text-[var(--ws-accent,#375b4b)] transition hover:opacity-80"
         >
           <GithubLogo /> {connection ? 'Open settings' : 'Connect GitHub'}
         </Link>
@@ -166,6 +168,7 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
   const demo = useDevelopmentTour(
     Boolean(workspace) && !isPersonal && workspaceReady,
   )
+  const [isOpen, setIsOpen] = useKeptOpen('development', false)
   const [creating, setCreating] = useState(false)
   // Set once the task exists: the dialog then shows its branch to copy.
   const [created, setCreated] = useState<{
@@ -224,81 +227,95 @@ export function WorkspaceDevelopmentSection({ goals }: { goals: Goal[] }) {
         <DevTaskFromUrl onOpen={openFromLink} />
       </Suspense>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div {...tourAnchor('dev-overview')}>
-          <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
-            <GitBranch size={15} className="text-[var(--ws-accent,#375b4b)]" />
-            Development
-          </h2>
-          <p className="mt-0.5 text-[11px] text-muted">
-            Work in GitHub as usual — OnTask follows each task&apos;s branch and
-            Pull Request.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {!demo && development.ready && can('edit_others_tasks') && (
-            <ClearCompletedButton
-              count={completedCount}
-              onClear={development.clearCompleted}
-            />
-          )}
-          <span className="inline-flex" {...tourAnchor('dev-new-task')}>
-            <Button onClick={() => setCreating(true)} disabled={demo}>
-              <CirclePlus size={15} /> New Development Task
-            </Button>
-          </span>
-        </div>
-      </div>
-
-      {demo ? (
-        <DevelopmentTourDemo />
-      ) : (
-        <div className="space-y-4">
-          {github.ready && (
-            <ConnectionNotice
-              connection={github.connection}
-              isAdmin={isAdmin}
-              settingsHref={settingsHref}
-            />
-          )}
-
-          {development.error && <ErrorBanner>{development.error}</ErrorBanner>}
-
-          {!workspaceReady || !development.ready ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {DEVELOPMENT_STAGES.map(stage => (
-                <Skeleton key={stage} className="h-28 rounded-2xl" />
-              ))}
-            </div>
-          ) : total === 0 ? (
-            <EmptyState
-              icon={GitBranch}
-              title="No Development Tasks yet"
-              action={
-                <Button variant="secondary" onClick={() => setCreating(true)}>
-                  <CirclePlus size={14} /> Create the first one
+      <div {...tourAnchor('dev-overview')}>
+        <Disclosure
+          title="Development"
+          count={
+            development.ready && !demo
+              ? boardItems.length - completedCount
+              : undefined
+          }
+          hint="follows each task’s branch and Pull Request on GitHub"
+          isOpen={isOpen || Boolean(demo)}
+          onToggle={setIsOpen}
+          actions={
+            <>
+              {isOpen &&
+                !demo &&
+                development.ready &&
+                can('edit_others_tasks') && (
+                  <ClearCompletedButton
+                    count={completedCount}
+                    onClear={development.clearCompleted}
+                  />
+                )}
+              <span className="inline-flex" {...tourAnchor('dev-new-task')}>
+                <Button
+                  variant="secondary"
+                  onClick={() => setCreating(true)}
+                  disabled={demo}
+                >
+                  <CirclePlus size={15} /> New Development Task
                 </Button>
-              }
-            >
-              Create a task and OnTask gives you the exact branch name to use.
-              Once you create that branch, the task moves by itself — In
-              Development, In Review, Completed.
-            </EmptyState>
+              </span>
+            </>
+          }
+        >
+          {demo ? (
+            <DevelopmentTourDemo />
           ) : (
-            <DevelopmentBoard
-              items={boardItems}
-              goals={goals}
-              members={members}
-              connection={github.connection}
-              onOpen={setOpenTaskId}
-            />
+            <div className="space-y-4">
+              {github.ready && (
+                <ConnectionNotice
+                  connection={github.connection}
+                  isAdmin={isAdmin}
+                  settingsHref={settingsHref}
+                />
+              )}
+
+              {development.error && (
+                <ErrorBanner>{development.error}</ErrorBanner>
+              )}
+
+              {!workspaceReady || !development.ready ? (
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                  {DEVELOPMENT_STAGES.map(stage => (
+                    <Skeleton key={stage} className="h-28 rounded-2xl" />
+                  ))}
+                </div>
+              ) : total === 0 ? (
+                <EmptyState
+                  icon={GitBranch}
+                  title="No Development Tasks yet"
+                  action={
+                    <Button
+                      variant="secondary"
+                      onClick={() => setCreating(true)}
+                    >
+                      <CirclePlus size={14} /> Create the first one
+                    </Button>
+                  }
+                >
+                  Create a task and OnTask gives you the exact branch name to
+                  use. Once you create that branch, the task moves by itself —
+                  In Development, In Review, Completed.
+                </EmptyState>
+              ) : (
+                <DevelopmentBoard
+                  items={boardItems}
+                  goals={goals}
+                  members={members}
+                  connection={github.connection}
+                  onOpen={setOpenTaskId}
+                />
+              )}
+            </div>
           )}
-        </div>
-      )}
+        </Disclosure>
+      </div>
 
       {creating && user && (
         <Modal
-          eyebrow="Development"
           title={created ? 'Development Task created' : 'New Development Task'}
           onClose={closeCreate}
         >

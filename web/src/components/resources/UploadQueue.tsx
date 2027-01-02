@@ -62,7 +62,7 @@ export function UploadQueue({
           <button
             type="button"
             onClick={onDismiss}
-            className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-muted transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ws-accent,#375b4b)]"
+            className="shrink-0 rounded-md px-1.5 py-0.5 text-detail font-semibold text-muted transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ws-accent,#375b4b)]"
           >
             Dismiss
           </button>
@@ -72,7 +72,7 @@ export function UploadQueue({
         {items.map(item => (
           <li
             key={item.id}
-            className="flex min-w-0 items-center gap-2 text-[11px]"
+            className="flex min-w-0 items-center gap-2 text-detail"
           >
             <StatusIcon status={item.status} />
             <span

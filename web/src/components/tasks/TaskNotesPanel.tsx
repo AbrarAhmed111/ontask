@@ -79,10 +79,10 @@ export function TaskNotesPanel({
         />
       )}
       <div hidden={shown !== 'team'} className="space-y-3">
-        {error && <p className="text-[11px] text-coral">{error}</p>}
+        {error && <p className="text-detail text-coral">{error}</p>}
         <TaskPresenceLine viewers={viewers} />
         {!ready ? (
-          <p className="text-[11px] text-muted">Loading notes…</p>
+          <p className="text-detail text-muted">Loading notes…</p>
         ) : (
           <NotesThread
             notes={notes}
@@ -117,7 +117,7 @@ export function TaskNotesPanel({
       {mine.available && (
         <div hidden={shown !== 'mine'} className="space-y-3">
           {mine.error && (
-            <p role="alert" className="text-[11px] text-coral">
+            <p role="alert" className="text-detail text-coral">
               {mine.error}
             </p>
           )}

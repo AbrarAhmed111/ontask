@@ -42,7 +42,7 @@ it('counts what can be done once, and nothing of a finished Goal', () => {
   expect(work.map(t => t.id)).not.toContain('parent')
   expect(work.map(t => t.id)).not.toContain('closed')
   expect(countWork(work, 'UTC', NOW)).toEqual({
-    working: 1,
+    inProgress: 1,
     blocked: 1,
     todo: 4,
     completedToday: 1,

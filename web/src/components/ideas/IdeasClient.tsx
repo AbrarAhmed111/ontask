@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
@@ -88,30 +89,23 @@ export function IdeasClient() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="phone-title text-xl font-extrabold tracking-tight text-ink">
-            Ideas
-          </h1>
-          <p className="mt-1 text-xs text-muted">
-            Things worth remembering before they become tasks or goals.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <SegmentedControl
-            label="Which ideas"
-            options={[
-              { id: 'active', label: label('Active', active) },
-              { id: 'archived', label: label('Archived', archived) },
-            ]}
-            value={shown}
-            onChange={setShown}
-          />
-          <Button onClick={() => setDialog({ kind: 'new' })}>
-            <CirclePlus size={15} /> New idea
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Ideas"
+        description="Things worth remembering before they become tasks or goals."
+      >
+        <SegmentedControl
+          label="Which ideas"
+          options={[
+            { id: 'active', label: label('Active', active) },
+            { id: 'archived', label: label('Archived', archived) },
+          ]}
+          value={shown}
+          onChange={setShown}
+        />
+        <Button onClick={() => setDialog({ kind: 'new' })}>
+          <CirclePlus size={15} /> New idea
+        </Button>
+      </PageHeader>
 
       {error && <ErrorBanner className="mb-4">{error}</ErrorBanner>}
 

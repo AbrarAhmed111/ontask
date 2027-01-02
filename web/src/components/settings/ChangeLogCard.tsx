@@ -79,7 +79,7 @@ export function ChangeLogCard({
                   {change.detail && ': '}
                 </span>
                 <span className="break-words text-ink">{change.detail}</span>
-                <span className="ml-2 whitespace-nowrap text-[11px] text-muted">
+                <span className="ml-2 whitespace-nowrap text-detail text-muted">
                   {timeAgo(change.created_at)}
                 </span>
               </li>

@@ -12,7 +12,7 @@ export function TaskPresenceLine({ viewers }: { viewers: TaskViewer[] }) {
     return `${viewer.name} has this task open`
   })
   return (
-    <p role="status" aria-live="polite" className="text-[11px] text-ink/60">
+    <p role="status" aria-live="polite" className="text-detail text-ink/60">
       {phrases.join(' · ')}
     </p>
   )

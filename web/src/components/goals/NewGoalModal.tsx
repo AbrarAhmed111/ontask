@@ -71,7 +71,7 @@ export function NewGoalModal({
   }
 
   return (
-    <Modal eyebrow="New goal" title="Create a goal" onClose={onClose}>
+    <Modal title="Create a goal" onClose={onClose}>
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden">
         <TemplatePicker
           kind="goal"

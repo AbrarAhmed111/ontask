@@ -174,7 +174,7 @@ export function PhoneHome({ goals }: { goals: Goal[] }) {
             </ul>
           )}
           {mine.length > SHOWN && (
-            <p className="mt-2 px-1 text-[13px] text-muted">
+            <p className="mt-2 px-1 text-sm text-muted">
               and {mine.length - SHOWN} more
             </p>
           )}
@@ -209,7 +209,7 @@ export function PhoneHome({ goals }: { goals: Goal[] }) {
                       <button
                         type="button"
                         onClick={() => details.open(task.id)}
-                        className="block max-w-full truncate text-left text-[13px] text-muted after:absolute after:inset-0"
+                        className="block max-w-full truncate text-left text-sm text-muted after:absolute after:inset-0"
                       >
                         {task.name}
                       </button>
@@ -271,7 +271,7 @@ function FocusCard({
       className="rounded-3xl bg-[var(--ws-accent,#375b4b)] p-5 text-on-accent"
     >
       <button type="button" onClick={onOpen} className="block w-full text-left">
-        <span className="block text-[13px] font-semibold opacity-80">
+        <span className="block text-sm font-semibold opacity-80">
           {['In focus now', goalName].filter(Boolean).join(' · ')}
         </span>
         <span className="mt-0.5 line-clamp-2 text-lg font-bold leading-snug">
@@ -282,7 +282,7 @@ function FocusCard({
         <p className="mr-auto text-[34px] font-extrabold leading-none tracking-tight tabular-nums">
           {formatTime(seconds)}
           {planned && (
-            <span className="ml-1.5 text-[13px] font-semibold tracking-normal opacity-80">
+            <span className="ml-1.5 text-sm font-semibold tracking-normal opacity-80">
               / {formatPlanned(task.plannedMinutes!)}
             </span>
           )}

@@ -173,9 +173,6 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
   return (
     <>
       <div className="mb-8 max-sm:mb-5">
-        <p className="mb-2 max-sm:hidden text-tiny font-semibold uppercase tracking-[0.16em] text-coral">
-          Your workspaces
-        </p>
         <h1 className="phone-title text-3xl font-extrabold tracking-tight sm:text-4xl">
           Choose a workspace
         </h1>
@@ -221,7 +218,7 @@ function WorkspacesContent({ user }: { user: AuthUser }) {
           aria-label="Workspace invitations"
           className="mb-8 rounded-2xl border border-sage/40 bg-sage/5 p-5 animate-[fadeIn_220ms_ease-out] sm:p-6"
         >
-          <h2 className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-forest">
+          <h2 className="mb-4 flex items-center gap-2 text-xs font-bold text-forest">
             <Mail size={14} /> Workspace Invitations
             <span className="font-mono font-normal normal-case tracking-normal text-muted">
               {invitations.length}

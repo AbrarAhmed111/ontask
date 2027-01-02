@@ -70,11 +70,7 @@ function SaveTemplateDialog({
     onClose()
   }
   return (
-    <Modal
-      eyebrow={ofGoal ? 'Goal template' : 'Task template'}
-      title="Save as a template"
-      onClose={onClose}
-    >
+    <Modal title="Save as a template" onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
         <label className="block text-xs font-semibold text-muted">
           Template name

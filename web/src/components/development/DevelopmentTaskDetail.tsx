@@ -29,9 +29,7 @@ import type {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="text-tiny font-bold uppercase tracking-[0.12em] text-muted">
-        {label}
-      </p>
+      <p className="text-xs font-semibold text-muted">{label}</p>
       <div className="mt-1 text-xs font-semibold text-ink">{children}</div>
     </div>
   )
@@ -91,7 +89,7 @@ export function DevelopmentTaskDetail({
 
   return (
     <>
-      <Modal eyebrow="Development Task" title={task.name} onClose={onClose}>
+      <Modal title={task.name} onClose={onClose}>
         <div className="space-y-5">
           {task.description && (
             <p className="whitespace-pre-line text-xs leading-5 text-muted">

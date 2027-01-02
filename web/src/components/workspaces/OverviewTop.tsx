@@ -25,7 +25,12 @@ import { useTaskPlanning } from '@/components/workspaces/TaskPlanningContext'
 import { useOptionalWorkspaceBlockers } from '@/components/workspaces/WorkspaceBlockersContext'
 import { useWorkspaceDetail } from '@/components/workspaces/WorkspaceDetailContext'
 import { useBoardTasks } from '@/hooks/useBoardTasks'
-import { countWork, needsAttention, workOf } from '@/lib/planning/attention'
+import {
+  countWork,
+  needsAttention,
+  onBoard,
+  workOf,
+} from '@/lib/planning/attention'
 import { timerButton } from '@/lib/planning/board'
 import { phoneHome } from '@/lib/planning/phoneHome'
 import { formatTime } from '@/lib/time'
@@ -104,14 +109,13 @@ export function OverviewTop({ goals }: { goals: Goal[] }) {
     showErrorToast(error)
     clearError()
   }, [error, clearError])
-  // A link to a task scrolls to its card further down.
-  const details = useTaskDetails(board, goals, { opensLinked: false })
+  const details = useTaskDetails(board, goals)
 
   const minute = Math.floor(board.now / MINUTE) * MINUTE
   const work = useMemo(() => workOf(tasks, goals), [tasks, goals])
   const counts = useMemo(
-    () => countWork(work, timeZone, minute),
-    [work, timeZone, minute],
+    () => countWork(onBoard(tasks, goals), timeZone, minute),
+    [tasks, goals, timeZone, minute],
   )
   const attention = useMemo(
     () =>
@@ -177,7 +181,7 @@ export function OverviewTop({ goals }: { goals: Goal[] }) {
           <button
             type="button"
             onClick={() => details.open(task.id)}
-            className="block max-w-full truncate text-left text-[13px] font-semibold text-ink after:absolute after:inset-0"
+            className="block max-w-full truncate text-left text-sm font-semibold text-ink after:absolute after:inset-0"
           >
             {task.name}
           </button>
@@ -208,8 +212,8 @@ export function OverviewTop({ goals }: { goals: Goal[] }) {
           <Stat icon={ListTodo} label="To do" value={counts.todo} />
           <Stat
             icon={Clock3}
-            label="Working now"
-            value={counts.working}
+            label="In progress"
+            value={counts.inProgress}
             tour="working-now"
           />
           <Stat
@@ -233,9 +237,9 @@ export function OverviewTop({ goals }: { goals: Goal[] }) {
             <Panel
               title={
                 <>
-                  <h2 className="text-sm font-bold tracking-tight text-ink">
+                  <h2 className="text-base font-bold tracking-tight text-ink">
                     For you{' '}
-                    <span className="font-mono text-xs font-normal text-muted">
+                    <span className="text-sm font-normal tabular-nums text-muted">
                       {next.length}
                     </span>
                   </h2>

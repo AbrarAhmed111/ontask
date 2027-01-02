@@ -19,7 +19,6 @@ export const TOUR_ANCHORS = [
   'settings',
   'workspace-members',
   'working-now',
-  'task-notes',
   'activity',
   'work-session',
   'page-overview',

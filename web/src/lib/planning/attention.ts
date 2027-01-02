@@ -1,4 +1,5 @@
 import { workspaceToday } from '@/lib/dailyUpdates'
+import { BoardColumn, columnOf } from '@/lib/planning/board'
 import { Delay, findDelays } from '@/lib/planning/delays'
 import { daysBetween, isPastDue } from '@/lib/tasks/planning'
 import { assigneeIdsOf } from '@/lib/tasks/taskForm'
@@ -7,40 +8,46 @@ import type { Goal, TaskDependency, WorkspaceTask } from '@/types/workspace'
 const isOver = (task: WorkspaceTask) =>
   task.status === 'completed' || task.status === 'skipped'
 
-// The work of a workspace that can be done: not the tasks of a finished or
-// archived Goal, and not a task that is only its subtasks. Every number on the
-// overview is counted from this one list, so they always agree.
-export function workOf(
+// The tasks the board shows: not those of a finished or archived Goal, and not
+// the finished ones somebody cleared away.
+export function onBoard(
   tasks: readonly WorkspaceTask[],
   goals: readonly Pick<Goal, 'id' | 'status'>[],
 ): WorkspaceTask[] {
   const closed = new Set(
     goals.filter(goal => goal.status !== 'active').map(goal => goal.id),
   )
-  const parents = new Set(tasks.map(task => task.parentTaskId))
   return tasks.filter(
     task =>
       task.completedClearedAt == null &&
-      !(task.goalId && closed.has(task.goalId)) &&
-      !parents.has(task.id),
+      !(task.goalId && closed.has(task.goalId)),
   )
 }
 
+// The work that can be done by itself: of a task with subtasks, only those.
+export function workOf(
+  tasks: readonly WorkspaceTask[],
+  goals: readonly Pick<Goal, 'id' | 'status'>[],
+): WorkspaceTask[] {
+  const parents = new Set(tasks.map(task => task.parentTaskId))
+  return onBoard(tasks, goals).filter(task => !parents.has(task.id))
+}
+
+// How many tasks are in each column of the board, so that the overview and the
+// board never say two different numbers.
 export function countWork(
-  work: readonly WorkspaceTask[],
+  shown: readonly WorkspaceTask[],
   timeZone: string,
   now: number,
 ) {
   const today = workspaceToday(timeZone, new Date(now))
-  const on = (status: WorkspaceTask['status']) =>
-    work.filter(task => task.status === status).length
-  const working = on('working')
-  const blocked = on('blocked')
+  const inColumn = (column: BoardColumn) =>
+    shown.filter(task => columnOf(task) === column).length
   return {
-    working,
-    blocked,
-    todo: work.filter(task => !isOver(task)).length - working - blocked,
-    completedToday: work.filter(
+    todo: inColumn('todo'),
+    inProgress: inColumn('progress'),
+    blocked: inColumn('blocked'),
+    completedToday: shown.filter(
       task =>
         task.status === 'completed' &&
         task.completedAt !== null &&

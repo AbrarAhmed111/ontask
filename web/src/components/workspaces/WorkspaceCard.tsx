@@ -85,11 +85,11 @@ export function WorkspaceCard({
             </p>
           </div>
           <div className="mt-6 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-tiny font-semibold uppercase tracking-[0.1em] text-muted">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
               <Users size={13} />
               {memberCount} {memberCount === 1 ? 'member' : 'members'}
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--card-accent)] transition group-hover:text-coral">
+            <span className="inline-flex items-center gap-1 text-detail font-semibold text-[var(--card-accent)] transition group-hover:text-coral">
               Open workspace <ArrowRight size={13} />
             </span>
           </div>

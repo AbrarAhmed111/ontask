@@ -52,7 +52,7 @@ function AccessList({
               <span className="block text-xs font-semibold text-ink">
                 {label}
               </span>
-              <span className="mt-0.5 block text-[11px] leading-4 text-muted">
+              <span className="mt-0.5 block text-detail leading-4 text-muted">
                 {hint}
               </span>
             </span>
@@ -167,7 +167,6 @@ function ClientModal({
   }
   return (
     <Modal
-      eyebrow="Client"
       title={client.fullName || client.email || 'Client'}
       onClose={onClose}
     >
@@ -255,7 +254,7 @@ export function ProjectClients({
               <p className="truncate text-xs font-semibold text-ink">
                 {client.fullName || client.email}
               </p>
-              <p className="truncate text-[11px] text-muted">
+              <p className="truncate text-detail text-muted">
                 {accessText(client.access)}
               </p>
             </div>
@@ -278,7 +277,7 @@ export function ProjectClients({
               <p className="truncate text-xs font-semibold text-ink">
                 {invitation.invitedEmail}
               </p>
-              <p className="text-[11px] text-muted">Invited, no answer yet</p>
+              <p className="text-detail text-muted">Invited, no answer yet</p>
             </div>
             {mayInvite && (
               <button
@@ -294,7 +293,7 @@ export function ProjectClients({
           </li>
         ))}
         {nobody && (
-          <li className="py-6 text-center text-[11px] leading-5 text-muted">
+          <li className="py-6 text-center text-detail leading-5 text-muted">
             Invite the client to follow this project on a page of its own.
           </li>
         )}

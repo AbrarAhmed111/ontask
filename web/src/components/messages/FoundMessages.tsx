@@ -72,7 +72,7 @@ export function FoundMessages({
               onClick={() => onOpen(message)}
               className="block w-full rounded-lg px-2.5 py-2 text-left transition hover:bg-slate-100"
             >
-              <span className="flex items-baseline gap-2 text-[11px]">
+              <span className="flex items-baseline gap-2 text-detail">
                 <span className="min-w-0 flex-1 truncate font-semibold text-ink">
                   {message.authorId === me.id ? 'You' : message.authorName}
                   {showConversation && conversation && (
@@ -89,7 +89,7 @@ export function FoundMessages({
                   {listTime(message.createdAt)}
                 </span>
               </span>
-              <span className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-muted [overflow-wrap:anywhere]">
+              <span className="mt-0.5 line-clamp-2 text-detail leading-4 text-muted [overflow-wrap:anywhere]">
                 <Excerpt text={messagePreview(message)} query={query} />
               </span>
             </button>
@@ -101,7 +101,7 @@ export function FoundMessages({
           <button
             type="button"
             onClick={showMore}
-            className="rounded-lg px-3 py-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
+            className="rounded-lg px-3 py-1.5 text-detail font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
           >
             Show more
           </button>

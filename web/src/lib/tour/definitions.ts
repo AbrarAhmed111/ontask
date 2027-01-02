@@ -103,23 +103,16 @@ const SHARED_WORKSPACE_TOUR: TourDefinition = {
     },
     {
       target: 'working-now',
-      title: 'Working now',
+      title: 'In progress',
       description:
-        "See who is currently working and what they're working on in real time.",
+        'See how the work stands, and how much of it is being worked on right now.',
       hint: "When someone starts a task, they're listed just below.",
     },
     {
       target: 'today-tasks',
       title: 'Tasks',
       description:
-        'Create tasks, assign them to teammates, and follow their progress as work moves forward.',
-    },
-    {
-      target: 'task-notes',
-      title: 'Task notes',
-      description:
-        'Add shared notes to a task so everyone working on it has the same context.',
-      hint: 'Everyone who can see the task can read its notes.',
+        'Create tasks and assign them to teammates. Open one to change it, add notes for everybody, and see what happened to it.',
     },
     {
       target: 'goals',

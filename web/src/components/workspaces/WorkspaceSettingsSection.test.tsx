@@ -53,11 +53,12 @@ describe('WorkspaceSettingsSection', () => {
     expect(html).toContain('Preferences')
   })
 
-  it('centres the page like the other workspace pages, without stretching cards', () => {
+  it('groups its sections, leaving out a group with nothing in it', () => {
     const html = render()
-    expect(html).toContain('mx-auto')
-    expect(html).toContain('max-w-6xl')
-    expect(html).toContain('space-y-5')
+    expect(html).toContain('>Workspace</p>')
+    expect(html).toContain('>You</p>')
+    expect(html).not.toContain('>Team</p>')
+    expect(render({ teamAccess: <i /> })).toContain('>Team</p>')
   })
 
   it('offers editing the workspace only to those who manage it', () => {

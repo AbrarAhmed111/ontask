@@ -21,11 +21,7 @@ export function DeleteParentModal({
   onClose: () => void
 }) {
   return (
-    <Modal
-      eyebrow="This task has subtasks"
-      title={`Delete "${taskName}"?`}
-      onClose={onClose}
-    >
+    <Modal title={`Delete "${taskName}"?`} onClose={onClose}>
       <div className="flex items-start gap-3 rounded-xl border border-coral/20 bg-coral/5 p-3">
         <AlertTriangle size={18} className="mt-0.5 shrink-0 text-coral" />
         <p className="text-xs leading-5 text-muted">

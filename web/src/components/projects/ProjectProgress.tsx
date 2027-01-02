@@ -53,9 +53,7 @@ export function StatTile({
 }) {
   return (
     <div className="rounded-xl border border-line bg-surface/60 px-4 py-3">
-      <p className="text-tiny font-semibold uppercase tracking-[0.1em] text-muted">
-        {label}
-      </p>
+      <p className="text-xs font-semibold text-muted">{label}</p>
       <p
         className={`mt-1 text-lg font-extrabold tracking-tight ${alert ? 'text-coral' : 'text-ink'}`}
       >
@@ -88,7 +86,7 @@ export function GoalLine({
         <div className="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
           {name}
         </div>
-        <span className="shrink-0 text-[11px] tabular-nums text-muted">
+        <span className="shrink-0 text-detail tabular-nums text-muted">
           {status === 'completed'
             ? 'Completed'
             : total === 0
@@ -102,7 +100,7 @@ export function GoalLine({
         percent={percent}
         className="mt-2 h-1.5"
       />
-      {detail && <p className="mt-1.5 text-[11px] text-muted">{detail}</p>}
+      {detail && <p className="mt-1.5 text-detail text-muted">{detail}</p>}
     </li>
   )
 }

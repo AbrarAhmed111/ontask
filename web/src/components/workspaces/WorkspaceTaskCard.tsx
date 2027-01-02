@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import {
+  Check,
   CirclePlus,
   Link2,
   MessageSquare,
@@ -25,13 +26,16 @@ import {
   canResolveBlocker,
 } from '@/lib/tasks/blockerPermissions'
 import { assignRule, canDeleteTask, canEditTask } from '@/lib/access'
-import { tourAnchor } from '@/lib/tourAnchors'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { Modal } from '@/components/ui/Modal'
 import { DependencyPicker } from '@/components/goals/DependencyPicker'
 import { useTaskLinks } from '@/hooks/useTaskLinks'
-import { AssigneePicker } from '@/components/workspaces/AssigneePicker'
+import {
+  AssigneePicker,
+  AssigneeStack,
+} from '@/components/workspaces/AssigneePicker'
 import { useTaskFocus } from '@/components/workspaces/FocusedTaskContext'
 import {
   useCan,
@@ -45,11 +49,15 @@ import {
   BlockerDialogs,
 } from '@/components/blockers/BlockerDialogs'
 import { useTaskBlockerActionsContext } from '@/components/blockers/TaskBlockerActionsContext'
+import { TaskActivity } from '@/components/tasks/TaskActivity'
 import {
-  TASK_CHIP_CLASS,
-  TaskCardShell,
-  TaskDragProps,
-} from '@/components/tasks/TaskCardShell'
+  TaskDescription,
+  TaskFields,
+  TaskTitleField,
+} from '@/components/tasks/TaskFields'
+import { PanelSection, TaskPanelBody } from '@/components/tasks/TaskPanelBody'
+import { TaskDragProps, TaskRow, TaskTone } from '@/components/tasks/TaskRow'
+import { TASK_CHIP_CLASS } from '@/components/tasks/taskChip'
 import {
   TaskMoveOption,
   TaskMoveSelect,
@@ -71,36 +79,13 @@ function formatCollaboratorFocusTime(seconds: number) {
 }
 
 const NOBODY = () => false
+const TO_DO = 'To do'
 
-// A workspace task (shared or personal, flat or inside a Goal). The card frame
-// is shared with the guest's local tasks (TaskCardShell); what's specific to a
-// workspace task lives here: assignment, shared notes, dependencies, blockers,
-// and the timer permission rules.
-export function WorkspaceTaskCard({
-  task,
-  index,
-  workedSeconds,
-  members,
-  user,
-  onStart,
-  onPause,
-  onEmergencyStop,
-  onFinish,
-  onReopen,
-  onEdit,
-  onDelete,
-  onAddSubtask,
-  onReassign,
-  moveOptions,
-  onMoveTo,
-  drag,
-  blockedBy: knownBlockedBy,
-  asSheet,
-}: {
-  // See TaskCardShell.
-  asSheet?: boolean
+// A workspace task (shared or personal, flat or inside a Goal): one line in a
+// list, and everything about it in a panel once it is opened. Who may do what
+// with it is worked out here, for both.
+type WorkspaceTaskCardProps = {
   task: WorkspaceTask
-  index?: number
   workedSeconds: number
   members: WorkspaceMember[]
   user: AuthUser | null
@@ -111,6 +96,8 @@ export function WorkspaceTaskCard({
   onFinish: () => void
   onReopen?: () => void
   onEdit: () => void
+  // Saves a change made in the open task. Without it the form is the only way.
+  onUpdate?: (update: Partial<WorkspaceTask>) => void
   onDelete: () => void
   onAddSubtask?: () => void
   onReassign: (userId: string | null | string[]) => void
@@ -119,8 +106,36 @@ export function WorkspaceTaskCard({
   drag?: TaskDragProps
   // The names of the tasks this one waits for, from a caller that has them.
   blockedBy?: string[]
-}) {
-  const [notesOpen, setNotesOpen] = useState(false)
+  // What it waits for and what waits for it, from a caller that knows.
+  orderOfWork?: ReactNode
+  // The open task itself, for whoever already has a panel around it.
+  inPanel?: boolean
+}
+
+export function WorkspaceTaskCard(props: WorkspaceTaskCardProps) {
+  const {
+    task,
+    workedSeconds,
+    members,
+    user,
+    onStart,
+    onPause,
+    onEmergencyStop,
+    onFinish,
+    onReopen,
+    onEdit,
+    onUpdate,
+    onDelete,
+    onAddSubtask,
+    onReassign,
+    moveOptions,
+    onMoveTo,
+    drag,
+    blockedBy: knownBlockedBy,
+    orderOfWork,
+    inPanel = false,
+  } = props
+  const [open, setOpen] = useState(false)
   const [blockerDialog, setBlockerDialog] = useState<BlockerDialogKind | null>(
     null,
   )
@@ -169,7 +184,7 @@ export function WorkspaceTaskCard({
             : 'Complete'
           : task.status === 'paused'
             ? 'Paused'
-            : 'Queued'
+            : TO_DO
   const assignees =
     collaborators.length > 0
       ? collaborators
@@ -218,7 +233,7 @@ export function WorkspaceTaskCard({
             ? 'Blocked'
             : status === 'skipped'
               ? 'Skipped'
-              : 'Queued'
+              : TO_DO
   // What this person may do is a workspace-level fact (their role and
   // permissions, is this the personal workspace), so it's read from the
   // surrounding workspace rather than threaded through every list and card
@@ -264,188 +279,191 @@ export function WorkspaceTaskCard({
   const focus = useTaskFocus(task.id)
   const [highlighted, setHighlighted] = useState(false)
   useEffect(() => {
-    if (!focus) return
+    if (!focus || inPanel) return
     document
       .getElementById(`task-${task.id}`)
       ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     setHighlighted(true)
     const timer = setTimeout(() => setHighlighted(false), 3000)
     return () => clearTimeout(timer)
-  }, [focus, task.id])
+  }, [focus, task.id, inPanel])
 
+  const may = {
+    finish: !completed && !ownCompleted && canTimer,
+    reopen: (completed || ownCompleted) && canReopen && Boolean(onReopen),
+  }
+  const finish = () =>
+    dependencyBlocked ? setFinishingEarly(true) : onFinish()
+  const tone: TaskTone =
+    running && !ownCompleted
+      ? 'running'
+      : completed || ownCompleted
+        ? 'done'
+        : 'idle'
+  const badge = code && (
+    <TaskDevelopmentBadge
+      task={task}
+      development={code.development}
+      connection={code.connection}
+    />
+  )
+  const meta = (
+    <TaskPlanMeta
+      task={task}
+      timeZone={planning?.timeZone ?? 'UTC'}
+      labels={planning?.labels.labels ?? []}
+    />
+  )
+  const mayDelete = canDeleteTask(task, user?.id, can) ? onDelete : undefined
+  // `isSmall` in a list; the panel names it in full.
+  const timerButton = (isSmall: boolean) => {
+    const size = isSmall ? '!min-h-8 !px-2.5 !py-1 max-sm:!min-h-11' : ''
+    if (may.finish)
+      return (
+        <Button
+          variant={ownRunning ? 'danger' : isSmall ? 'secondary' : 'primary'}
+          onClick={ownRunning ? onPause : onStart}
+          disabled={blocked}
+          className={size}
+          title={
+            hasBlocker
+              ? 'Blocked. Resolve the blocker to continue.'
+              : dependencyBlocked
+                ? 'Waiting for another task to finish'
+                : undefined
+          }
+        >
+          {ownRunning ? (
+            <>
+              <Pause size={14} /> Pause
+            </>
+          ) : (
+            <>
+              <Play size={14} /> {ownStatus === 'paused' ? 'Resume' : 'Start'}
+            </>
+          )}
+        </Button>
+      )
+    if (isSmall || completed || ownCompleted || running) return null
+    return (
+      <Button disabled title={timerLockReason(task, timerActor) ?? undefined}>
+        <Play size={14} /> {task.status === 'paused' ? 'Resume' : 'Start'}
+      </Button>
+    )
+  }
+  const finishDialog = finishingEarly && (
+    <ConfirmModal
+      title="Finish it before the tasks it waits for?"
+      message={`"${task.name}" still waits for ${blockedBy.join(', ')}. You can finish it anyway; tasks waiting for this one can then start.`}
+      confirmLabel="Finish anyway"
+      onConfirm={() => {
+        setFinishingEarly(false)
+        onFinish()
+      }}
+      onClose={() => setFinishingEarly(false)}
+    />
+  )
+  const element = `task-${task.id}`
+
+  if (!inPanel)
+    return (
+      <TaskRow
+        id={element}
+        className={
+          highlighted ? 'ring-2 ring-inset ring-[var(--ws-accent,#375b4b)]' : ''
+        }
+        title={task.name}
+        tone={tone}
+        blocked={blocked && !ownCompleted}
+        statusLabel={
+          statusLabel === TO_DO || tone === 'done' ? undefined : statusLabel
+        }
+        onToggle={
+          may.reopen ? onReopen : may.finish && !hasBlocker ? finish : undefined
+        }
+        toggleLabel={`${may.reopen ? 'Reopen' : 'Finish'} ${task.name}`}
+        onOpen={() => setOpen(true)}
+        badge={badge}
+        meta={meta}
+        note={
+          noteCount > 0 && (
+            <span
+              title={`${noteCount} note${noteCount === 1 ? '' : 's'}`}
+              className="inline-flex shrink-0 items-center gap-1 text-detail text-muted"
+            >
+              <MessageSquare size={12} aria-hidden />
+              {noteCount}
+              <span className="sr-only">
+                {noteCount === 1 ? 'note' : 'notes'}
+              </span>
+            </span>
+          )
+        }
+        workedSeconds={totalFocusedSeconds}
+        plannedMinutes={task.plannedMinutes}
+        people={
+          !isPersonal && <AssigneeStack members={assignees} opensProfiles />
+        }
+        action={timerButton(true)}
+        isActionKept={ownRunning}
+        drag={drag}
+        onEdit={canEdit ? onEdit : undefined}
+        onDelete={mayDelete}
+      >
+        {finishDialog}
+        {open && (
+          <Modal
+            side
+            size="lg"
+            title={task.name}
+            heading={
+              canEdit && onUpdate ? (
+                <TaskTitleField
+                  name={task.name}
+                  onSave={name => onUpdate({ name })}
+                />
+              ) : undefined
+            }
+            onClose={() => setOpen(false)}
+          >
+            <WorkspaceTaskCard {...props} inPanel />
+          </Modal>
+        )}
+      </TaskRow>
+    )
+
+  const people = !isPersonal && (
+    <AssigneePicker
+      assignee={assignee}
+      assignees={assignees}
+      members={members}
+      onReassign={onReassign}
+      onReassignMany={userIds => onReassign(userIds)}
+      // A blocked task keeps an assignee: they can always clear the
+      // blocker, so it never ends up with nobody able to.
+      canUnassign={!hasBlocker}
+      mayAssign={canEdit ? assignRule(user?.id, can) : NOBODY}
+    />
+  )
   return (
-    <TaskCardShell
-      asSheet={asSheet}
-      id={`task-${task.id}`}
-      className={highlighted ? 'ring-2 ring-[var(--ws-accent,#375b4b)]' : ''}
+    <TaskPanelBody
       title={task.name}
-      description={task.description}
-      index={index}
-      tone={
-        running && !ownCompleted
-          ? 'running'
-          : completed || ownCompleted
-            ? 'done'
-            : 'idle'
-      }
-      blocked={blocked}
+      tone={tone}
+      blocked={blocked && !ownCompleted}
       statusLabel={statusLabel}
-      badge={
-        code && (
-          <TaskDevelopmentBadge
-            task={task}
-            development={code.development}
-            connection={code.connection}
-          />
-        )
-      }
-      meta={
-        <TaskPlanMeta
-          task={task}
-          timeZone={planning?.timeZone ?? 'UTC'}
-          labels={planning?.labels.labels ?? []}
-        />
-      }
-      focusLabel={isCollaborative ? 'All Focus Time' : 'Focused time'}
+      badge={badge}
+      focusLabel={isCollaborative ? 'Time of everybody' : 'Time worked'}
       workedSeconds={totalFocusedSeconds}
       plannedMinutes={task.plannedMinutes}
       progressLabel={task.progressLabel}
       progressPercentage={task.progressPercentage}
-      drag={drag}
       headerActions={
         <SaveTemplateButton name={task.name} source={{ taskId: task.id }} />
       }
       onEdit={canEdit ? onEdit : undefined}
-      onDelete={canDeleteTask(task, user?.id, can) ? onDelete : undefined}
-      // No dialog follows: the task (and its focused-time history) is gone.
-      confirmDelete
-      leading={
-        <>
-          {!isPersonal && (
-            <AssigneePicker
-              assignee={assignee}
-              assignees={assignees}
-              members={members}
-              onReassign={onReassign}
-              onReassignMany={userIds => onReassign(userIds)}
-              // A blocked task keeps an assignee: they can always clear the
-              // blocker, so it never ends up with nobody able to.
-              canUnassign={!hasBlocker}
-              mayAssign={canEdit ? assignRule(user?.id, can) : NOBODY}
-            />
-          )}
-          {onMoveTo && canEdit && (
-            <TaskMoveSelect
-              taskName={task.name}
-              parentTaskId={task.parentTaskId}
-              options={moveOptions}
-              onMove={onMoveTo}
-            />
-          )}
-        </>
-      }
-      actions={
-        <>
-          {onAddSubtask && (
-            <button
-              type="button"
-              onClick={onAddSubtask}
-              className={TASK_CHIP_CLASS}
-            >
-              <CirclePlus size={13} /> Subtask
-            </button>
-          )}
-          {canEdit && (
-            <button
-              type="button"
-              onClick={() => setPickingDependencies(true)}
-              className={TASK_CHIP_CLASS}
-            >
-              <Link2 size={13} />
-              Dependencies
-              {blockedBy.length > 0 ? ` (${blockedBy.length})` : ''}
-            </button>
-          )}
-          {canBlock && (
-            <BlockerButton
-              taskName={task.name}
-              onClick={() => setBlockerDialog('block')}
-            />
-          )}
-          <button
-            type="button"
-            {...tourAnchor('task-notes')}
-            onClick={() => setNotesOpen(open => !open)}
-            className={TASK_CHIP_CLASS}
-          >
-            <MessageSquare size={13} /> Notes
-            {noteCount > 0 && (
-              <span
-                aria-label={`${noteCount} note${noteCount === 1 ? '' : 's'}`}
-              >
-                ({noteCount})
-              </span>
-            )}
-          </button>
-        </>
-      }
+      onDelete={mayDelete}
       mainActions={
         <>
-          {(completed || ownCompleted) && canReopen && onReopen && (
-            <Button variant="secondary" onClick={onReopen}>
-              <RotateCcw size={15} /> Continue
-            </Button>
-          )}
-          {!completed && !ownCompleted && canTimer && (
-            <button
-              type="button"
-              onClick={() =>
-                dependencyBlocked ? setFinishingEarly(true) : onFinish()
-              }
-              disabled={hasBlocker}
-              title={
-                hasBlocker
-                  ? 'Resolve the blocker before finishing this task'
-                  : undefined
-              }
-              className={`${TASK_CHIP_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
-            >
-              Finish
-            </button>
-          )}
-          {!completed && !ownCompleted && canTimer && (
-            <Button
-              variant={ownRunning ? 'danger' : 'primary'}
-              onClick={ownRunning ? onPause : onStart}
-              disabled={blocked}
-              title={
-                hasBlocker
-                  ? 'Blocked — resolve the blocker to continue'
-                  : dependencyBlocked
-                    ? 'Waiting for another task to finish'
-                    : undefined
-              }
-            >
-              {ownRunning ? (
-                <>
-                  <Pause size={15} /> Pause
-                </>
-              ) : (
-                <>
-                  <Play size={15} />{' '}
-                  {ownStatus === 'paused' ? 'Resume' : 'Start'}
-                </>
-              )}
-            </Button>
-          )}
-          {!completed && !ownCompleted && !canTimer && !running && (
-            <Button
-              disabled
-              title={timerLockReason(task, timerActor) ?? undefined}
-            >
-              <Play size={15} /> {task.status === 'paused' ? 'Resume' : 'Start'}
-            </Button>
-          )}
           {canStop && onEmergencyStop && (
             <Button
               variant="danger"
@@ -455,48 +473,29 @@ export function WorkspaceTaskCard({
               <Square size={14} /> Emergency stop
             </Button>
           )}
+          {may.reopen && (
+            <Button variant="secondary" onClick={onReopen}>
+              <RotateCcw size={15} /> Continue
+            </Button>
+          )}
+          {may.finish && (
+            <Button
+              variant="secondary"
+              onClick={finish}
+              disabled={hasBlocker}
+              title={
+                hasBlocker
+                  ? 'Resolve the blocker before finishing this task'
+                  : undefined
+              }
+            >
+              <Check size={15} /> Finish
+            </Button>
+          )}
+          {timerButton(false)}
         </>
       }
     >
-      {isCollaborative && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {collaborators.map(collaborator => {
-            const member = members.find(m => m.userId === collaborator.userId)
-            return (
-              <PersonButton
-                key={collaborator.id}
-                userId={member?.userId}
-                name={memberName(collaborator.userId)}
-                title={`${memberName(collaborator.userId)}: ${statusText(collaborator.participationStatus)}`}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-2 text-tiny font-semibold text-ink"
-              >
-                <Avatar
-                  person={member ?? { fullName: 'Member' }}
-                  className="h-5 w-5 shrink-0 text-[8px]"
-                />
-                <span className="max-w-16 truncate">
-                  {memberName(collaborator.userId).split(' ')[0]}
-                </span>
-                <span className="shrink-0 text-muted">
-                  {statusText(collaborator.participationStatus)}
-                </span>
-                <span className="shrink-0 whitespace-nowrap font-mono tabular-nums text-muted">
-                  {formatCollaboratorFocusTime(
-                    liveCollaboratorSeconds(collaborator),
-                  )}
-                </span>
-              </PersonButton>
-            )
-          })}
-        </div>
-      )}
-
-      {dependencyBlocked && (
-        <p className="rounded-lg border border-coral/20 bg-coral/5 px-3 py-2 text-[11px] font-semibold text-coral">
-          Waiting for: {blockedBy.join(', ')}
-        </p>
-      )}
-
       {blocker && (
         <BlockerDisplay
           task={task}
@@ -509,6 +508,136 @@ export function WorkspaceTaskCard({
         />
       )}
 
+      {canEdit && onUpdate ? (
+        <TaskFields
+          task={task}
+          // A Development Task is one branch and one Pull Request.
+          canRepeat={!code}
+          people={people}
+          parent={
+            onMoveTo && (
+              <TaskMoveSelect
+                taskName={task.name}
+                parentTaskId={task.parentTaskId}
+                options={moveOptions}
+                onMove={onMoveTo}
+              />
+            )
+          }
+          onSave={onUpdate}
+        />
+      ) : (
+        <div className="space-y-3">
+          <div className="flex empty:hidden">{people}</div>
+          {meta}
+        </div>
+      )}
+
+      {isCollaborative && (
+        <ul className="divide-y divide-line/70 rounded-xl border border-line">
+          {collaborators.map(collaborator => {
+            const member = members.find(m => m.userId === collaborator.userId)
+            return (
+              <li
+                key={collaborator.id}
+                className="flex min-h-11 items-center gap-2.5 px-3 text-xs"
+              >
+                <PersonButton
+                  userId={member?.userId}
+                  name={memberName(collaborator.userId)}
+                  className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left font-semibold text-ink"
+                >
+                  <Avatar
+                    person={member ?? { fullName: 'Member' }}
+                    className="h-6 w-6 shrink-0 text-tiny"
+                  />
+                  <span className="truncate">
+                    {memberName(collaborator.userId)}
+                  </span>
+                </PersonButton>
+                <span className="text-muted">
+                  {statusText(collaborator.participationStatus)}
+                </span>
+                <span className="w-16 text-right tabular-nums text-muted">
+                  {formatCollaboratorFocusTime(
+                    liveCollaboratorSeconds(collaborator),
+                  )}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      <TaskDescription
+        value={task.description}
+        onSave={
+          canEdit && onUpdate
+            ? description => onUpdate({ description })
+            : undefined
+        }
+      />
+
+      {(canEdit || dependencyBlocked || orderOfWork) && (
+        <PanelSection
+          title="Dependencies"
+          action={
+            canEdit && (
+              <button
+                type="button"
+                onClick={() => setPickingDependencies(true)}
+                className={TASK_CHIP_CLASS}
+              >
+                <Link2 size={13} /> Change
+              </button>
+            )
+          }
+        >
+          {dependencyBlocked && (
+            <p className="mb-2 text-xs font-semibold text-coral">
+              Waiting for: {blockedBy.join(', ')}
+            </p>
+          )}
+          {orderOfWork ??
+            (!dependencyBlocked && (
+              <p className="text-xs text-muted">
+                Waits for no other task. It can start at any time.
+              </p>
+            ))}
+        </PanelSection>
+      )}
+
+      {(onAddSubtask || canBlock) && (
+        <div className="flex flex-wrap gap-2">
+          {onAddSubtask && (
+            <button
+              type="button"
+              onClick={onAddSubtask}
+              className={TASK_CHIP_CLASS}
+            >
+              <CirclePlus size={13} /> Add a subtask
+            </button>
+          )}
+          {canBlock && (
+            <BlockerButton
+              taskName={task.name}
+              onClick={() => setBlockerDialog('block')}
+            />
+          )}
+        </div>
+      )}
+
+      <PanelSection title="Notes">
+        <TaskNotesPanel
+          taskId={task.id}
+          workspaceId={task.workspaceId}
+          user={user}
+          members={members}
+        />
+      </PanelSection>
+
+      <TaskActivity task={task} members={members} />
+
       {pickingDependencies && (
         <DependencyPicker
           task={task}
@@ -516,28 +645,7 @@ export function WorkspaceTaskCard({
           onClose={() => setPickingDependencies(false)}
         />
       )}
-      {finishingEarly && (
-        <ConfirmModal
-          title="Finish it before the tasks it waits for?"
-          message={`"${task.name}" still waits for ${blockedBy.join(', ')}. You can finish it anyway; tasks waiting for this one can then start.`}
-          confirmLabel="Finish anyway"
-          onConfirm={() => {
-            setFinishingEarly(false)
-            onFinish()
-          }}
-          onClose={() => setFinishingEarly(false)}
-        />
-      )}
-
-      {notesOpen && (
-        <TaskNotesPanel
-          taskId={task.id}
-          workspaceId={task.workspaceId}
-          user={user}
-          members={members}
-        />
-      )}
-
+      {finishDialog}
       <BlockerDialogs
         kind={blockerDialog}
         task={task}
@@ -546,6 +654,6 @@ export function WorkspaceTaskCard({
         user={user}
         onClose={() => setBlockerDialog(null)}
       />
-    </TaskCardShell>
+    </TaskPanelBody>
   )
 }

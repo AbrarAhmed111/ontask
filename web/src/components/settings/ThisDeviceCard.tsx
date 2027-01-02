@@ -78,7 +78,7 @@ export function ThisDeviceView({
           />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-ink">OnTask as an app</p>
-            <p className="mt-1 text-[11px] leading-5 text-muted">
+            <p className="mt-1 text-detail leading-5 text-muted">
               {INSTALL_TEXT[install]}
             </p>
           </div>

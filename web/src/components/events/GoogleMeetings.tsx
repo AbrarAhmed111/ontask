@@ -80,13 +80,13 @@ export function GoogleMeetings({
         <h2 id="google-meetings" className="text-sm font-bold text-ink">
           From Google Calendar
         </h2>
-        <p className="text-[11px] text-muted">
+        <p className="text-detail text-muted">
           The next two weeks. Only you see these.
         </p>
       </div>
       {days.map(([day, rows]) => (
         <div key={day} className="px-5 py-3">
-          <h3 className="text-tiny font-bold uppercase tracking-[0.14em] text-muted">
+          <h3 className="text-xs font-semibold text-muted">
             {day === today ? 'Today' : fullDay(day)}
           </h3>
           <ul className="divide-y divide-line/70">
@@ -119,7 +119,7 @@ export function GoogleMeetings({
                     </p>
                   )}
                   {(meeting.guests > 0 || meeting.location) && (
-                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-muted">
+                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-detail text-muted">
                       {meeting.guests > 0 && (
                         <span className="inline-flex items-center gap-1">
                           <Users size={11} />

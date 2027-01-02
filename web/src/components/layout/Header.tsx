@@ -30,7 +30,7 @@ export function Header({
         />
       </Link>
       <div className="flex items-center gap-2.5 max-sm:gap-1">
-        <div className="hidden items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-2 text-[11px] text-muted sm:flex">
+        <div className="hidden items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-2 text-detail text-muted sm:flex">
           <span className="h-1.5 w-1.5 rounded-full bg-coral" /> Today{' '}
           <b className="text-ink">
             {new Date().toLocaleDateString('en-US', {
@@ -43,7 +43,7 @@ export function Header({
           type="button"
           onClick={onOpenPersonal}
           aria-label="Go to your Personal Workspace"
-          className="flex items-center gap-1.5 rounded-full border border-line bg-surface/60 px-2.5 py-2 text-[11px] font-semibold text-forest transition hover:border-forest max-sm:h-11 max-sm:w-11 max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:text-ink max-sm:[&>svg]:h-5 max-sm:[&>svg]:w-5 sm:px-3"
+          className="flex items-center gap-1.5 rounded-full border border-line bg-surface/60 px-2.5 py-2 text-detail font-semibold text-forest transition hover:border-forest max-sm:h-11 max-sm:w-11 max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:text-ink max-sm:[&>svg]:h-5 max-sm:[&>svg]:w-5 sm:px-3"
         >
           <Home size={14} /> <span className="hidden sm:inline">Personal</span>
         </button>

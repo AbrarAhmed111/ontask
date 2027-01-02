@@ -78,7 +78,6 @@ export function DependencyPicker({
 
   return (
     <Modal
-      eyebrow="Dependencies"
       title={`What has to finish before "${task.name}"?`}
       onClose={onClose}
     >
@@ -104,7 +103,7 @@ export function DependencyPicker({
                     />
                     <span className="truncate">{other?.name ?? 'A task'}</span>
                     {done && (
-                      <span className="shrink-0 text-[11px] font-normal text-muted">
+                      <span className="shrink-0 text-detail font-normal text-muted">
                         (done)
                       </span>
                     )}
@@ -152,7 +151,7 @@ export function DependencyPicker({
                   <Plus size={13} className="shrink-0 text-muted" />
                   <span className="min-w-0 flex-1 truncate">{one.title}</span>
                   {one.goals && (
-                    <span className="max-w-[40%] shrink-0 truncate text-[11px] font-normal text-muted">
+                    <span className="max-w-[40%] shrink-0 truncate text-detail font-normal text-muted">
                       {one.goals.name}
                     </span>
                   )}

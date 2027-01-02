@@ -120,7 +120,7 @@ function ItemRow({
         />
         <div className="relative mt-1.5 flex flex-wrap items-center gap-1.5">
           {item.task ? (
-            <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-surface/70 py-0.5 pl-2 pr-1 text-[11px]">
+            <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-surface/70 py-0.5 pl-2 pr-1 text-detail">
               {item.task.title === null ? (
                 <span className="italic text-muted">
                   {TASK_UNAVAILABLE_LABEL}
@@ -146,7 +146,7 @@ function ItemRow({
             <button
               type="button"
               onClick={() => setPicking(true)}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-detail font-semibold text-muted transition hover:bg-slate-100 hover:text-ink"
             >
               <Link2 size={11} /> Link a task
             </button>
@@ -286,7 +286,7 @@ export function DailyUpdateForm({
         const items = draft[section.type]
         return (
           <fieldset key={section.type} className="min-w-0">
-            <legend className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+            <legend className="text-xs font-semibold text-muted">
               {section.title}
             </legend>
             <ul className="mt-2 space-y-3">
@@ -381,7 +381,7 @@ export function DailyUpdateForm({
                 pendingFocus.current = next.key
                 update(section.type, [...items, next])
               }}
-              className="mt-2 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-semibold text-muted transition hover:bg-slate-100 hover:text-ink disabled:opacity-40"
+              className="mt-2 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-detail font-semibold text-muted transition hover:bg-slate-100 hover:text-ink disabled:opacity-40"
             >
               <Plus size={12} /> Add item
             </button>
@@ -392,7 +392,7 @@ export function DailyUpdateForm({
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="mr-auto text-[11px] text-muted">
+        <span className="mr-auto text-detail text-muted">
           {editing
             ? 'Saving replaces your submitted update.'
             : 'Nothing is shared until you submit.'}

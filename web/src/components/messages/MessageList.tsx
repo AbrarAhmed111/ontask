@@ -313,7 +313,7 @@ export function MessageList({
             <button
               type="button"
               onClick={toLatest}
-              className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-md transition-colors motion-safe:animate-[messageIn_180ms_ease-out] ${
+              className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-detail font-semibold shadow-md transition-colors motion-safe:animate-[messageIn_180ms_ease-out] ${
                 missed > 0
                   ? 'border-transparent bg-[var(--ws-accent,#375b4b)] text-on-accent'
                   : 'border-line bg-panel text-ink hover:bg-slate-50'

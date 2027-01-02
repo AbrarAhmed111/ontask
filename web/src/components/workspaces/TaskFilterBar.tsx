@@ -354,7 +354,7 @@ function SavedViews({
       {close => (
         <>
           {views.views.length === 0 ? (
-            <p className="px-2.5 py-2 text-[11px] text-muted">
+            <p className="px-2.5 py-2 text-detail text-muted">
               Choose some filters, then save them here to use again.
             </p>
           ) : (
@@ -408,13 +408,13 @@ function SavedViews({
               <button
                 type="submit"
                 disabled={busy || nothingToSave || !name.trim()}
-                className="shrink-0 rounded-md bg-[var(--ws-accent,#375b4b)] px-3 py-1.5 text-[11px] font-bold text-on-accent transition disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md bg-[var(--ws-accent,#375b4b)] px-3 py-1.5 text-detail font-bold text-on-accent transition disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {replaces ? 'Replace' : 'Save'}
               </button>
             </div>
             {!isPersonal && !nothingToSave && (
-              <label className="flex items-center gap-2 text-[11px] font-semibold text-muted">
+              <label className="flex items-center gap-2 text-detail font-semibold text-muted">
                 <input
                   type="checkbox"
                   checked={shared}

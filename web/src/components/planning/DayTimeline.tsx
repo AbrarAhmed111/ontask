@@ -353,7 +353,7 @@ export function DayTimeline({
               className="absolute inset-x-0 z-20 pb-px pr-1"
               style={at(newBlock)}
             >
-              <div className="h-full overflow-hidden rounded-lg border-2 border-dashed border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent-soft,#e9f0ec)] px-2 text-[11px] font-bold leading-4 text-[var(--ws-accent,#375b4b)] opacity-90">
+              <div className="h-full overflow-hidden rounded-lg border-2 border-dashed border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent-soft,#e9f0ec)] px-2 text-detail font-bold leading-4 text-[var(--ws-accent,#375b4b)] opacity-90">
                 <span className="block truncate">
                   {newBlock.label}, {spanText(newBlock)}
                 </span>
@@ -402,7 +402,7 @@ function EventBox({
   )
   const box = {
     title: `${title}, ${spanText(span)}`,
-    className: `flex h-full items-start gap-1.5 overflow-hidden rounded-lg border border-dashed border-sage bg-surface px-2 text-[11px] leading-[14px] text-ink outline-none transition ${
+    className: `flex h-full items-start gap-1.5 overflow-hidden rounded-lg border border-dashed border-sage bg-surface px-2 text-detail leading-[14px] text-ink outline-none transition ${
       joinUrl ? 'pr-8' : ''
     } ${href ? 'cursor-pointer hover:border-solid focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#375b4b)]' : ''}`,
   }
@@ -481,7 +481,7 @@ function Block({
         style={
           theme ? { background: theme.soft, borderColor: theme.strong } : {}
         }
-        className={`flex h-full w-full flex-col overflow-hidden rounded-lg border-l-4 px-2 text-left text-[11px] text-ink outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#375b4b)] ${
+        className={`flex h-full w-full flex-col overflow-hidden rounded-lg border-l-4 px-2 text-left text-detail text-ink outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#375b4b)] ${
           theme
             ? ''
             : 'border-[var(--ws-accent,#375b4b)] bg-[var(--ws-accent-soft,#e9f0ec)]'

@@ -83,7 +83,7 @@ export function showNotificationToast({
         <span className="min-w-0">
           <span className="block text-xs font-bold text-ink">{title}</span>
           {body && (
-            <span className="mt-0.5 line-clamp-2 block text-[11px] text-muted">
+            <span className="mt-0.5 line-clamp-2 block text-detail text-muted">
               {body.split('\n')[0]}
             </span>
           )}

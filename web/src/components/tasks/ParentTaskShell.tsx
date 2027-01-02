@@ -2,7 +2,7 @@
 
 import { ReactNode, useState } from 'react'
 import { ChevronDown, ChevronRight, CirclePlus, Trash2 } from 'lucide-react'
-import type { TaskDragProps } from '@/components/tasks/TaskCardShell'
+import type { TaskDragProps } from '@/components/tasks/TaskRow'
 
 // The frame for a task that groups subtasks. Parents are containers, not
 // runnable — no Start button anywhere on this card. Progress is always shown
@@ -57,22 +57,23 @@ export function ParentTaskShell<T extends { status: string }>({
       onDragStart={drag?.onDragStart}
       onDragOver={drag?.onDragOver}
       onDrop={drag?.onDrop}
-      className="rounded-2xl border border-line bg-panel shadow-sm"
+      className="group"
     >
-      <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 py-1.5 pl-2 pr-3">
         <button
           type="button"
           onClick={() => setExpanded(open => !open)}
           aria-label={expanded ? 'Collapse subtasks' : 'Expand subtasks'}
-          className="rounded-lg p-1 text-muted transition hover:bg-slate-100 hover:text-ink"
+          aria-expanded={expanded}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink max-sm:h-11 max-sm:w-11"
         >
           {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-bold tracking-tight text-ink">
+        <div className="flex min-w-[10rem] flex-1 flex-wrap items-baseline gap-x-2.5">
+          <h3 className="min-w-0 truncate text-sm font-semibold text-ink">
             {title}
           </h3>
-          <p className="mt-1 text-tiny text-muted">
+          <p className="text-detail text-muted">
             {completed} completed
             {skipped > 0 ? ` · ${skipped} skipped` : ''} · {remaining} remaining
             · {Math.round(focusedSeconds / 60)}m focused
@@ -82,7 +83,7 @@ export function ParentTaskShell<T extends { status: string }>({
         <button
           type="button"
           onClick={onAddSubtask}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-tiny font-semibold text-[var(--ws-accent,#375b4b)] transition hover:text-coral"
+          className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-[var(--ws-accent,#375b4b)] transition hover:bg-slate-100"
         >
           <CirclePlus size={13} /> Add subtask
         </button>
@@ -98,12 +99,14 @@ export function ParentTaskShell<T extends { status: string }>({
         )}
       </div>
       {/* Hidden when there is nothing in it (a task without a plan). */}
-      <div className="-mt-1 px-4 pb-4 empty:hidden sm:px-5">{meta}</div>
+      <div className="-mt-1 pb-2.5 pl-12 pr-4 empty:hidden">{meta}</div>
       {panel && (
-        <div className="border-t border-line/70 px-4 py-4 sm:px-5">{panel}</div>
+        <div className="border-t border-line/70 py-4 pl-12 pr-4 max-sm:pl-4">
+          {panel}
+        </div>
       )}
       {expanded && (
-        <div className="space-y-2 border-t border-line/70 px-4 py-4 sm:px-5">
+        <div className="divide-y divide-line/70 border-t border-line/70 pl-8 max-sm:pl-3">
           {children}
         </div>
       )}

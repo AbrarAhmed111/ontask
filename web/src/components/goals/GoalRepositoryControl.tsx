@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import type { Goal, GithubRepository } from '@/types/workspace'
 
 const LINK_CLASS =
-  'inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline disabled:opacity-50'
+  'inline-flex items-center gap-1.5 text-detail font-semibold text-[var(--ws-accent,#375b4b)] hover:underline disabled:opacity-50'
 
 // A goal's repository, in the goal's detail: connect one (every Development
 // Task created in the goal is tracked in it), change it, or disconnect it.
@@ -81,7 +81,7 @@ export function GoalRepositoryControl({
   const picker = (
     <div className="flex flex-wrap items-center gap-2">
       {repositories.length === 0 && !connectUrl ? (
-        <p className="text-[11px] text-muted">
+        <p className="text-detail text-muted">
           The Owner or an Admin can connect GitHub in Settings.
         </p>
       ) : repositories.length === 0 ? (
@@ -124,7 +124,7 @@ export function GoalRepositoryControl({
         <button
           type="button"
           onClick={() => setEditing(false)}
-          className="text-[11px] font-semibold text-muted hover:text-ink"
+          className="text-detail font-semibold text-muted hover:text-ink"
         >
           Cancel
         </button>
@@ -134,9 +134,7 @@ export function GoalRepositoryControl({
 
   return (
     <section className="space-y-2">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-        Repository
-      </p>
+      <p className="text-xs font-semibold text-muted">Repository</p>
       {error && <ErrorBanner variant="flush">{error}</ErrorBanner>}
       {current && !editing ? (
         <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -172,7 +170,7 @@ export function GoalRepositoryControl({
                 type="button"
                 onClick={() => void disconnect()}
                 disabled={busy}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-red-600 disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-detail font-semibold text-muted hover:text-red-600 disabled:opacity-50"
               >
                 <X size={12} /> Disconnect
               </button>

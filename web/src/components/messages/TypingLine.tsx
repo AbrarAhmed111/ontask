@@ -23,7 +23,7 @@ export function TypingLine({ people }: { people: Typist[] }) {
   return (
     <div
       aria-live="polite"
-      className="flex h-6 shrink-0 items-center gap-1.5 px-4 text-[11px] text-muted"
+      className="flex h-6 shrink-0 items-center gap-1.5 px-4 text-detail text-muted"
     >
       {text && (
         <>

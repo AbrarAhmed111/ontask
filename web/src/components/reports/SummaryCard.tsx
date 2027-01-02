@@ -46,7 +46,7 @@ function FirstFew({ items }: { items: ReactNode[] }) {
           data-print-hide
           aria-expanded={all}
           onClick={() => setAll(!all)}
-          className="mt-2 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] hover:underline"
+          className="mt-2 text-detail font-semibold text-[var(--ws-accent,#375b4b)] hover:underline"
         >
           {all ? 'Show fewer' : `Show ${items.length - SHOWN} more`}
         </button>
@@ -58,9 +58,7 @@ function FirstFew({ items }: { items: ReactNode[] }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <h4 className="mb-2 text-tiny font-bold uppercase tracking-[0.1em] text-muted">
-        {title}
-      </h4>
+      <h4 className="mb-2 text-xs font-semibold text-muted">{title}</h4>
       {children}
     </div>
   )
@@ -130,7 +128,7 @@ export function SummaryCard({
             </span>
           )}
         </h3>
-        <div className="flex items-center gap-3 text-[11px] text-muted">
+        <div className="flex items-center gap-3 text-detail text-muted">
           {view && !busy && (
             <time dateTime={view.generatedAt}>
               Written {timeAgo(view.generatedAt)}
@@ -198,7 +196,7 @@ export function SummaryCard({
                           />
                           <span className="min-w-0 break-words">
                             {named && <NamedLink named={named} base={base} />}
-                            <span className="block text-[11px] leading-4 text-muted">
+                            <span className="block text-detail leading-4 text-muted">
                               {[item.what, who].filter(Boolean).join(' · ')}
                             </span>
                           </span>
@@ -244,7 +242,7 @@ export function SummaryCard({
                           <span className="min-w-0 break-words">
                             {named && <NamedLink named={named} base={base} />}
                             {people(by) && (
-                              <span className="text-[11px] text-muted">
+                              <span className="text-detail text-muted">
                                 {' '}
                                 · {people(by)}
                               </span>

@@ -1,16 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import {
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Loader2,
-  OctagonAlert,
-  RefreshCw,
-  Sparkles,
-  UserPlus,
-} from 'lucide-react'
+import { Loader2, OctagonAlert, RefreshCw, UserPlus } from 'lucide-react'
 import { NamedLink, ReferencedText } from '@/components/ai/ReferencedText'
 import { PersonButton } from '@/components/profile/ProfileContext'
 import { Button } from '@/components/ui/Button'
@@ -86,7 +77,7 @@ const STATUS_LABEL: Record<ReportTaskStatus, string> = {
   working: 'Working',
   in_progress: 'In progress',
   paused: 'Paused',
-  queued: 'Queued',
+  queued: 'To do',
   blocked: 'Blocked',
   skipped: 'Skipped',
   deleted: 'Deleted',
@@ -167,7 +158,7 @@ function TaskActivityRow({
           {formatHM(task.focused_seconds)}
         </span>
         <span
-          className={`rounded-full px-2 py-0.5 text-tiny font-bold uppercase tracking-wide ${STATUS_STYLE[status]}`}
+          className={`rounded-full px-2 py-0.5 text-detail font-semibold ${STATUS_STYLE[status]}`}
         >
           {STATUS_LABEL[status]}
         </span>
@@ -240,29 +231,25 @@ function MemberWorkCard({
                 {profile.fullName}
               </PersonButton>
             </h4>
-            <p className="text-[11px] text-muted">Member report</p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--ws-accent,#375b4b)]">
+        <span className="shrink-0 rounded-full bg-[var(--ws-accent-soft,#e9f0ec)] px-2.5 py-1 font-mono text-detail font-semibold text-[var(--ws-accent,#375b4b)]">
           {formatHM(member.focused_seconds)}
         </span>
       </div>
 
-      <div className="mt-3 space-y-2 border-t border-line/50 pt-3">
-        {section.paragraphs.map((paragraph, i) => (
-          <Paragraph key={i} text={paragraph} tasks={member.task_activity} />
-        ))}
-      </div>
-
-      {member.task_activity.length > 0 ? (
-        <div className="mt-3 border-t border-line/50 pt-1">
+      {/* The list says it all; words only where there is none. */}
+      <div className="mt-3 border-t border-line/50 pt-1">
+        {member.task_activity.length > 0 ? (
           <TaskList tasks={member.task_activity} />
-        </div>
-      ) : (
-        <p className="mt-3 border-t border-line/50 pt-3 text-xs leading-5 text-muted">
-          Recorded workspace activity without task focus time.
-        </p>
-      )}
+        ) : (
+          section.paragraphs.map((paragraph, i) => (
+            <div key={i} className="pt-2">
+              <Paragraph text={paragraph} tasks={[]} />
+            </div>
+          ))
+        )}
+      </div>
     </article>
   )
 }
@@ -287,14 +274,8 @@ function MemberWorkOverview({
   )
 
   return (
-    <section className="space-y-0">
-      <div>
-        <h3 className="text-sm font-bold text-ink">Member reports</h3>
-        <p className="text-[11px] leading-4 text-muted mb-2">
-          Each active member&apos;s summary and recorded task evidence for this
-          report window.
-        </p>
-      </div>
+    <section>
+      <h3 className="mb-2 text-sm font-bold text-ink">Who did what</h3>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {activeMembers.map(member => (
           <MemberWorkCard
@@ -411,7 +392,7 @@ export function BlockersSection({
                   : blocker.task_title}
               </span>
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-tiny font-bold uppercase tracking-wide ${blocker.still_blocked_at_report_end ? 'bg-coral/10 text-coral' : 'bg-sage/20 text-forest'}`}
+                className={`shrink-0 rounded-full px-2 py-0.5 text-detail font-semibold ${blocker.still_blocked_at_report_end ? 'bg-coral/10 text-coral' : 'bg-sage/20 text-forest'}`}
               >
                 {blocker.still_blocked_at_report_end
                   ? 'Still blocked'
@@ -421,7 +402,7 @@ export function BlockersSection({
             <p className="whitespace-pre-wrap break-words text-muted">
               {blocker.reason}
             </p>
-            <p className="text-[11px] text-muted">
+            <p className="text-detail text-muted">
               Reported by {blocker.blocked_by_name} ·{' '}
               {formatTimestamp(blocker.blocked_at)}
               {blocker.mentioned.length > 0 &&
@@ -430,7 +411,7 @@ export function BlockersSection({
                 ` · blocked ${formatHM(blocker.blocked_seconds)} in this period`}
             </p>
             {blocker.resolved_at && (
-              <p className="text-[11px] text-muted">
+              <p className="text-detail text-muted">
                 Resolved by {blocker.resolved_by_name ?? 'a former member'} ·{' '}
                 {formatTimestamp(blocker.resolved_at)}
                 {blocker.resolution_note && ` — ${blocker.resolution_note}`}
@@ -498,33 +479,39 @@ function Narrative({ summary }: { summary: WorkspaceDailySummary }) {
   )
 }
 
-function ReportDetails({
+// The whole report, once it is opened.
+function ReportBody({
   summary,
+  members,
   isPersonal,
   regeneratedByName,
 }: {
   summary: WorkspaceDailySummary
+  members: WorkspaceMember[]
   isPersonal: boolean
   regeneratedByName: string
 }) {
   const snapshot = summary.structuredSnapshot
-  const membersWithTasks = snapshot.members.filter(
-    m => m.task_activity.length > 0,
-  )
+  const tasks = snapshot.members.flatMap(m => m.task_activity)
   return (
-    <div className="space-y-4 border-t border-line/70 px-5 py-4">
-      {isPersonal
-        ? membersWithTasks.length > 0 && (
-            <PersonalTasks
-              tasks={membersWithTasks.flatMap(m => m.task_activity)}
-            />
-          )
-        : null}
+    <div className="space-y-5">
+      {!isPersonal ? (
+        <MemberWorkOverview
+          snapshot={snapshot}
+          members={members}
+          isPersonal={isPersonal}
+        />
+      ) : (
+        <>
+          <Narrative summary={summary} />
+          {tasks.length > 0 && <PersonalTasks tasks={tasks} />}
+        </>
+      )}
 
-      <WorkspaceChangesSection changes={snapshot.workspace_changes} />
       <BlockersSection blockers={snapshot.blockers ?? []} />
+      <WorkspaceChangesSection changes={snapshot.workspace_changes} />
 
-      <p className="text-tiny text-muted">
+      <p className="text-detail text-muted">
         {summary.regeneratedAt
           ? `Last regenerated by ${regeneratedByName} · ${formatTimestamp(summary.regeneratedAt)}`
           : `Automatically generated at ${formatTimestamp(summary.generatedAt)}`}
@@ -595,72 +582,81 @@ export function WorkspaceSummarySection({
   const regeneratedByName =
     regeneratedByMember?.fullName || regeneratedByMember?.email || 'A member'
 
+  const isReadable = isCompleted && !hasNoRecordedActivity
+  const note = !ready
+    ? null
+    : !summary
+      ? nextReportLabel
+        ? `Next report: ${nextReportLabel}`
+        : `Written every day at ${reportTimeLabel}, about the 24 hours before.`
+      : isPending
+        ? 'Generating your Daily Report…'
+        : hasNoRecordedActivity
+          ? summary.narrative.overall_summary
+          : null
+
   return (
-    <div
-      id="workspace-daily-report"
-      className="rounded-2xl border border-line bg-panel shadow-sm"
-    >
-      <div className="border-b border-line/70 px-5 py-4">
-        <h2 className="flex items-center gap-2 text-sm font-bold tracking-tight text-ink">
-          <Sparkles size={15} /> Daily Report
+    <section id="workspace-daily-report" aria-labelledby="daily-report-heading">
+      <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
+        <h2
+          id="daily-report-heading"
+          className="text-base font-bold tracking-tight text-ink"
+        >
+          Daily Report
         </h2>
-        {summary ? (
-          <p className="mt-1 flex items-center gap-1 text-[11px] leading-4 text-muted">
-            <Clock size={11} className="shrink-0" />
-            Previous 24 hours · {formatWindow(summary)}
+        {!ready && <Skeleton className="h-4 w-56" />}
+        {note && (
+          <p className="flex items-center gap-2 text-xs leading-5 text-muted">
+            {isPending && <Loader2 size={14} className="animate-spin" />}
+            {note}
           </p>
-        ) : (
-          <p className="mt-1 text-[11px] leading-4 text-muted">
-            Automatically generated every day at {reportTimeLabel}, covering
-            your {isPersonal ? 'work over the' : "workspace's"} previous 24
-            hours.
-          </p>
+        )}
+        {isReadable && (
+          <>
+            <ReportMetrics
+              snapshot={summary.structuredSnapshot}
+              isPersonal={isPersonal}
+            />
+            <Button
+              variant="secondary"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(current => !current)}
+              className="ml-auto max-sm:ml-0"
+            >
+              {expanded ? 'Close report' : 'Read report'}
+            </Button>
+          </>
+        )}
+        {isFailed && (
+          <>
+            <p className="text-xs text-coral">
+              Daily Report couldn&apos;t be generated yet.
+            </p>
+            <Button
+              variant="secondary"
+              onClick={onRegenerate}
+              disabled={generating}
+            >
+              {generating ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <RefreshCw size={14} />
+              )}
+              Retry
+            </Button>
+          </>
         )}
       </div>
 
-      {!ready ? (
-        <div className="space-y-3 px-5 py-4">
-          <Skeleton className="h-3 w-1/3" />
-          <Skeleton className="h-8 w-40" />
-        </div>
-      ) : !summary ? (
-        <div className="px-5 py-8 text-center">
-          <p className="text-xs leading-5 text-muted">
-            {nextReportLabel
-              ? `Next report: ${nextReportLabel}`
-              : 'The Daily Report is generated automatically once there is activity to cover.'}
-          </p>
-        </div>
-      ) : isPending ? (
-        <div className="flex items-center justify-center gap-2 px-5 py-8 text-center">
-          <Loader2 size={14} className="animate-spin text-muted" />
-          <p className="text-xs leading-5 text-muted">
-            Generating your Daily Report…
-          </p>
-        </div>
-      ) : isFailed ? (
-        <div className="flex flex-col items-center gap-3 px-5 py-8 text-center">
-          <ErrorBanner>
-            Daily Report couldn&apos;t be generated yet.
-          </ErrorBanner>
-          <Button onClick={onRegenerate} disabled={generating}>
-            {generating ? (
-              <Loader2 size={14} className="animate-spin" />
-            ) : (
-              <RefreshCw size={14} />
-            )}
-            Retry
-          </Button>
-        </div>
-      ) : hasNoRecordedActivity ? (
-        <div className="px-5 py-8 text-center">
-          <p className="text-xs leading-5 text-muted">
-            {summary.narrative.overall_summary}
-          </p>
-        </div>
-      ) : (
-        <div>
-          <div className="flex justify-end px-5 pt-4">
+      {isReadable && error && (
+        <ErrorBanner className="mt-3">{error}</ErrorBanner>
+      )}
+      {isReadable && expanded && (
+        <div className="mt-3 rounded-xl border border-line bg-panel p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted">
+              Previous 24 hours · {formatWindow(summary)}
+            </p>
             <Button
               variant="ghost"
               onClick={onRegenerate}
@@ -674,45 +670,14 @@ export function WorkspaceSummarySection({
               Regenerate
             </Button>
           </div>
-
-          {error && (
-            <div className="px-5 pt-3">
-              <ErrorBanner>{error}</ErrorBanner>
-            </div>
-          )}
-
-          <div className="space-y-5 px-5 pb-4">
-            {isPersonal ? (
-              <Narrative summary={summary} />
-            ) : (
-              <MemberWorkOverview
-                snapshot={summary.structuredSnapshot}
-                members={members}
-                isPersonal={isPersonal}
-              />
-            )}
-          </div>
-
-          <div className="border-t border-line/70 px-5 py-2.5">
-            <button
-              type="button"
-              onClick={() => setExpanded(current => !current)}
-              className="flex items-center gap-1 text-[11px] font-semibold text-[var(--ws-accent,#375b4b)] transition hover:text-coral"
-            >
-              {expanded ? 'Hide details' : 'Show details'}
-              {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            </button>
-          </div>
-
-          {expanded && (
-            <ReportDetails
-              summary={summary}
-              isPersonal={isPersonal}
-              regeneratedByName={regeneratedByName}
-            />
-          )}
+          <ReportBody
+            summary={summary}
+            members={members}
+            isPersonal={isPersonal}
+            regeneratedByName={regeneratedByName}
+          />
         </div>
       )}
-    </div>
+    </section>
   )
 }

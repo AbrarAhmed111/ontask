@@ -12,10 +12,6 @@ export default function NotFound() {
           <Compass size={30} aria-hidden />
         </div>
 
-        <p className="mb-2 text-tiny font-semibold uppercase tracking-[0.2em] text-coral">
-          Error 404
-        </p>
-
         <h1 className="mb-3 text-3xl font-bold tracking-tight md:text-4xl">
           This page doesn&apos;t exist
         </h1>
