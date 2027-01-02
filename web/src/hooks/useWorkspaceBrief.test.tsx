@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { act, create, ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWorkspaceBrief } from '@/hooks/useWorkspaceBrief'
+import { clearAllCache } from '@/lib/cache/cacheStore'
 
 const stored = vi.hoisted(() => ({ row: null as unknown }))
 vi.mock('@/lib/supabase/client', () => ({
@@ -46,7 +47,8 @@ const open = async (element: ReactElement) => {
   await wait()
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await clearAllCache()
   vi.useFakeTimers()
   stored.row = null
   fetched.mockReset()

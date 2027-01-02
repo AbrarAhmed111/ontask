@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Brief, BriefFacts, readBrief, readBriefFacts } from '@/lib/ai/brief'
+import { keep, recall } from '@/lib/cache/cacheStore'
 import { createClient } from '@/lib/supabase/client'
 
 export type BriefView = {
@@ -8,6 +9,8 @@ export type BriefView = {
   source: 'ai' | 'rules'
   generatedAt: string
 }
+
+type Shown = { key: string; view: BriefView }
 
 type Row = {
   brief: unknown
@@ -38,9 +41,12 @@ export function useWorkspaceBrief(
   enabled: boolean,
 ) {
   const key = `${workspaceId}|${start}|${end}`
-  const [shown, setShown] = useState<{ key: string; view: BriefView } | null>(
-    null,
-  )
+  const [loaded, setShown] = useState<Shown | null>(null)
+  const shown =
+    loaded?.key === key ? loaded : (recall<Shown>(`brief|${key}`) ?? null)
+  useEffect(() => {
+    if (loaded) keep(`brief|${loaded.key}`, loaded, workspaceId)
+  }, [loaded, workspaceId])
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   // The newest request; an answer to an older one is dropped.

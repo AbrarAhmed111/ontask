@@ -332,11 +332,13 @@ export function useWorkspace(workspaceSlug: string, user: AuthUser | null) {
 
       const list = await fetchWorkspaceMembers(loaded.id)
       if (cancelled) return
-      if (list) setMembersConfirmedKey(fetchKey)
       // A member list that could not be read keeps what was shown (cached, or
       // nothing) rather than blocking the page on it; `role` stays unknown
       // until one has been read.
       confirm({ workspace: loaded, members: list ?? membersRef.current })
+      // After the list itself: with the copy from memory still in place, it would
+      // say for a moment that the cached role is the real one.
+      if (list) setMembersConfirmedKey(fetchKey)
       markSucceeded()
 
       channel = supabase

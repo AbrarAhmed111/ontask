@@ -5,6 +5,7 @@ import { RotateCcw, Trash2 } from 'lucide-react'
 import { SettingsCard } from '@/components/settings/SettingsCard'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { keep, recall } from '@/lib/cache/cacheStore'
 import { createClient } from '@/lib/supabase/client'
 import { timeAgo } from '@/lib/time'
 import { restoreFromTrash } from '@/lib/trash'
@@ -29,7 +30,13 @@ type Deleted = {
 // What was deleted in the last 30 days: one's own, and everybody's for the
 // Owner and Admins (the database decides).
 export function TrashCard({ workspaceId }: { workspaceId: string }) {
-  const [items, setItems] = useState<Deleted[] | null>(null)
+  const name = `trash|${workspaceId}`
+  const [items, setItems] = useState<Deleted[] | null>(
+    () => recall<Deleted[]>(name) ?? null,
+  )
+  useEffect(() => {
+    if (items) keep(name, items, workspaceId)
+  }, [name, items, workspaceId])
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
 

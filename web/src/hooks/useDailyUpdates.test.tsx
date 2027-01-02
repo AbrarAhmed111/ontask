@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, settle } from '@/test/renderHook'
 import { fakeSupabase, stubBrowser } from '@/test/fakeSupabase'
 import { useDailyUpdates, useTaskCandidates } from '@/hooks/useDailyUpdates'
+import { clearAllCache } from '@/lib/cache/cacheStore'
 
 vi.mock('@/lib/supabase/client', async () => {
   const { fakeSupabase: fake } = await import('@/test/fakeSupabase')
@@ -44,7 +45,8 @@ const reads = () =>
   fakeSupabase.rpcCalls.filter(call => call.name === 'get_daily_updates')
 
 describe('useDailyUpdates', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await clearAllCache()
     fakeSupabase.reset()
     stubBrowser()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -356,7 +358,8 @@ describe('useDailyUpdates', () => {
 })
 
 describe('useTaskCandidates', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await clearAllCache()
     fakeSupabase.reset()
     stubBrowser()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })

@@ -5,6 +5,7 @@ import type { AuthUser } from '@/hooks/useAuth'
 import type { Outcome } from '@/hooks/useProjects'
 import { ACCESS_LOST, accessErrorMessage } from '@/lib/access'
 import { ProjectPostRow, rowToProjectPost } from '@/lib/projects/projects'
+import { keep, recall } from '@/lib/cache/cacheStore'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 import { onResync } from '@/lib/realtime/onResync'
@@ -48,7 +49,13 @@ const PAGE = 30
 // for the team.
 export function useProjectPosts(projectId: string, user: AuthUser | null) {
   const userId = user?.id
-  const [posts, setPosts] = useState<ProjectPost[] | null>(null)
+  const name = `project-posts|${userId}|${projectId}`
+  const [posts, setPosts] = useState<ProjectPost[] | null>(
+    () => recall<ProjectPost[]>(name) ?? null,
+  )
+  useEffect(() => {
+    if (posts) keep(name, posts)
+  }, [name, posts])
   const [failed, setFailed] = useState(false)
   const [limit, setLimit] = useState(PAGE)
   const reload = useRef<() => Promise<void>>(async () => {})

@@ -8,6 +8,7 @@ import {
   WorkspaceReport,
   parseWorkspaceReport,
 } from '@/lib/reports/report'
+import { keep, recall } from '@/lib/cache/cacheStore'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 import { onResync } from '@/lib/realtime/onResync'
@@ -22,10 +23,12 @@ export function useWorkspaceReport(
   range: ReportRange,
   enabled: boolean,
 ) {
-  const [report, setReport] = useState<WorkspaceReport | null>(null)
+  const key = `${workspaceId}|${range.start}|${range.end}|${range.timeZone}`
+  const [report, setReport] = useState<WorkspaceReport | null>(
+    () => recall<WorkspaceReport>(`report|${key}`) ?? null,
+  )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const key = `${workspaceId}|${range.start}|${range.end}|${range.timeZone}`
   const currentKey = useRef(key)
   currentKey.current = key
 
@@ -50,15 +53,18 @@ export function useWorkspaceReport(
         return
       }
       setError(null)
-      setReport(parseWorkspaceReport(data))
+      const next = parseWorkspaceReport(data)
+      keep(`report|${requested}`, next, workspaceId)
+      setReport(next)
     },
     [enabled, workspaceId, key, range.start, range.end, range.timeZone],
   )
 
   useEffect(() => {
-    setReport(null)
-    void load()
-  }, [load])
+    const before = recall<WorkspaceReport>(`report|${key}`)
+    setReport(before ?? null)
+    void load(Boolean(before))
+  }, [load, key])
 
   const running = new Date(range.end).getTime() > Date.now()
   useEffect(() => {
@@ -121,11 +127,13 @@ export function useWorkspaceInsights(
   phrase: string,
   enabled: boolean,
 ) {
-  const [insights, setInsights] = useState<Insight[] | null>(null)
+  const key = `${workspaceId}|${range.period}|${range.start}|${range.end}`
+  const [insights, setInsights] = useState<Insight[] | null>(
+    () => recall<Insight[]>(`insights|${key}`) ?? null,
+  )
   const [source, setSource] = useState<'ai' | 'rules' | null>(null)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
-  const key = `${workspaceId}|${range.period}|${range.start}|${range.end}`
   const currentKey = useRef(key)
   currentKey.current = key
 
@@ -155,6 +163,7 @@ export function useWorkspaceInsights(
           setFailed(true)
           return
         }
+        keep(`insights|${requested}`, data.insights, workspaceId)
         setInsights(data.insights as Insight[])
         setSource(data.source === 'ai' ? 'ai' : 'rules')
       } catch {
@@ -176,9 +185,9 @@ export function useWorkspaceInsights(
   )
 
   useEffect(() => {
-    setInsights(null)
+    setInsights(recall<Insight[]>(`insights|${key}`) ?? null)
     void fetchInsights(false)
-  }, [fetchInsights])
+  }, [fetchInsights, key])
 
   return {
     insights,

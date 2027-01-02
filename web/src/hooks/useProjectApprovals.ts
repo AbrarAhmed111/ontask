@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Outcome } from '@/hooks/useProjects'
 import { accessErrorMessage } from '@/lib/access'
+import { keep, recall } from '@/lib/cache/cacheStore'
 import { REALTIME_COALESCE_MS, coalesce } from '@/lib/realtime/coalesce'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 import { onResync } from '@/lib/realtime/onResync'
@@ -50,7 +51,13 @@ const rowToApproval = (row: Row): Approval => ({
 // What the clients of a project were asked to agree to, newest first. For the
 // team's page and the client's; the database decides who may do what.
 export function useProjectApprovals(projectId: string, userId: string) {
-  const [approvals, setApprovals] = useState<Approval[] | null>(null)
+  const name = `project-approvals|${userId}|${projectId}`
+  const [approvals, setApprovals] = useState<Approval[] | null>(
+    () => recall<Approval[]>(name) ?? null,
+  )
+  useEffect(() => {
+    if (approvals) keep(name, approvals)
+  }, [name, approvals])
   const [failed, setFailed] = useState(false)
   const reload = useRef<() => Promise<void>>(async () => {})
 

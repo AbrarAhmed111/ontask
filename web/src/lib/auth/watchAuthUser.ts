@@ -4,7 +4,7 @@ import {
 } from '@supabase/supabase-js'
 import { AuthUser, toAuthUser } from '@/lib/auth/authUser'
 import { readStoredUser } from '@/lib/auth/storedUser'
-import { reconcileCacheOwner } from '@/lib/cache/cacheStore'
+import { reconcileCacheOwner, warmCache } from '@/lib/cache/cacheStore'
 import { isOffline } from '@/lib/offline/connection'
 import { readLastUser, rememberLastUser } from '@/lib/offline/lastUser'
 
@@ -47,7 +47,9 @@ export function watchAuthUser(auth: AuthClient, watcher: AuthWatcher) {
   if (lastUser) watcher.onUser(lastUser)
   else
     void readStoredUser().then(stored => {
-      if (active && !answered && stored) watcher.onUser(stored)
+      if (!active || answered || !stored) return
+      void warmCache(stored.id)
+      watcher.onUser(stored)
     })
 
   auth.getUser().then(({ data, error }) => {

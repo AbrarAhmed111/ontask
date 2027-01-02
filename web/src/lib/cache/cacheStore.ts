@@ -1,9 +1,11 @@
+import type { CacheRecord } from '@/lib/cache/idb'
 import {
   clearRecords,
   deleteRecord,
   deleteRecordsExceptUser,
   deleteRecordsForWorkspace,
   getRecord,
+  getRecordsOfUser,
   putRecord,
 } from '@/lib/cache/idb'
 
@@ -39,6 +41,82 @@ export function getCacheEpoch(): number {
 // Who the records currently in this browser belong to, as far as this page
 // load has established. `undefined` = not yet reconciled.
 let owner: string | null | undefined
+
+// The same records in memory, for as long as the page is loaded. The disk answers
+// a moment later, never at once, so a page drawn from it alone starts out empty
+// every time it is opened. Follows every write and every removal below.
+const memory = new Map<string, CacheRecord>()
+// Anything else a page has read and would like to show at once when it is opened
+// again, by a name that says what it is.
+const kept = new Map<string, unknown>()
+// Counts removals, for a read of the disk that is under way meanwhile.
+let removals = 0
+// Whose records memory was filled with.
+let warmed: string | null = null
+
+const forget = (gone: (record: CacheRecord) => boolean) => {
+  removals += 1
+  kept.clear()
+  memory.forEach((record, key) => {
+    if (gone(record)) memory.delete(key)
+  })
+}
+
+const KEPT = 'page'
+const KEPT_FOR_MS = 3 * 24 * 60 * 60 * 1000
+// With the version of OnTask, so that a later one never gets a shape it does not
+// know.
+const keptScope = (name: string) => `${process.env.APP_VERSION}|${name}`
+const person = () => owner || warmed
+
+export function recall<T>(name: string): T | undefined {
+  if (kept.has(name)) return kept.get(name) as T
+  const userId = person()
+  return userId ? peekCache<T>(userId, KEPT, keptScope(name))?.data : undefined
+}
+
+// With a workspace it is also on disk, for the next time the app is opened, and
+// goes when access to that workspace does. Without one it is in memory only.
+export function keep(name: string, value: unknown, workspaceId?: string) {
+  const userId = person()
+  if (workspaceId && userId)
+    void writeCache(userId, KEPT, keptScope(name), value, workspaceId)
+  else kept.set(name, value)
+}
+
+// What memory has of an entry, without waiting.
+export function peekCache<T>(
+  userId: string,
+  entity: string,
+  scopeId = 'all',
+): CacheHit<T> | undefined {
+  const record = memory.get(cacheKey(userId, entity, scopeId))
+  return record && { data: record.data as T, cachedAt: record.cachedAt }
+}
+
+// Reads everything of one person from the disk at once, so that the pages opened
+// from now on find it in memory.
+export async function warmCache(userId: string): Promise<void> {
+  if (warmed === userId) return
+  warmed = userId
+  const before = removals
+  const records = await getRecordsOfUser(userId)
+  // Something was removed meanwhile; this may still hold it.
+  if (removals !== before) return
+  for (const record of records) {
+    if (
+      record.userId !== userId ||
+      record.schemaVersion !== CACHE_SCHEMA_VERSION
+    )
+      continue
+    const isOld =
+      record.entity === KEPT &&
+      (!record.scopeId.startsWith(keptScope('')) ||
+        Date.now() - record.cachedAt > KEPT_FOR_MS)
+    if (isOld) void deleteRecord(record.key)
+    else if (!memory.has(record.key)) memory.set(record.key, record)
+  }
+}
 
 function cacheKey(userId: string, entity: string, scopeId: string) {
   // userId is a uuid and entity a fixed name, so neither contains ':'; scopeId
@@ -80,7 +158,7 @@ export async function writeCache<T>(
   workspaceId: string | null = null,
 ): Promise<void> {
   if (!userId) return
-  await putRecord({
+  const record: CacheRecord = {
     key: cacheKey(userId, entity, scopeId),
     userId,
     workspaceId,
@@ -89,7 +167,9 @@ export async function writeCache<T>(
     schemaVersion: CACHE_SCHEMA_VERSION,
     cachedAt: Date.now(),
     data,
-  })
+  }
+  memory.set(record.key, record)
+  await putRecord(record)
 }
 
 // Removes one entry. Moves the epoch like every other removal, so a write that
@@ -101,7 +181,9 @@ export async function deleteCache(
 ): Promise<void> {
   if (!userId) return
   epoch += 1
-  await deleteRecord(cacheKey(userId, entity, scopeId))
+  const key = cacheKey(userId, entity, scopeId)
+  forget(record => record.key === key)
+  await deleteRecord(key)
 }
 
 // The user no longer has access to this workspace (it was deleted, they left
@@ -114,6 +196,9 @@ export async function clearWorkspaceCache(
 ): Promise<void> {
   if (!userId || !workspaceId) return
   epoch += 1
+  forget(
+    record => record.userId === userId && record.workspaceId === workspaceId,
+  )
   await deleteRecordsForWorkspace(userId, workspaceId)
 }
 
@@ -121,6 +206,8 @@ export async function clearWorkspaceCache(
 export async function clearAllCache(): Promise<void> {
   epoch += 1
   owner = null
+  warmed = null
+  forget(() => true)
   await clearRecords()
 }
 
@@ -135,8 +222,19 @@ export async function clearAllCache(): Promise<void> {
 // that fire this repeatedly don't rescan the store each time.
 export async function reconcileCacheOwner(userId: string | null) {
   if (owner === userId) return
+  // The first time the page hears who it is, memory may be filled for them
+  // already.
+  const isSame =
+    owner === undefined &&
+    userId !== null &&
+    (!warmed || warmed === userId) &&
+    Array.from(memory.values()).every(record => record.userId === userId)
   owner = userId
   epoch += 1
+  if (!isSame) {
+    warmed = null
+    forget(record => record.userId !== userId)
+  }
   if (userId) await deleteRecordsExceptUser(userId)
   else await clearRecords()
 }

@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { keep, recall } from '@/lib/cache/cacheStore'
 import { createClient } from '@/lib/supabase/client'
 import {
   NotificationPreferenceKey,
@@ -12,14 +13,17 @@ import {
 // database (they follow the person across devices, unlike the completion
 // sound). A change is shown at once and rolled back if saving fails.
 export function useNotificationPreferences(userId: string | undefined) {
-  const [preferences, setPreferences] = useState<NotificationPreferences>({})
-  const [ready, setReady] = useState(false)
+  const name = `notification-preferences|${userId}`
+  const [preferences, setPreferences] = useState<NotificationPreferences>(
+    () => recall<NotificationPreferences>(name) ?? {},
+  )
+  const [ready, setReady] = useState(() => Boolean(recall(name)))
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    setReady(false)
+    setReady(Boolean(recall(name)))
     const supabase = createClient()
     void supabase
       .from('user_notification_preferences')
@@ -28,13 +32,17 @@ export function useNotificationPreferences(userId: string | undefined) {
       .then(({ data, error: fetchError }) => {
         if (cancelled) return
         if (fetchError) setError("Couldn't load your notification settings.")
-        else setPreferences(rowsToPreferences(data ?? []))
+        else {
+          const next = rowsToPreferences(data ?? [])
+          keep(name, next)
+          setPreferences(next)
+        }
         setReady(true)
       })
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, name])
 
   const setPreference = useCallback(
     async (key: NotificationPreferenceKey, enabled: boolean) => {
@@ -57,9 +65,13 @@ export function useNotificationPreferences(userId: string | undefined) {
         setError("Couldn't save that setting.")
         return false
       }
+      keep(name, {
+        ...recall<NotificationPreferences>(name),
+        [key]: enabled,
+      })
       return true
     },
-    [userId],
+    [userId, name],
   )
 
   return { preferences, ready, error, setPreference }

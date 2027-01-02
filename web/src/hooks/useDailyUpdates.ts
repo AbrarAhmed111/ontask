@@ -10,12 +10,15 @@ import {
 } from '@/lib/dailyUpdates'
 import type { AuthUser } from '@/hooks/useAuth'
 import type { DailyUpdate, DailyUpdateItemType } from '@/types/workspace'
+import { keep, recall } from '@/lib/cache/cacheStore'
 import { onResync } from '@/lib/realtime/onResync'
 import { trackChannelStatus } from '@/lib/realtime/connectionStatus'
 
 // A burst of realtime events (an edit rewrites the update and its items) becomes
 // one read.
 const REFETCH_DELAY_MS = 150
+
+type Loaded = { key: string; updates: DailyUpdate[]; failed: boolean }
 
 export type SubmitResult = { success: true } | { success: false; error: string }
 
@@ -36,11 +39,11 @@ export function useDailyUpdates(
 ) {
   const userId = user?.id
   const key = enabled && userId && workspaceId ? `${workspaceId}|${day}` : null
-  const [loaded, setLoaded] = useState<{
-    key: string
-    updates: DailyUpdate[]
-    failed: boolean
-  } | null>(null)
+  const [fetched, setLoaded] = useState<Loaded | null>(null)
+  const loaded =
+    key && fetched?.key !== key
+      ? (recall<Loaded>(`daily-updates|${key}`) ?? null)
+      : fetched
   // Only the newest read may land: an older one that finishes late (a slow
   // response for the day the member has since left) is dropped.
   const requestId = useRef(0)
@@ -65,12 +68,18 @@ export function useDailyUpdates(
             // Keep what is on screen for this key; only say the read failed.
             setLoaded(current => ({
               key,
-              updates: current?.key === key ? current.updates : [],
+              updates:
+                (current?.key === key
+                  ? current
+                  : recall<Loaded>(`daily-updates|${key}`)
+                )?.updates ?? [],
               failed: true,
             }))
             return
           }
-          setLoaded({ key, updates: readUpdates(data), failed: false })
+          const next = { key, updates: readUpdates(data), failed: false }
+          keep(`daily-updates|${key}`, next, workspaceId)
+          setLoaded(next)
         })
     }
     fetchRef.current = fetchUpdates

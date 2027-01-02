@@ -262,3 +262,56 @@ describe('cache epoch', () => {
     expect(store.getCacheEpoch()).toBe(afterSignIn)
   })
 })
+
+describe('what is in memory', () => {
+  it('has an entry at once after it was written, or after warming up', async () => {
+    await store.writeCache('user-a', 'tasks', 'ws-1', ['one'], 'ws-1')
+    expect(store.peekCache('user-a', 'tasks', 'ws-1')?.data).toEqual(['one'])
+    expect(store.peekCache('user-b', 'tasks', 'ws-1')).toBeUndefined()
+
+    // The page is loaded again: same disk, nothing in memory.
+    vi.resetModules()
+    const next = await import('@/lib/cache/cacheStore')
+    expect(next.peekCache('user-a', 'tasks', 'ws-1')).toBeUndefined()
+    await next.warmCache('user-a')
+    expect(next.peekCache('user-a', 'tasks', 'ws-1')?.data).toEqual(['one'])
+  })
+
+  it('goes with the disk: a lost workspace, another account, signing out', async () => {
+    await store.writeCache('user-a', 'tasks', 'ws-1', ['one'], 'ws-1')
+    await store.writeCache('user-a', 'tasks', 'ws-2', ['two'], 'ws-2')
+    store.keep('report', 1)
+    await store.clearWorkspaceCache('user-a', 'ws-1')
+    expect(store.peekCache('user-a', 'tasks', 'ws-1')).toBeUndefined()
+    expect(store.peekCache('user-a', 'tasks', 'ws-2')?.data).toEqual(['two'])
+    expect(store.recall('report')).toBeUndefined()
+
+    await store.reconcileCacheOwner('user-b')
+    expect(store.peekCache('user-a', 'tasks', 'ws-2')).toBeUndefined()
+
+    await store.writeCache('user-b', 'tasks', 'ws-2', ['two'], 'ws-2')
+    await store.clearAllCache()
+    expect(store.peekCache('user-b', 'tasks', 'ws-2')).toBeUndefined()
+  })
+
+  it('keeps what a page read for the next time the app is opened', async () => {
+    await store.reconcileCacheOwner('user-a')
+    store.keep('report', { n: 1 }, 'ws-1')
+    store.keep('mixed', { n: 2 })
+    expect(store.recall('report')).toEqual({ n: 1 })
+    expect(store.recall('mixed')).toEqual({ n: 2 })
+    await store.readCache('user-a', 'page')
+
+    vi.resetModules()
+    const next = await import('@/lib/cache/cacheStore')
+    const warming = next.warmCache('user-a')
+    // Supabase says who is signed in while the disk is being read.
+    await next.reconcileCacheOwner('user-a')
+    await warming
+    expect(next.recall('report')).toEqual({ n: 1 })
+    expect(next.recall('mixed')).toBeUndefined()
+
+    await next.clearWorkspaceCache('user-a', 'ws-1')
+    expect(next.recall('report')).toBeUndefined()
+  })
+})

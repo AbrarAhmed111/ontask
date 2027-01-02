@@ -112,6 +112,14 @@ export function getRecord(key: string): Promise<CacheRecord | undefined> {
   )
 }
 
+export async function getRecordsOfUser(userId: string): Promise<CacheRecord[]> {
+  return run<CacheRecord[]>(
+    'readonly',
+    store => store.index(BY_USER).getAll(userId),
+    [],
+  )
+}
+
 export async function putRecord(record: CacheRecord): Promise<void> {
   await run<unknown>('readwrite', store => store.put(record), undefined)
 }

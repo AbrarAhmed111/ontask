@@ -8,7 +8,14 @@ import {
   useRef,
   useState,
 } from 'react'
-import { getCacheEpoch, readCache, writeCache } from '@/lib/cache/cacheStore'
+import {
+  getCacheEpoch,
+  keep,
+  peekCache,
+  readCache,
+  recall,
+  writeCache,
+} from '@/lib/cache/cacheStore'
 import type { SnapshotDescriptor } from '@/lib/cache/workspaceSnapshots'
 import {
   authoritativeView,
@@ -55,7 +62,8 @@ export function useWorkspaceSnapshot<T>({
   descriptor: SnapshotDescriptor<T>
   // A stable value (module constant): it is what an empty snapshot shows.
   initial: T
-  // false: origin tracking only, nothing read from or written to disk.
+  // false: nothing read from or written to disk, only remembered until the app
+  // is closed.
   persist?: boolean
   // Some states must not be cached (a "no access" answer).
   shouldPersist?: (data: T) => boolean
@@ -74,7 +82,22 @@ export function useWorkspaceSnapshot<T>({
   const [state, dispatch] = useReducer(
     snapshotReducer<T>,
     key,
-    (initialKey: string | null) => initialSnapshot(initialKey, initial),
+    (initialKey: string | null) => {
+      const empty = initialSnapshot(initialKey, initial)
+      if (!persist) {
+        const before = initialKey ? recall<T>(initialKey) : undefined
+        return before === undefined
+          ? empty
+          : { ...empty, origin: 'cache' as const, data: before }
+      }
+      // Seen before since the app was opened: there from the first frame.
+      const hit = target
+        ? peekCache<unknown>(target.userId, entity, target.storeScope)
+        : undefined
+      return hit && validate(hit.data)
+        ? { ...empty, origin: 'cache' as const, data: hit.data }
+        : empty
+    },
   )
   const view = snapshotView(state, key, initial)
 
@@ -113,7 +136,8 @@ export function useWorkspaceSnapshot<T>({
       cancelled = true
     }
   }, [persist, target, key, validate])
-  const hydrated = !persist || !key || hydratedKey === key
+  const hydrated =
+    !persist || !key || hydratedKey === key || view.origin === 'cache'
 
   // Write back what the server has confirmed (and what has happened to it
   // since), a moment after the last change.
@@ -142,6 +166,10 @@ export function useWorkspaceSnapshot<T>({
     const timer = setTimeout(write, SNAPSHOT_WRITE_DELAY_MS)
     return () => clearTimeout(timer)
   }, [persist, target, view.origin, view.data])
+
+  useEffect(() => {
+    if (!persist && key && view.origin === 'server') keep(key, view.data)
+  }, [persist, key, view.origin, view.data])
 
   // Leaving (or switching to another workspace) with a write still waiting
   // flushes it, so the last change isn't lost to the delay.
