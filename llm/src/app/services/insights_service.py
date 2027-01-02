@@ -151,16 +151,18 @@ def rule_insights(request: InsightsRequest) -> List[Insight]:
     names = _names_for([(ref, m.display_name) for ref, m in table])
     period = request.period_label
     out: List[Insight] = []
+    sole_top = sum(1 for _, m in table if m.top_completions) == 1
 
     for ref, m in table:
         name = names[ref]
         seed = f"{m.user_id}:{period}"
         if m.top_completions and m.completed_level != "none":
-            out.append(Insight(user_id=m.user_id, kind="praise", text=_pick([
-                f"{name} is on fire {period} — tasks are falling like dominoes! 🔥",
-                f"{name} is closing tasks faster than anyone can open them {period}.",
-                f"Hats off to {name}: the finish line keeps moving closer {period}. 🏁",
-            ], seed)))
+            # Everybody with the same count is "top", so the line says what they did.
+            if m.completed_titles:
+                done = " and ".join(f'"{title}"' for title in m.completed_titles[:2])
+                out.append(Insight(user_id=m.user_id, kind="praise", text=f"{name} finished {done} {period}."))
+            elif sole_top:
+                out.append(Insight(user_id=m.user_id, kind="praise", text=f"{name} finished the most tasks {period}."))
         elif m.top_focus and m.focus_level not in ("none", "light"):
             out.append(Insight(user_id=m.user_id, kind="praise", text=_pick([
                 f"{name} has been in deep-focus mode {period}. Do not disturb! 🎧",
@@ -178,7 +180,7 @@ def rule_insights(request: InsightsRequest) -> List[Insight]:
                 f"{name} is picking up speed {period}. Watch this space! 🚀",
                 f"{name} has found another gear {period}.",
             ], seed)))
-        if m.completed_titles and len(out) < request.max_insights and m.completed_level in ("light", "steady"):
+        if not m.top_completions and m.completed_titles and len(out) < request.max_insights and m.completed_level in ("light", "steady"):
             title = m.completed_titles[0]
             out.append(Insight(user_id=m.user_id, kind="fun", text=_pick([
                 f"{name} crossed \"{title}\" off the list. One less thing to worry about! ✅",
