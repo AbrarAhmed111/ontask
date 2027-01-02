@@ -271,6 +271,7 @@ function TasksPage() {
   return (
     <TaskBlockerActionsContext.Provider value={board.blockerActions}>
       <PageHeader
+        icon={SquareKanban}
         title="Tasks"
         tabs={
           <SegmentedControl

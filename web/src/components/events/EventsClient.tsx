@@ -212,6 +212,7 @@ export function EventsClient() {
   return (
     <div>
       <PageHeader
+        icon={CalendarClock}
         title="Events"
         description={
           isPersonal

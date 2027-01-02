@@ -90,6 +90,7 @@ export function IdeasClient() {
   return (
     <div>
       <PageHeader
+        icon={Lightbulb}
         title="Ideas"
         description="Things worth remembering before they become tasks or goals."
       >

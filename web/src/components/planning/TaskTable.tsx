@@ -141,7 +141,7 @@ export function TaskTable({
         <div
           role="region"
           aria-label="Change the chosen tasks"
-          className="sticky top-16 z-30 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--ws-accent,#375b4b)] bg-panel p-2 pl-3 shadow-md"
+          className="sticky top-20 z-30 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--ws-accent,#375b4b)] bg-panel p-2 pl-3 shadow-md"
         >
           <p role="status" className="mr-1 text-xs font-bold text-ink">
             {selected.length} chosen

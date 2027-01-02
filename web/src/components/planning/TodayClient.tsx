@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DragDropProvider, DragOverlay, useDraggable } from '@dnd-kit/react'
-import { CalendarPlus, CirclePlus } from 'lucide-react'
+import { CalendarPlus, CirclePlus, Sun } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import {
   DayTimeline,
@@ -256,6 +256,7 @@ function Today() {
       timeZone={timeZone}
     >
       <PageHeader
+        icon={Sun}
         title="Today"
         description={fullDay(today)}
         tabs={<DayTabs current="today" />}
@@ -336,7 +337,7 @@ function Today() {
               {list('unplanned', 'Not planned yet', lists.unplanned)}
               <PrivateNotes userId={userId} />
             </div>
-            <div className="space-y-2 lg:sticky lg:top-20 lg:self-start">
+            <div className="space-y-2 lg:sticky lg:top-24 lg:self-start">
               {google.expired && <ReconnectGoogle />}
               {allDay.length > 0 && (
                 <ul aria-label="All day" className="flex flex-wrap gap-1.5">

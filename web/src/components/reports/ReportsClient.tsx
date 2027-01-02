@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
+  BarChart3,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -649,6 +650,7 @@ export function ReportsClient() {
   return (
     <div id="ontask-report" className="space-y-4 pb-10">
       <PageHeader
+        icon={BarChart3}
         title="Reports"
         description={
           <>

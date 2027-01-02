@@ -32,6 +32,7 @@ function BoardHeader({
 }) {
   return (
     <PageHeader
+      icon={ClipboardList}
       title="Daily Updates"
       description={
         <span aria-live="polite">

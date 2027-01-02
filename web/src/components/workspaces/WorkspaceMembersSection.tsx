@@ -12,6 +12,7 @@ import {
   Trash2,
   UserMinus,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -345,6 +346,7 @@ export function WorkspaceMembersSection({
   return (
     <div>
       <PageHeader
+        icon={Users}
         title="Members"
         description={
           ready

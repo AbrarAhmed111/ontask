@@ -240,7 +240,7 @@ export function WorkspaceSettingsSection({
       <div
         role="tablist"
         aria-label="Settings sections"
-        className="flex gap-1 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 md:sticky md:top-20 md:flex-col"
+        className="flex gap-1 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 md:sticky md:top-24 md:flex-col"
       >
         {visibleTabs.map((tab, index) => {
           const Icon = tab.icon

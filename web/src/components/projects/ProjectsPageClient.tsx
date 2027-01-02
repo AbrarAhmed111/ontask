@@ -180,6 +180,7 @@ export function ProjectsPageClient() {
   return (
     <div>
       <PageHeader
+        icon={FolderKanban}
         title="Projects"
         description="Goals that belong together, with their people, clients and updates."
       >

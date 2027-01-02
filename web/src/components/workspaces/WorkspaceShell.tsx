@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
+  ArrowLeft,
   ChevronDown,
   CircleStop,
   Clock,
@@ -10,6 +11,7 @@ import {
   Lock,
   Pause,
   Play,
+  Settings2,
   UserPlus,
 } from 'lucide-react'
 import { PersonButton } from '@/components/profile/ProfileContext'
@@ -54,6 +56,11 @@ const PHONE_ICON =
   'max-sm:h-11 max-sm:w-11 max-sm:border-transparent max-sm:bg-transparent max-sm:text-ink max-sm:[&>svg]:h-[22px] max-sm:[&>svg]:w-[22px]'
 // Below a page, the tabs of a phone.
 const PHONE_ROOM_BELOW = 'max-sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+
+// The "WORKSPACES" link back to the hub. A grid icon + an uppercase label (not
+// a bare "Back") so it reads as "take me to my workspace hub".
+const BACK_LINK_CLASS =
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-2.5 text-tiny font-bold uppercase tracking-[0.12em] text-muted transition hover:border-[var(--ws-accent,#375b4b)] hover:text-[var(--ws-accent,#375b4b)] sm:px-3'
 
 // How many members the header shows before "+3".
 const HEADER_PREVIEW_COUNT = 4
@@ -277,15 +284,16 @@ export function WorkspaceShell({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-[var(--ws-accent,#375b4b)]"
           />
         )}
-        <div className="relative flex h-12 items-stretch sm:h-14">
+        <div className="relative flex h-12 items-stretch sm:h-20">
           <div className="hidden shrink-0 items-center pl-4 pr-3 sm:flex">
             <Link
               href="/workspaces"
-              aria-label="All workspaces"
-              title="All workspaces"
-              className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink"
+              aria-label="Workspaces"
+              className={BACK_LINK_CLASS}
             >
-              <LayoutGrid size={17} />
+              <ArrowLeft size={13} />
+              <LayoutGrid size={14} />
+              <span className="max-lg:hidden">Workspaces</span>
             </Link>
           </div>
           <div className="flex min-w-0 flex-1 items-center gap-1 pl-2 pr-2 sm:gap-3 sm:pl-0 sm:pr-6">
@@ -297,25 +305,31 @@ export function WorkspaceShell({
               section={highlighted}
               onSectionChange={onSectionChange}
             />
-            <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:hidden">
+            <div className="min-w-0 flex-1 max-sm:hidden">
               {showHeaderSkeleton ? (
-                <Skeleton className="h-5 w-40" />
+                <>
+                  <Skeleton className="h-2.5 w-32" />
+                  <Skeleton className="mt-2 h-7 w-48" />
+                </>
               ) : (
                 <>
+                  <p className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-tiny font-semibold uppercase tracking-[0.16em] text-coral">
+                    {isPersonal ? (
+                      <>
+                        <Lock size={11} className="shrink-0" /> Private &bull;
+                        Only you
+                      </>
+                    ) : (
+                      <>Let&apos;s start working in</>
+                    )}
+                  </p>
+                  {/* Not a heading: each page has its own. */}
                   <p
                     title={displayName}
-                    className="truncate text-base font-bold tracking-tight text-ink"
+                    className="truncate text-xl font-extrabold capitalize tracking-tight text-ink sm:text-2xl xl:text-3xl"
                   >
                     {isPersonal ? 'Personal Workspace' : displayName}
                   </p>
-                  {isPersonal && (
-                    <span
-                      title="Private: only you can see it"
-                      className="inline-flex shrink-0 items-center gap-1 text-detail text-muted"
-                    >
-                      <Lock size={12} aria-hidden /> Only you
-                    </span>
-                  )}
                 </>
               )}
             </div>
@@ -467,7 +481,7 @@ export function WorkspaceShell({
               className="animate-[fadeIn_200ms_ease-out]"
             >
               {section === 'settings' && (
-                <PageHeader title={sectionLabel(section)} />
+                <PageHeader icon={Settings2} title={sectionLabel(section)} />
               )}
               {section !== 'messages' && <PushPrompt userId={user.id} />}
               {children}

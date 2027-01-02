@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode, useMemo } from 'react'
-import { CirclePlus, DatabaseZap } from 'lucide-react'
+import { CirclePlus, DatabaseZap, ListChecks } from 'lucide-react'
 import { DayTabs } from '@/components/planning/DayTabs'
 import { MyTaskRow, WorkspaceName } from '@/components/planning/MyTaskRow'
 import { useMyTasks } from '@/components/planning/useMyTasks'
@@ -159,6 +159,7 @@ function MyWorkLists({ mine }: { mine: ReturnType<typeof useMyTasks> }) {
   return (
     <>
       <PageHeader
+        icon={ListChecks}
         title="All my tasks"
         tabs={
           <>

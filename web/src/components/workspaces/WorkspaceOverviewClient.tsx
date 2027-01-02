@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
-import { CirclePlus } from 'lucide-react'
+import { CirclePlus, LayoutDashboard } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { DailyTodo } from '@/components/daily-todo/DailyTodo'
@@ -285,7 +285,10 @@ export function WorkspaceOverviewClient() {
 
   return (
     <DevelopmentDataProvider>
-      <PageHeader title={isPhone && !isPersonal ? 'Home' : 'Overview'}>
+      <PageHeader
+        icon={LayoutDashboard}
+        title={isPhone && !isPersonal ? 'Home' : 'Overview'}
+      >
         {!isPhone && (
           <Button title="Add a task (C)" onClick={openAddTask}>
             <CirclePlus size={14} /> Add task
