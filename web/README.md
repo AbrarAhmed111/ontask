@@ -622,9 +622,21 @@ that migration runs.
 - **Weekly Report** — on Monday at 9:00 in the workspace's timezone, the summary
   of the week before is ready and members are notified. It is on in Shared and
   off in Personal Workspaces, and is skipped when nothing happened.
-- **Ask OnTask** (Ctrl+K, or the Reports page) answers questions such as "What
-  is late?" or "What should I do first?" from the workspace's records, with
-  links. It uses only what you can see yourself, and it changes nothing.
+- **Ask OnTask** (the button at the top, Ctrl+K, or the Reports page) is a chat
+  beside the page; on a phone it fills the screen. It answers questions such as
+  "What is late, and why?" from what the person asking can see, and questions
+  about OnTask itself ("How can I leave?") from a guide for their role. Tasks
+  come as rows that open, and two or three follow-up questions are offered.
+  Answers appear line by line, each line checked first, and can be stopped. The
+  conversation is kept in the browser for 30 days and removed at log out.
+  - It can **prepare** a new task, another due date, who is on a task, or
+    finishing one. Nothing is saved before the person presses the button on the
+    card, and it is saved with their own permissions.
+  - Questions that need weighing up go to the larger model first
+    (`GROQ_FALLBACK_MODEL`).
+  - The guide is `src/lib/ai/appGuide.ts`. **Renaming or moving a button or page
+    means changing it there too**; `answer.test.ts` fails when a place or a
+    quoted button name no longer exists.
 - **Suggest tasks** on a Goal proposes tasks to pick from, correct and add.
   **Draft it for me** on a project writes an update for you to correct and post.
 - **AI features** (Settings → Reports & AI, Owner and Admins) turns all of this
