@@ -8,10 +8,13 @@ import { Check, Copy } from 'lucide-react'
 export function CopyButton({
   value,
   label = 'Copy',
+  name,
   className = '',
 }: {
   value: string
   label?: string
+  // What a screen reader says, for a value too long to be read out.
+  name?: string
   className?: string
 }) {
   const [copied, setCopied] = useState(false)
@@ -36,7 +39,7 @@ export function CopyButton({
     <button
       type="button"
       onClick={() => void copy()}
-      aria-label={copied ? 'Copied' : `${label}: ${value}`}
+      aria-label={copied ? 'Copied' : (name ?? `${label}: ${value}`)}
       className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-tiny font-bold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] ${className}`}
     >
       {copied ? <Check size={11} /> : <Copy size={11} />}

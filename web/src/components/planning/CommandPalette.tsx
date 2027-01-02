@@ -27,7 +27,7 @@ import {
   X,
 } from 'lucide-react'
 import { useOpenPage } from '@/hooks/useOpenPage'
-import { AskModal } from '@/components/ai/AskModal'
+import { useAskPanel } from '@/components/ai/AskPanelContext'
 import { Modal } from '@/components/ui/Modal'
 import { usePaletteSearch } from '@/hooks/usePaletteSearch'
 import { isPageShortcut } from '@/lib/pageShortcut'
@@ -105,10 +105,7 @@ export function CommandPalette({
   // Known in the browser only.
   const [isMac, setIsMac] = useState(false)
   useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform)), [])
-  const [asking, setAsking] = useState<{
-    workspace: PaletteWorkspace
-    question: string
-  } | null>(null)
+  const askPanel = useAskPanel()
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const isSlash = event.key === '/' && isPageShortcut(event)
@@ -148,20 +145,16 @@ export function CommandPalette({
             userId={userId}
             workspaceId={workspaceId}
             onClose={() => setOpen(false)}
-            onAsk={(workspace, question) => {
-              setOpen(false)
-              setAsking({ workspace, question })
-            }}
+            onAsk={
+              askPanel
+                ? question => {
+                    setOpen(false)
+                    askPanel.open(question)
+                  }
+                : undefined
+            }
           />
         </Modal>
-      )}
-      {asking && (
-        <AskModal
-          userId={userId}
-          workspace={asking.workspace}
-          firstQuestion={asking.question}
-          onClose={() => setAsking(null)}
-        />
       )}
     </>
   )
@@ -176,7 +169,8 @@ function Palette({
   userId: string
   workspaceId?: string
   onClose: () => void
-  onAsk: (workspace: PaletteWorkspace, question: string) => void
+  // Left out where nothing can be asked.
+  onAsk?: (question: string) => void
 }) {
   const openPage = useOpenPage()
   const listId = useId()
@@ -212,7 +206,7 @@ function Palette({
           },
           {
             label: 'Ask',
-            entries: askEntries(query, workspaces, workspaceId),
+            entries: onAsk ? askEntries(query, workspaces, workspaceId) : [],
           },
         ]
   ).filter(group => group.entries.length > 0)
@@ -232,8 +226,7 @@ function Palette({
   }
   const choose = (entry: PaletteEntry) => {
     if ('step' in entry) goToStep(entry.step)
-    const current = workspaces.find(w => w.id === workspaceId)
-    if ('ask' in entry && current) onAsk(current, entry.ask)
+    if ('ask' in entry) onAsk?.(entry.ask)
   }
   const move = (by: number) => {
     if (!active) return

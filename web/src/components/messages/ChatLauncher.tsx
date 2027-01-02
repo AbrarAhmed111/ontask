@@ -10,6 +10,7 @@ import {
 import { usePathname } from 'next/navigation'
 import { ChevronDown, Maximize2, MessageCircle, X } from 'lucide-react'
 import { useOpenPage } from '@/hooks/useOpenPage'
+import { ASK_WIDTH, useAskPanel } from '@/components/ai/AskPanelContext'
 import { useChatHere } from '@/components/messages/ChatContext'
 import { ChatWindow } from '@/components/messages/ChatWindow'
 import { ConversationSidebar } from '@/components/messages/ConversationSidebar'
@@ -71,6 +72,7 @@ export function ChatLauncher() {
     [],
   )
   const isPhone = width < PHONE
+  const askRoom = useAskPanel()?.isOpen ? ASK_WIDTH : 0
   const open = useCallback(
     (id: string) => {
       change(current => openWindow(current, id))
@@ -118,7 +120,7 @@ export function ChatLauncher() {
     ? full
       ? [full]
       : []
-    : windowsThatFit(there, width, isOpen)
+    : windowsThatFit(there, width - askRoom, isOpen)
   const unread = unreadMessages(conversations)
   const inbox = (id?: string) => {
     setIsOpen(false)
@@ -128,6 +130,8 @@ export function ChatLauncher() {
   return (
     <div
       data-chat-launcher
+      // Next to Ask OnTask, not under it.
+      style={isPhone ? undefined : { right: askRoom }}
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-end justify-end gap-2 pl-4 pr-4 print:hidden"
     >
       {shown.map(({ id, minimized }) => (

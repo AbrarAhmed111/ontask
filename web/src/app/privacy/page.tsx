@@ -102,6 +102,11 @@ export default function PrivacyPage() {
           is. Messages, your notes, files and code are never sent. An Owner or
           Admin can turn AI features and the Daily Report off in Settings.
         </p>
+        <p>
+          Ask OnTask can prepare a change, such as a new task. It is saved only
+          when you confirm it. Your conversation with it is kept in your browser
+          for 30 days, not on our servers, and is removed when you log out.
+        </p>
       </Section>
       <Section title="Google">
         <p>Only if you connect it, and only for this:</p>

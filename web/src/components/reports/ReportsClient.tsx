@@ -29,7 +29,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { AskModal } from '@/components/ai/AskModal'
+import { useAskPanel } from '@/components/ai/AskPanelContext'
 import { PersonButton } from '@/components/profile/ProfileContext'
 import { SummaryCard } from '@/components/reports/SummaryCard'
 import { Avatar } from '@/components/ui/Avatar'
@@ -465,7 +465,7 @@ export function ReportsClient() {
   const router = useRouter()
   const pathname = usePathname()
   const week = useSearchParams().get('week')
-  const [asking, setAsking] = useState(false)
+  const askPanel = useAskPanel()
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000)
@@ -694,8 +694,8 @@ export function ReportsClient() {
               <ChevronRight size={14} />
             </button>
           </div>
-          {workspace?.aiEnabled && (
-            <Button variant="secondary" onClick={() => setAsking(true)}>
+          {askPanel && (
+            <Button variant="secondary" onClick={() => askPanel.open()}>
               <Sparkles size={13} /> Ask OnTask
             </Button>
           )}
@@ -787,13 +787,6 @@ export function ReportsClient() {
               : undefined
           }
           base={workspacePath(workspace)}
-        />
-      )}
-      {asking && workspace && user && (
-        <AskModal
-          userId={user.id}
-          workspace={workspace}
-          onClose={() => setAsking(false)}
         />
       )}
 

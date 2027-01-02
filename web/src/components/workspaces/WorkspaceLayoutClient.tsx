@@ -22,6 +22,7 @@ import { useWorkspaceActiveTasks } from '@/hooks/useWorkspaceActiveTasks'
 import { usePersonalWelcome } from '@/hooks/usePersonalWelcome'
 import { useWorkspaceSlack } from '@/hooks/useWorkspaceSlack'
 import { InviteMemberModal } from '@/components/workspaces/InviteMemberModal'
+import { AskProvider } from '@/components/ai/AskProvider'
 import { ChatProvider } from '@/components/messages/ChatContext'
 import { ChatLauncher } from '@/components/messages/ChatLauncher'
 import { PersonalWelcomeModal } from '@/components/workspaces/PersonalWelcomeModal'
@@ -386,36 +387,38 @@ export function WorkspaceLayout({
               userName={me?.fullName || me?.email || ''}
               inboxPath={`/workspaces/${workspaceSlug}/messages`}
             >
-              <WorkspaceShell
-                workspaceId={workspaceId}
-                workspace={workspace}
-                paintIdentity={paintIdentity}
-                members={members}
-                role={role}
-                ready={ready}
-                user={user}
-                onlineUserIds={onlineUserIds}
-                workSessionsByUserId={workSessions.byUserId}
-                activeTasksByUserId={activeTasksByUserId}
-                startWork={workSessions.startWork}
-                takeBreak={workSessions.takeBreak}
-                resumeWork={workSessions.resumeWork}
-                endWork={workSessions.endWork}
-                section={section}
-                pendingSection={pendingSection}
-                onSectionChange={handleSectionChange}
-                isPersonal={isPersonal}
-                onInvite={
-                  can('invite_members') && !isPersonal
-                    ? () => setInviting(true)
-                    : undefined
-                }
-                onLogout={onLogout}
-              >
-                {children}
-              </WorkspaceShell>
-              {/* On a phone the Inbox is a tab. */}
-              {!isPersonal && ready && !isPhone && <ChatLauncher />}
+              <AskProvider>
+                <WorkspaceShell
+                  workspaceId={workspaceId}
+                  workspace={workspace}
+                  paintIdentity={paintIdentity}
+                  members={members}
+                  role={role}
+                  ready={ready}
+                  user={user}
+                  onlineUserIds={onlineUserIds}
+                  workSessionsByUserId={workSessions.byUserId}
+                  activeTasksByUserId={activeTasksByUserId}
+                  startWork={workSessions.startWork}
+                  takeBreak={workSessions.takeBreak}
+                  resumeWork={workSessions.resumeWork}
+                  endWork={workSessions.endWork}
+                  section={section}
+                  pendingSection={pendingSection}
+                  onSectionChange={handleSectionChange}
+                  isPersonal={isPersonal}
+                  onInvite={
+                    can('invite_members') && !isPersonal
+                      ? () => setInviting(true)
+                      : undefined
+                  }
+                  onLogout={onLogout}
+                >
+                  {children}
+                </WorkspaceShell>
+                {/* On a phone the Inbox is a tab. */}
+                {!isPersonal && ready && !isPhone && <ChatLauncher />}
+              </AskProvider>
             </ChatProvider>
 
             {!isPersonal && ready && <WorkspaceLiveCommentary />}

@@ -23,7 +23,10 @@ export function TaskPlanMeta({
   labels,
   now = Date.now(),
 }: {
-  task: WorkspaceTask
+  task: Pick<
+    WorkspaceTask,
+    'priority' | 'dueOn' | 'dueTime' | 'status' | 'recurrence' | 'labelIds'
+  >
   timeZone: string
   labels: WorkspaceLabel[]
   now?: number

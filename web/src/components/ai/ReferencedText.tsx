@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import Link from 'next/link'
+import { placeHref } from '@/lib/ai/places'
 import { Named, splitReferences } from '@/lib/ai/references'
 
 // `base` is the workspace's path.
@@ -8,6 +9,7 @@ export function namedHref({ kind, id }: Named, base: string): string | null {
   if (kind === 'task') return `${base}/tasks?task=${encoded}`
   if (kind === 'goal') return `${base}?goal=${encoded}`
   if (kind === 'project') return `${base}/projects/${encoded}`
+  if (kind === 'place') return placeHref(id, base)
   return null
 }
 
@@ -15,10 +17,12 @@ export function NamedLink({
   named,
   base,
   onFollow,
+  className = 'font-semibold text-[var(--ws-accent,#375b4b)] underline decoration-line underline-offset-2 transition hover:decoration-current',
 }: {
   named: Named
   base: string
   onFollow?: () => void
+  className?: string
 }) {
   const href = namedHref(named, base)
   return href ? (
@@ -29,7 +33,7 @@ export function NamedLink({
         // Opened in another tab: this page stays as it is.
         if (!event.ctrlKey && !event.metaKey && !event.shiftKey) onFollow?.()
       }}
-      className="font-semibold text-[var(--ws-accent,#375b4b)] underline decoration-line underline-offset-2 transition hover:decoration-current"
+      className={className}
     >
       {named.name}
     </Link>
@@ -45,16 +49,21 @@ export function ReferencedText({
   names,
   base,
   onFollow,
+  plain = false,
 }: {
   text: string
   names: Named[]
   base: string
   onFollow?: () => void
+  // Names without links, inside something that is a link itself.
+  plain?: boolean
 }) {
   return splitReferences(text, names).map((piece, index) => (
     <Fragment key={index}>
       {typeof piece === 'string' ? (
         piece
+      ) : plain ? (
+        piece.name
       ) : (
         <NamedLink named={piece} base={base} onFollow={onFollow} />
       )}

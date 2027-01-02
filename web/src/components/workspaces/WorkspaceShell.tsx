@@ -12,6 +12,7 @@ import {
   Pause,
   Play,
   Settings2,
+  Sparkles,
   UserPlus,
 } from 'lucide-react'
 import { PersonButton } from '@/components/profile/ProfileContext'
@@ -20,6 +21,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { PageSkeleton, Skeleton } from '@/components/ui/Skeleton'
 import { Avatar } from '@/components/ui/Avatar'
 import { AccountMenu } from '@/components/layout/AccountMenu'
+import { useAskPanel } from '@/components/ai/AskPanelContext'
 import { MemberPresenceAvatar } from '@/components/workspaces/MemberPresenceAvatar'
 import { WorkspaceSidebar } from '@/components/workspaces/WorkspaceSidebar'
 import { PushPrompt } from '@/components/alerts/PushPrompt'
@@ -245,6 +247,9 @@ export function WorkspaceShell({
     return () => window.clearInterval(id)
   }, [])
 
+  const askPanel = useAskPanel()
+  // Less room for the bar next to the chat.
+  const beside = Boolean(askPanel?.isOpen)
   const navigating = pendingSection !== null && pendingSection !== section
   const highlighted = listedSection(navigating ? pendingSection : section)
   const displayName = workspace?.name ?? paintIdentity?.name
@@ -370,7 +375,7 @@ export function WorkspaceShell({
                   )}
                 </div>
               )}
-              {workspaceTime && (
+              {workspaceTime && !beside && (
                 <div
                   title={displayTimezone}
                   className="hidden items-center gap-1.5 px-1 text-detail text-muted xl:flex"
@@ -403,9 +408,24 @@ export function WorkspaceShell({
               <CommandPalette
                 userId={user.id}
                 workspaceId={workspaceId}
-                field
+                field={!beside}
                 className={`rounded-lg border-line bg-surface/60 text-[var(--ws-accent,#375b4b)] hover:border-[var(--ws-accent,#375b4b)] ${PHONE_ICON}`}
               />
+              {askPanel && (
+                <button
+                  type="button"
+                  aria-label="Ask OnTask"
+                  aria-expanded={askPanel.isOpen}
+                  title="Ask OnTask"
+                  onClick={() =>
+                    askPanel.isOpen ? askPanel.close() : askPanel.open()
+                  }
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface/60 text-xs font-semibold text-[var(--ws-accent,#375b4b)] transition hover:border-[var(--ws-accent,#375b4b)] ${beside ? '' : 'xl:w-auto xl:px-3'} ${PHONE_ICON}`}
+                >
+                  <Sparkles size={15} className="shrink-0" />
+                  {!beside && <span className="hidden xl:inline">Ask</span>}
+                </button>
+              )}
               <NotificationBell
                 user={user}
                 workspaceId={workspaceId}

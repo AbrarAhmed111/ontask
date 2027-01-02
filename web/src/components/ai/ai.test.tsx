@@ -2,7 +2,6 @@ import type { ReactElement, ReactNode } from 'react'
 import { act, create, ReactTestRenderer } from 'react-test-renderer'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AskModal } from '@/components/ai/AskModal'
 import { ReferencedLines } from '@/components/ai/ReferencedText'
 import { SuggestTasksModal } from '@/components/ai/SuggestTasksModal'
 import { SummaryCard } from '@/components/reports/SummaryCard'
@@ -79,79 +78,6 @@ describe('ReferencedLines', () => {
     expect(html).toContain('Sara</span> works on:')
     expect(html.match(/<li>/g)).toHaveLength(3)
     expect(html.match(/<p>/g)).toHaveLength(2)
-  })
-})
-
-describe('AskModal', () => {
-  const modal = (userId: string, firstQuestion?: string) => (
-    <AskModal
-      userId={userId}
-      workspace={{ id: 'ws', name: 'Acme', slug: 'acme', type: 'shared' }}
-      firstQuestion={firstQuestion}
-      onClose={() => {}}
-    />
-  )
-  const log = () => words(page.root.findByProps({ role: 'log' }))
-
-  it('asks the question it was opened with, once, and shows the answer', async () => {
-    answer(200, { answer: '[[person:s]] has [[task:a]].', names })
-    await render(modal('one', 'What is late?'))
-    await act(async () => page.update(modal('one', 'What is late?')))
-    expect(fetched).toHaveBeenCalledTimes(1)
-    expect(sent(0)).toEqual({
-      workspaceId: 'ws',
-      question: 'What is late?',
-      history: [],
-      names: [],
-    })
-    expect(log()).toContain('Sara has Fix login.')
-  })
-
-  it('sends the conversation along with the next question', async () => {
-    answer(200, { answer: 'Yes.', names: [] })
-    await render(modal('two', 'Is it done?'))
-    answer(200, { answer: 'By Sara.', names: [] })
-    act(() =>
-      page.root
-        .findByType('textarea')
-        .props.onChange({ target: { value: ' By whom? ' } }),
-    )
-    await act(async () =>
-      page.root.findByType('form').props.onSubmit({ preventDefault: () => {} }),
-    )
-    expect(sent(1)).toMatchObject({
-      question: 'By whom?',
-      history: [
-        { role: 'person', text: 'Is it done?' },
-        { role: 'assistant', text: 'Yes.' },
-      ],
-    })
-  })
-
-  it('says why there is no answer and asks again without repeating itself', async () => {
-    answer(429, { error: 'That is all for this hour.' })
-    await render(modal('three', 'Why?'))
-    expect(words(page.root.findByProps({ role: 'alert' }))).toContain(
-      'That is all for this hour.',
-    )
-    answer(200, { answer: 'Because.', names: [] })
-    await press('Ask again')
-    expect(sent(1).history).toEqual([])
-    expect(log().match(/Why\?/g)).toHaveLength(1)
-    expect(log()).toContain('Because.')
-  })
-
-  it('keeps the conversation of this visit for this person only', async () => {
-    answer(200, { answer: 'Kept.', names: [] })
-    await render(modal('four', 'Hello?'))
-    act(() => page.unmount())
-    await render(modal('four'))
-    expect(log()).toContain('Kept.')
-    await press('Start over')
-    expect(log()).not.toContain('Kept.')
-    act(() => page.unmount())
-    await render(modal('five'))
-    expect(log()).toContain('What is late, and why?')
   })
 })
 
